@@ -23,11 +23,17 @@ export class FileRepository {
   async create(input: Omit<FileRecord, "id" | "createdAt" | "sizeBytes"> & {
     sizeBytes: number;
   }): Promise<FileRecord> {
-    return this.map(
-      await this.prisma.storedFile.create({
+    try {
+      return this.map(await this.prisma.storedFile.create({
         data: { ...input, sizeBytes: BigInt(input.sizeBytes) },
-      }),
-    );
+      }));
+    } catch (error) {
+      if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+        const existing = await this.findByObjectKey(input.objectKey);
+        if (existing !== null) return existing;
+      }
+      throw error;
+    }
   }
 
   async findById(id: string): Promise<FileRecord | null> {

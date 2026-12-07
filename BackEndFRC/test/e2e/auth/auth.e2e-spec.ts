@@ -12,7 +12,7 @@ interface UserRecord {
   displayName: string;
   status: "PENDING" | "ACTIVE" | "SUSPENDED" | "DELETED";
   emailVerifiedAt: Date | null;
-  roles: Array<"STUDENT" | "MERCHANT" | "ADMIN">;
+  roles: Array<"BUYER" | "STUDENT" | "MERCHANT" | "ADMIN">;
 }
 
 interface SessionRecord {
@@ -42,7 +42,7 @@ class E2eAuthRepository {
     return this.users.find((user) => user.id === id) ?? null;
   }
 
-  async createPendingStudent(input: {
+  async createPendingBuyer(input: {
     email: string;
     passwordHash: string;
     displayName: string;
@@ -52,7 +52,7 @@ class E2eAuthRepository {
       ...input,
       status: "PENDING",
       emailVerifiedAt: null,
-      roles: ["STUDENT"],
+      roles: ["BUYER"],
     };
     this.users.push(user);
     return user;
@@ -141,6 +141,12 @@ class E2eAuthRepository {
     if (session !== undefined) session.revokedAt ??= revokedAt;
   }
 
+  async revokeRefreshFamily(familyId: string, _userId: string, revokedAt: Date): Promise<void> {
+    for (const session of this.sessions.filter((item) => item.familyId === familyId)) {
+      session.revokedAt ??= revokedAt;
+    }
+  }
+
   async revokeAllRefreshSessions(
     userId: string,
     revokedAt: Date,
@@ -164,7 +170,7 @@ describe("credentials authentication HTTP API", () => {
   let app: INestApplication;
   const repository = new E2eAuthRepository();
   const credentials = {
-    email: "student@campus.edu.vn",
+    email: "buyer@example.com",
     password: "StrongPass123!",
   };
 
@@ -185,11 +191,11 @@ describe("credentials authentication HTTP API", () => {
     if (app !== undefined) await app.close();
   });
 
-  it("registers a pending student and rejects a case-insensitive duplicate", async () => {
+  it("registers a pending buyer and rejects a case-insensitive duplicate", async () => {
     const registered = await request(app.getHttpServer())
       .post("/api/v1/auth/register")
       .send({
-        email: "  Student@Campus.EDU.VN ",
+        email: "  Buyer@Example.COM ",
         password: credentials.password,
         displayName: "Campus Student",
       })
@@ -200,7 +206,7 @@ describe("credentials authentication HTTP API", () => {
         user: {
           email: credentials.email,
           status: "PENDING",
-          roles: ["STUDENT"],
+          roles: ["BUYER"],
         },
       },
       meta: { requestId: expect.any(String) },
@@ -211,7 +217,7 @@ describe("credentials authentication HTTP API", () => {
     const duplicate = await request(app.getHttpServer())
       .post("/api/v1/auth/register")
       .send({
-        email: "STUDENT@campus.edu.vn",
+        email: "BUYER@example.com",
         password: credentials.password,
         displayName: "Duplicate",
       })
@@ -323,6 +329,35 @@ describe("credentials authentication HTTP API", () => {
       .get("/api/v1/auth/me")
       .set("Authorization", `Bearer ${secondAccessToken}`)
       .expect(401);
+  });
+
+  it("keeps browser refresh tokens in a cookie and revokes the rotated session", async () => {
+    const origin = "http://localhost:5173";
+    const agent = request.agent(app.getHttpServer());
+    const login = await agent.post("/api/v1/auth/web/login")
+      .set("Origin", origin).send(credentials).expect(200);
+    const cookie = String(login.headers["set-cookie"]?.[0]);
+    expect(cookie).toMatch(/^frc_refresh=/);
+    expect(cookie).toContain("HttpOnly");
+    expect(cookie).toContain("SameSite=Lax");
+    expect(cookie).toContain("Path=/api/v1/auth/web");
+    expect(login.body.data).toMatchObject({ accessToken: expect.any(String), accessExpiresInSeconds: 900 });
+    expect(JSON.stringify(login.body)).not.toContain("refreshToken");
+
+    const rotated = await agent.post("/api/v1/auth/web/refresh")
+      .set("Origin", origin).expect(200);
+    const bearer = "Bearer " + rotated.body.data.accessToken;
+    expect(rotated.headers["set-cookie"]?.[0]).not.toBe(cookie);
+    await agent.get("/api/v1/admin/dashboard").set("Authorization", bearer).expect(403);
+    await agent.post("/api/v1/auth/web/logout").set("Origin", origin).expect(200);
+    await agent.post("/api/v1/auth/web/refresh").set("Origin", origin).expect(401);
+    await agent.get("/api/v1/auth/me").set("Authorization", bearer).expect(401);
+  });
+
+  it("rejects browser session changes from an untrusted or missing origin", async () => {
+    await request(app.getHttpServer()).post("/api/v1/auth/web/login")
+      .set("Origin", "https://example.org").send(credentials).expect(403);
+    await request(app.getHttpServer()).post("/api/v1/auth/web/refresh").expect(403);
   });
 
   it("returns the standard rate-limit envelope", async () => {

@@ -42,7 +42,7 @@ describe("Google OAuth account linking", () => {
   });
 
   it("links a verified matching email without creating another user", async () => {
-    const local = await repository.createPendingStudent({
+    const local = await repository.createPendingBuyer({
       email: "student@campus.edu.vn",
       passwordHash: "$argon2id$local-hash",
       displayName: "Local Student",
@@ -94,20 +94,35 @@ describe("Google OAuth account linking", () => {
     });
   });
 
-  it("creates a verified Google-only student with no password", async () => {
+  it("leaves an unverified password account pending when a matching Google identity signs in", async () => {
+    const pending = await repository.createPendingBuyer({
+      email: "pending@example.com", passwordHash: "$argon2id$unverified", displayName: "Pending Buyer",
+    });
+    await expect(repository.findOrCreateGoogleUser({
+      providerAccountId: "google-verified-email",
+      email: pending.email,
+      displayName: "Verified Google identity",
+      avatarUrl: null,
+    })).rejects.toMatchObject({ code: "AUTH_ACCOUNT_INACTIVE", status: 403 });
+    await expect(prisma.oAuthAccount.count({ where: { userId: pending.id } })).resolves.toBe(0);
+    await expect(repository.findUserById(pending.id)).resolves.toMatchObject({ status: "PENDING", emailVerifiedAt: null });
+  });
+
+  it("creates a verified Google-only buyer with no password", async () => {
     const user = await repository.findOrCreateGoogleUser({
       providerAccountId: "google-subject-new",
-      email: "google-only@campus.edu.vn",
+      email: "google-only@example.com",
       displayName: "Google Only",
       avatarUrl: null,
     });
 
     expect(user).toMatchObject({
-      email: "google-only@campus.edu.vn",
+      email: "google-only@example.com",
       passwordHash: null,
       status: "ACTIVE",
-      roles: ["STUDENT"],
+      roles: ["BUYER"],
     });
     expect(user.emailVerifiedAt).toBeInstanceOf(Date);
+    await expect(prisma.studentProfile.findUnique({ where: { userId: user.id } })).resolves.toBeNull();
   });
 });

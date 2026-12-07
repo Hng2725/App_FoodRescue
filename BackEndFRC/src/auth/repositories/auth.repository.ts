@@ -8,6 +8,7 @@ import type {
 } from "../contracts/auth-session";
 import type { AccountStatus, GlobalRole } from "../../generated/prisma/enums";
 import { PrismaService } from "../../database/prisma.service";
+import { lockUserSessions } from "./user-session-lock";
 
 interface UserWithRolesRow {
   id: string;
@@ -122,6 +123,13 @@ export class AuthRepository {
       });
 
       if (matchingUser !== null) {
+        if (matchingUser.emailVerifiedAt === null || matchingUser.status !== "ACTIVE") {
+          throw new AppError(
+            "AUTH_ACCOUNT_INACTIVE",
+            HttpStatus.FORBIDDEN,
+            "The account must be active and email-verified",
+          );
+        }
         if (matchingUser.oauthAccounts.length > 0) {
           throw new AppError(
             "AUTH_GOOGLE_ACCOUNT_CONFLICT",
@@ -136,16 +144,7 @@ export class AuthRepository {
             providerAccountId: identity.providerAccountId,
           },
         });
-        const activated = await transaction.user.update({
-          where: { id: matchingUser.id },
-          data: {
-            emailVerifiedAt: matchingUser.emailVerifiedAt ?? new Date(),
-            status:
-              matchingUser.status === "PENDING" ? "ACTIVE" : matchingUser.status,
-          },
-          include: { roles: { select: { role: true } } },
-        });
-        return mapUser(activated);
+        return mapUser(matchingUser);
       }
 
       const created = await transaction.user.create({
@@ -155,8 +154,7 @@ export class AuthRepository {
           displayName: identity.displayName,
           status: "ACTIVE",
           emailVerifiedAt: new Date(),
-          roles: { create: { role: "STUDENT" } },
-          studentProfile: { create: {} },
+          roles: { create: { role: "BUYER" } },
           oauthAccounts: {
             create: {
               provider: "google",
@@ -170,7 +168,7 @@ export class AuthRepository {
     });
   }
 
-  async createPendingStudent(input: {
+  async createPendingBuyer(input: {
     email: string;
     passwordHash: string;
     displayName: string;
@@ -181,8 +179,7 @@ export class AuthRepository {
           data: {
             ...input,
             status: "PENDING",
-            roles: { create: { role: "STUDENT" } },
-            studentProfile: { create: {} },
+            roles: { create: { role: "BUYER" } },
           },
           include: { roles: { select: { role: true } } },
         }),
@@ -208,10 +205,22 @@ export class AuthRepository {
     expiresAt: Date;
     userAgent: string | null;
     ipAddress: string | null;
+    expectedPasswordHash?: string | null;
   }): Promise<RefreshSessionRecord> {
-    return mapSession(
-      await this.prisma.refreshSession.create({ data: input }),
-    );
+    const { expectedPasswordHash, ...data } = input;
+    return this.prisma.$transaction(async (transaction) => {
+      await lockUserSessions(transaction, data.userId);
+      if (expectedPasswordHash !== undefined) {
+        const user = await transaction.user.findUnique({
+          where: { id: data.userId },
+          select: { passwordHash: true },
+        });
+        if (user?.passwordHash !== expectedPasswordHash) {
+          throw new AppError("AUTH_INVALID_CREDENTIALS", HttpStatus.UNAUTHORIZED, "Email or password is incorrect");
+        }
+      }
+      return mapSession(await transaction.refreshSession.create({ data }));
+    });
   }
 
   async findRefreshSessionByTokenHash(
@@ -250,6 +259,7 @@ export class AuthRepository {
           where: { id: input.currentSessionId },
           select: { userId: true, familyId: true },
         });
+        await lockUserSessions(transaction, current.userId);
         const guardedUpdate = await transaction.refreshSession.updateMany({
           where: {
             id: input.currentSessionId,
@@ -277,18 +287,20 @@ export class AuthRepository {
         });
         return mapSession(replacement);
       },
-      { isolationLevel: "Serializable" },
     );
   }
 
   async markRefreshFamilyCompromised(
     familyId: string,
-    _reusedSessionId: string,
+    userId: string,
     detectedAt: Date,
   ): Promise<void> {
-    await this.prisma.refreshSession.updateMany({
-      where: { familyId },
-      data: { revokedAt: detectedAt, reuseDetectedAt: detectedAt },
+    await this.prisma.$transaction(async (transaction) => {
+      await lockUserSessions(transaction, userId);
+      await transaction.refreshSession.updateMany({
+        where: { userId, familyId },
+        data: { revokedAt: detectedAt, reuseDetectedAt: detectedAt },
+      });
     });
   }
 
@@ -299,13 +311,26 @@ export class AuthRepository {
     });
   }
 
+  async revokeRefreshFamily(familyId: string, userId: string, revokedAt: Date): Promise<void> {
+    await this.prisma.$transaction(async (transaction) => {
+      await lockUserSessions(transaction, userId);
+      await transaction.refreshSession.updateMany({
+        where: { userId, familyId, revokedAt: null },
+        data: { revokedAt },
+      });
+    });
+  }
+
   async revokeAllRefreshSessions(
     userId: string,
     revokedAt: Date,
   ): Promise<void> {
-    await this.prisma.refreshSession.updateMany({
-      where: { userId, revokedAt: null },
-      data: { revokedAt },
+    await this.prisma.$transaction(async (transaction) => {
+      await lockUserSessions(transaction, userId);
+      await transaction.refreshSession.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt },
+      });
     });
   }
 }

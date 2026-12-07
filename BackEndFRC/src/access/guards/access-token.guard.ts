@@ -38,14 +38,15 @@ export class AccessTokenGuard implements CanActivate {
       session.userId !== claims.sub ||
       session.revokedAt !== null ||
       session.expiresAt <= new Date() ||
-      session.user.status !== "ACTIVE"
+      session.user.status !== "ACTIVE" ||
+      session.user.emailVerifiedAt === null
     ) {
       throw this.unauthorized();
     }
     request.principal = {
       userId: claims.sub,
       sessionId: claims.sid,
-      roles: claims.roles,
+      roles: session.user.roles,
     };
     return true;
   }

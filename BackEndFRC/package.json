@@ -10,7 +10,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
-    "start:dev": "tsx watch src/main.ts",
+    "start:dev": "nest start --watch --path tsconfig.build.json",
     "lint": "eslint .",
     "test": "vitest run --configLoader native --config vitest.config.mjs",
     "test:unit": "vitest run --configLoader native --config vitest.config.mjs test/unit",
@@ -27,7 +27,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "db:status": "prisma migrate status",
-    "openapi:export": "tsx scripts/export-openapi.ts",
+    "openapi:export": "tsc -p tsconfig.openapi.json && node dist/openapi/scripts/export-openapi.js",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {

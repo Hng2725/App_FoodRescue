@@ -201,4 +201,20 @@ describe("authorization guards", () => {
       .set("Authorization", `Bearer ${accessTokens.staff}`)
       .expect(200);
   });
+
+  it("rechecks suspended accounts and role changes against PostgreSQL", async () => {
+    const admin = await prisma.user.findUniqueOrThrow({ where: { email: "admin-access@campus.edu.vn" } });
+    const adminRole = { userId: admin.id, role: "ADMIN" as const };
+    const checkAdmin = () => request(app.getHttpServer())
+      .get("/api/v1/access-probes/admin").set("Authorization", `Bearer ${accessTokens.admin}`);
+    await prisma.userRole.delete({ where: { userId_role: adminRole } });
+    try {
+      await checkAdmin().expect(403);
+      await prisma.user.update({ where: { id: admin.id }, data: { status: "SUSPENDED" } });
+      await checkAdmin().expect(401);
+    } finally {
+      await prisma.user.update({ where: { id: admin.id }, data: { status: "ACTIVE" } });
+      await prisma.userRole.create({ data: adminRole });
+    }
+  });
 });

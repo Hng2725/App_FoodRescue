@@ -11,6 +11,13 @@ import {
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiBody, ApiTags } from "@nestjs/swagger";
 import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
+import { ApiEnvelopeResponse } from "../common/openapi/api-envelope-response";
+import {
+  AuthUserResponseDto,
+  PasswordResetAcceptedDto,
+  PasswordResetDto,
+  VerifiedEmailDto,
+} from "./dto/auth-responses.dto";
 import { AccountRecoveryService } from "./account-recovery.service";
 import { AuthAccessGuard, type AuthenticatedRequest } from "./auth-access.guard";
 import { AuthService } from "./auth.service";
@@ -23,12 +30,12 @@ import { ResetPasswordDto } from "./dto/reset-password.dto";
 import { VerifyEmailDto } from "./dto/verify-email.dto";
 import { GoogleIdentityService } from "./google-identity.service";
 
-interface HttpAuthRequest extends AuthenticatedRequest {
+export interface HttpAuthRequest extends AuthenticatedRequest {
   ip?: string;
   socket?: { remoteAddress?: string };
 }
 
-function requestContext(request: HttpAuthRequest) {
+export function requestContext(request: HttpAuthRequest) {
   const userAgent = request.headers["user-agent"];
   return {
     userAgent: (Array.isArray(userAgent) ? userAgent[0] : userAgent)?.slice(
@@ -60,6 +67,7 @@ export class AuthController {
 
   @Post("register")
   @ApiBody({ type: RegisterDto })
+  @ApiEnvelopeResponse(201, AuthUserResponseDto)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   async register(@Body() input: RegisterDto) {
     const result = await this.auth.register(input);
@@ -98,6 +106,7 @@ export class AuthController {
   @Post("email/verify")
   @HttpCode(HttpStatus.OK)
   @ApiBody({ type: VerifyEmailDto })
+  @ApiEnvelopeResponse(200, VerifiedEmailDto)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   verifyEmail(@Body() input: VerifyEmailDto) {
     return this.recovery.verifyEmail(input.token);
@@ -106,6 +115,7 @@ export class AuthController {
   @Post("password/forgot")
   @HttpCode(HttpStatus.ACCEPTED)
   @ApiBody({ type: ForgotPasswordDto })
+  @ApiEnvelopeResponse(202, PasswordResetAcceptedDto)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   forgotPassword(@Body() input: ForgotPasswordDto) {
     return this.recovery.forgotPassword(input.email);
@@ -114,6 +124,7 @@ export class AuthController {
   @Post("password/reset")
   @HttpCode(HttpStatus.OK)
   @ApiBody({ type: ResetPasswordDto })
+  @ApiEnvelopeResponse(200, PasswordResetDto)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   resetPassword(@Body() input: ResetPasswordDto) {
     return this.recovery.resetPassword(input.token, input.newPassword);
@@ -136,6 +147,7 @@ export class AuthController {
   }
 
   @Get("me")
+  @ApiEnvelopeResponse(200, AuthUserResponseDto)
   @ApiBearerAuth()
   @UseGuards(AuthAccessGuard)
   me(@Req() request: HttpAuthRequest) {

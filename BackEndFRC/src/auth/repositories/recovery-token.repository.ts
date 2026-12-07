@@ -1,6 +1,7 @@
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
 import { AppError } from "../../common/errors/app-error";
 import { PrismaService } from "../../database/prisma.service";
+import { lockUserSessions } from "./user-session-lock";
 
 @Injectable()
 export class RecoveryTokenRepository {
@@ -30,10 +31,19 @@ export class RecoveryTokenRepository {
         data: { usedAt: now },
       });
       if (consumed.count !== 1) throw this.usedTokenError();
-      await transaction.user.update({
-        where: { id: token.userId },
+      const verified = await transaction.user.updateMany({
+        where: { id: token.userId, status: "PENDING" },
         data: { emailVerifiedAt: now, status: "ACTIVE" },
       });
+      if (verified.count === 0) {
+        const user = await transaction.user.findUnique({
+          where: { id: token.userId },
+          select: { status: true, emailVerifiedAt: true },
+        });
+        if (user?.status !== "ACTIVE" || user.emailVerifiedAt === null) {
+          throw new AppError("AUTH_ACCOUNT_INACTIVE", HttpStatus.FORBIDDEN, "The account must be active");
+        }
+      }
     });
   }
 
@@ -60,6 +70,7 @@ export class RecoveryTokenRepository {
         where: { tokenHash: input.tokenHash },
       });
       this.assertUsableToken(token, input.now);
+      await lockUserSessions(transaction, token.userId);
       const consumed = await transaction.passwordResetToken.updateMany({
         where: {
           id: token.id,

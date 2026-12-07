@@ -18,6 +18,10 @@ const commaSeparated = z
       .filter(Boolean),
   );
 
+function blankToUndefined(value: unknown): unknown {
+  return typeof value === "string" && value.trim() === "" ? undefined : value;
+}
+
 const environmentSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
@@ -28,17 +32,19 @@ const environmentSchema = z.object({
   GOOGLE_ANDROID_CLIENT_IDS: commaSeparated,
   GOOGLE_IOS_CLIENT_IDS: commaSeparated,
   EMAIL_PROVIDER: z.enum(["local", "resend"]).default("local"),
-  RESEND_API_KEY: z.string().min(10).optional(),
+  LOCAL_EMAIL_LINKS: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
+  RESEND_API_KEY: z.preprocess(blankToUndefined, z.string().min(10).optional()),
   EMAIL_FROM: z.string().min(3).default("FoodRescue Campus <noreply@example.com>"),
   APP_PUBLIC_URL: z.string().url().default("http://localhost:3000"),
-  FIREBASE_SERVICE_ACCOUNT_JSON: z.string().min(20).optional(),
-  SUPABASE_URL: z.string().url().optional(),
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(20).optional(),
+  FIREBASE_SERVICE_ACCOUNT_JSON: z.preprocess(blankToUndefined, z.string().min(20).optional()),
+  SUPABASE_URL: z.preprocess(blankToUndefined, z.string().url().optional()),
+  SUPABASE_SERVICE_ROLE_KEY: z.preprocess(blankToUndefined, z.string().min(20).optional()),
   SUPABASE_PUBLIC_BUCKET: z.string().min(1).default("public-assets"),
   SUPABASE_PRIVATE_BUCKET: z.string().min(1).default("private-documents"),
+  TRUSTED_PROXIES: commaSeparated,
   CORS_ORIGINS: z
     .string()
-    .default("http://localhost:3000,http://localhost:8081")
+    .default("http://localhost:3000,http://localhost:8081,http://localhost:5173")
     .transform((value) =>
       value
         .split(",")

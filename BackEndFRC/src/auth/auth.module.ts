@@ -10,12 +10,14 @@ import {
 import { ResendEmailAdapter } from "../notifications/adapters/resend-email.adapter";
 import { AccountRecoveryService } from "./account-recovery.service";
 import { AuthAccessGuard } from "./auth-access.guard";
-import { AuthController } from "./auth.controller";
+import { AuthController, type HttpAuthRequest } from "./auth.controller";
 import { AuthService } from "./auth.service";
 import { PasswordService } from "./password.service";
 import { AuthRepository } from "./repositories/auth.repository";
 import { RecoveryTokenRepository } from "./repositories/recovery-token.repository";
 import { TokenService } from "./token.service";
+import { readRefreshCookie, WebAuthController } from "./web-auth.controller";
+import { LocalAuthEmailAdapter } from "./local-auth-email.adapter";
 import {
   GOOGLE_TOKEN_VERIFIER,
   GoogleIdentityService,
@@ -24,9 +26,16 @@ import {
 @Module({
   imports: [
     JwtModule.register({}),
-    ThrottlerModule.forRoot([{ name: "default", limit: 100, ttl: 60_000 }]),
+    ThrottlerModule.forRoot([{
+      name: "default",
+      limit: 100,
+      ttl: 60_000,
+      skipIf: (context) => context.getClass() === WebAuthController
+        && context.getHandler() === WebAuthController.prototype.refresh
+        && readRefreshCookie(context.switchToHttp().getRequest<HttpAuthRequest>()) === undefined,
+    }]),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, WebAuthController],
   providers: [
     AuthRepository,
     RecoveryTokenRepository,
@@ -56,7 +65,9 @@ import {
               config.getOrThrow<string>("EMAIL_FROM"),
               config.getOrThrow<string>("APP_PUBLIC_URL"),
             )
-          : new LocalTransactionalEmailAdapter(),
+          : config.get<string>("NODE_ENV") === "development" && config.get<boolean>("LOCAL_EMAIL_LINKS")
+            ? new LocalAuthEmailAdapter(config.getOrThrow<string>("APP_PUBLIC_URL"))
+            : new LocalTransactionalEmailAdapter(),
     },
   ],
   exports: [

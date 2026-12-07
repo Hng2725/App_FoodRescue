@@ -19,6 +19,7 @@ const ids = {
   managerUser: "00000000-0000-4000-8000-000000000004",
   staffUser: "00000000-0000-4000-8000-000000000005",
   pendingStudent: "00000000-0000-4000-8000-000000000006",
+  buyer: "00000000-0000-4000-8000-000000000007",
   merchant: "00000000-0000-4000-8000-000000000010",
   membership: "00000000-0000-4000-8000-000000000011",
   managerMembership: "00000000-0000-4000-8000-000000000012",
@@ -39,6 +40,12 @@ async function seed(): Promise<void> {
   });
 
   const users = [
+    {
+      id: ids.buyer,
+      email: "buyer@example.com",
+      displayName: "Demo Buyer",
+      role: null,
+    },
     {
       id: ids.admin,
       email: "admin@foodrescue.local",
@@ -78,7 +85,7 @@ async function seed(): Promise<void> {
   ];
 
   for (const user of users) {
-    await prisma.user.upsert({
+    const persisted = await prisma.user.upsert({
       where: { email: user.email },
       update: {
         displayName: user.displayName,
@@ -96,13 +103,10 @@ async function seed(): Promise<void> {
       },
     });
 
-    const persisted = await prisma.user.findUniqueOrThrow({
-      where: { email: user.email },
-    });
-    await prisma.userRole.upsert({
-      where: { userId_role: { userId: persisted.id, role: user.role } },
-      update: {},
-      create: { userId: persisted.id, role: user.role },
+    const roles = user.role === null ? ["BUYER" as const] : ["BUYER" as const, user.role];
+    await prisma.userRole.createMany({
+      data: roles.map((role) => ({ userId: persisted.id, role })),
+      skipDuplicates: true,
     });
   }
 

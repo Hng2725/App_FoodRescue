@@ -66,7 +66,7 @@ export class FilesService {
     input: UploadFileInput,
   ) {
     const policy = this.assertPolicy(input);
-    const bucket = this.bucketFor(policy.visibility);
+    const bucket = this.uploadBucketFor(policy.visibility, input.checksum);
     const extension = EXTENSIONS[input.mimeType] ?? "bin";
     const categoryPath = input.category.toLowerCase().replaceAll("_", "-");
     const objectKey = `users/${principal.userId}/${categoryPath}/${randomUUID()}.${extension}`;
@@ -80,26 +80,31 @@ export class FilesService {
   ) {
     const policy = this.assertPolicy(input);
     this.assertOwnedObjectKey(principal.userId, input.category, input.objectKey);
-    const existing = await this.files.findByObjectKey?.(input.objectKey);
-    if (existing !== null && existing !== undefined) return existing;
+    const existing = await this.files.findByObjectKey(input.objectKey);
+    if (existing !== null) return existing;
 
     const bucket = this.bucketFor(policy.visibility);
-    const object = await this.storage.headObject(bucket, input.objectKey);
+    const uploadBucket = this.uploadBucketFor(policy.visibility, input.checksum);
+    const object = await this.storage.headObject(uploadBucket, input.objectKey);
     if (object === null) {
+      const completed = await this.files.findByObjectKey(input.objectKey);
+      if (completed !== null) return completed;
       throw new AppError("FILE_NOT_FOUND", HttpStatus.BAD_REQUEST, "Uploaded object was not found");
     }
-    if (
-      object.mimeType !== input.mimeType ||
-      object.sizeBytes !== input.sizeBytes ||
-      object.checksum !== input.checksum
-    ) {
+    const metadataMatches = object.mimeType === input.mimeType && object.sizeBytes === input.sizeBytes;
+    const digest = metadataMatches
+      ? await this.storage.sha256?.(uploadBucket, input.objectKey, input.mimeType, input.sizeBytes)
+      : undefined;
+    const checksum = input.checksum.startsWith("sha256:") && digest !== undefined ? digest : object.checksum;
+    if (!metadataMatches || digest === null || checksum !== input.checksum) {
       throw new AppError(
         "FILE_METADATA_MISMATCH",
         HttpStatus.BAD_REQUEST,
         "Uploaded object metadata does not match the intent",
       );
     }
-    return this.files.create({
+    if (uploadBucket !== bucket) await this.storage.publish?.(uploadBucket, bucket, input.objectKey);
+    const stored = await this.files.create({
       storageProvider: "supabase",
       bucket,
       objectKey: input.objectKey,
@@ -110,6 +115,10 @@ export class FilesService {
       visibility: policy.visibility,
       category: input.category,
     });
+    if (uploadBucket !== bucket) {
+      await this.storage.deleteObject(uploadBucket, input.objectKey).catch(() => undefined);
+    }
+    return stored;
   }
 
   async createDownloadUrl(
@@ -168,6 +177,10 @@ export class FilesService {
 
   private bucketFor(visibility: FileVisibility): string {
     return visibility === "PUBLIC" ? this.publicBucket : this.privateBucket;
+  }
+
+  private uploadBucketFor(visibility: FileVisibility, checksum: string): string {
+    return this.storage.publish && checksum.startsWith("sha256:") ? this.privateBucket : this.bucketFor(visibility);
   }
 
   private notFound(): AppError {

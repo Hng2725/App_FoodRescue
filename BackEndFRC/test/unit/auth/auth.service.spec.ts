@@ -15,7 +15,7 @@ interface StoredUser {
   displayName: string;
   status: "PENDING" | "ACTIVE" | "SUSPENDED" | "DELETED";
   emailVerifiedAt: Date | null;
-  roles: Array<"STUDENT" | "MERCHANT" | "ADMIN">;
+  roles: Array<"BUYER" | "STUDENT" | "MERCHANT" | "ADMIN">;
 }
 
 interface StoredSession {
@@ -46,7 +46,7 @@ class MemoryAuthRepository {
     return this.users.find((user) => user.id === id) ?? null;
   }
 
-  async createPendingStudent(input: {
+  async createPendingBuyer(input: {
     email: string;
     passwordHash: string;
     displayName: string;
@@ -58,7 +58,7 @@ class MemoryAuthRepository {
       displayName: input.displayName,
       status: "PENDING",
       emailVerifiedAt: null,
-      roles: ["STUDENT"],
+      roles: ["BUYER"],
     };
     this.users.push(user);
     return user;
@@ -166,7 +166,7 @@ async function activeStudent(
   passwords: PasswordService,
   email = "student@campus.edu.vn",
 ) {
-  const user = await repository.createPendingStudent({
+  const user = await repository.createPendingBuyer({
     email,
     displayName: "Campus Student",
     passwordHash: await passwords.hash("StrongPass123!"),
@@ -190,7 +190,7 @@ describe("AuthService", () => {
       user: {
         email: "student@campus.edu.vn",
         status: "PENDING",
-        roles: ["STUDENT"],
+        roles: ["BUYER"],
       },
     });
     expect(result).not.toHaveProperty("tokens");
@@ -231,7 +231,7 @@ describe("AuthService", () => {
 
   it("rejects a correct password while the account is pending or unverified", async () => {
     const { repository, passwords, service } = createServices();
-    const user = await repository.createPendingStudent({
+    const user = await repository.createPendingBuyer({
       email: "pending@campus.edu.vn",
       displayName: "Pending Student",
       passwordHash: await passwords.hash("StrongPass123!"),
@@ -259,7 +259,7 @@ describe("AuthService", () => {
     expect(principal).toMatchObject({
       sub: user.id,
       sid: repository.sessions[0]?.id,
-      roles: ["STUDENT"],
+      roles: ["BUYER"],
     });
     expect(principal.exp - principal.iat).toBe(15 * 60);
     expect(result.tokens.accessExpiresInSeconds).toBe(15 * 60);

@@ -64,7 +64,7 @@ export class AuthService {
     }
 
     try {
-      const user = await this.repository.createPendingStudent({
+      const user = await this.repository.createPendingBuyer({
         email,
         passwordHash: await this.passwords.hash(input.password),
         displayName: input.displayName.trim(),
@@ -103,7 +103,7 @@ export class AuthService {
     this.assertActiveVerifiedUser(user);
 
     const now = new Date();
-    const tokens = await this.createSession(user, context, now);
+    const tokens = await this.createSession(user, context, now, user.passwordHash);
     await this.repository.touchLastLogin(user.id, now);
     return { user: publicUser(user), tokens };
   }
@@ -136,7 +136,7 @@ export class AuthService {
       if (current.replacedBySessionId !== null) {
         await this.repository.markRefreshFamilyCompromised(
           current.familyId,
-          current.id,
+          current.userId,
           now,
         );
       }
@@ -161,7 +161,7 @@ export class AuthService {
     if (replacement === null) {
       await this.repository.markRefreshFamilyCompromised(
         current.familyId,
-        current.id,
+        current.userId,
         now,
       );
       throw this.sessionRevokedError();
@@ -183,6 +183,15 @@ export class AuthService {
     return { loggedOut: true };
   }
 
+  async logoutByRefreshToken(token: string): Promise<void> {
+    const session = await this.repository.findRefreshSessionByTokenHash(
+      this.tokens.hashOpaqueToken(token),
+    );
+    if (session !== null && session.expiresAt > new Date()) {
+      await this.repository.revokeRefreshFamily(session.familyId, session.userId, new Date());
+    }
+  }
+
   async logoutAll(userId: string): Promise<{ loggedOut: true }> {
     await this.repository.revokeAllRefreshSessions(userId, new Date());
     return { loggedOut: true };
@@ -200,6 +209,7 @@ export class AuthService {
     user: AuthUserRecord,
     context: SessionContext,
     now: Date,
+    expectedPasswordHash?: string | null,
   ): Promise<AuthTokens> {
     const refreshToken = this.tokens.generateRefreshToken();
     const refreshExpiresAt = new Date(now.getTime() + REFRESH_TOKEN_TTL_MS);
@@ -210,6 +220,7 @@ export class AuthService {
       expiresAt: refreshExpiresAt,
       userAgent: context.userAgent ?? null,
       ipAddress: context.ipAddress ?? null,
+      expectedPasswordHash,
     });
     return this.issueTokens(
       user,

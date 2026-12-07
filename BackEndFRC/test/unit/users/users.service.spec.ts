@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { UsersService } from "../../../src/users/users.service";
+import { UsersRepository } from "../../../src/users/repositories/users.repository";
 
 describe("UsersService", () => {
   it("updates only the authenticated user's editable profile fields", async () => {
@@ -17,7 +18,7 @@ describe("UsersService", () => {
         }),
       },
     };
-    const service = new UsersService(prisma as never, {} as never);
+    const service = new UsersService(new UsersRepository(prisma as never), {} as never);
 
     const result = await service.updateMe("user-1", {
       displayName: "New Name",
@@ -27,8 +28,8 @@ describe("UsersService", () => {
     expect(result.user).toMatchObject({ id: "user-1", displayName: "New Name" });
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: "user-1" },
-      data: { displayName: "New Name", phone: "0900000000" },
-      include: { roles: { select: { role: true } } },
+      data: { displayName: "New Name", phone: "0900000000", avatarFileId: undefined },
+      select: expect.objectContaining({ roles: { select: { role: true } } }),
     });
   });
 });

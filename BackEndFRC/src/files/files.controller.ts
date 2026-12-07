@@ -2,17 +2,21 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Inject,
   Param,
+  ParseUUIDPipe,
   Post,
   UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiBody, ApiTags } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiBody, ApiParam, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../access/decorators/current-user.decorator";
 import type { AuthenticatedPrincipal } from "../access/contracts/authenticated-principal";
 import { AccessTokenGuard } from "../access/guards/access-token.guard";
+import { ApiEnvelopeResponse } from "../common/openapi/api-envelope-response";
 import { CompleteUploadDto } from "./dto/complete-upload.dto";
 import { CreateUploadIntentDto } from "./dto/create-upload-intent.dto";
+import { SignedDownloadDto, UploadedFileDto, UploadIntentDto } from "./dto/file-responses.dto";
 import { FilesService } from "./files.service";
 import { OptionalAccessTokenGuard } from "./optional-access-token.guard";
 
@@ -24,6 +28,7 @@ export class FilesController {
   @Post("upload-intents")
   @ApiBearerAuth()
   @ApiBody({ type: CreateUploadIntentDto })
+  @ApiEnvelopeResponse(201, UploadIntentDto)
   @UseGuards(AccessTokenGuard)
   createUploadIntent(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -35,6 +40,7 @@ export class FilesController {
   @Post("complete")
   @ApiBearerAuth()
   @ApiBody({ type: CompleteUploadDto })
+  @ApiEnvelopeResponse(201, UploadedFileDto)
   @UseGuards(AccessTokenGuard)
   completeUpload(
     @CurrentUser() principal: AuthenticatedPrincipal,
@@ -44,10 +50,13 @@ export class FilesController {
   }
 
   @Get(":id/download")
+  @Header("Cache-Control", "no-store")
+  @ApiParam({ name: "id", type: String })
+  @ApiEnvelopeResponse(200, SignedDownloadDto)
   @UseGuards(OptionalAccessTokenGuard)
   createDownloadUrl(
     @CurrentUser() principal: AuthenticatedPrincipal | undefined,
-    @Param("id") fileId: string,
+    @Param("id", ParseUUIDPipe) fileId: string,
   ) {
     return this.files.createDownloadUrl(principal ?? null, fileId);
   }

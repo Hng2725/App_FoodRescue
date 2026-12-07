@@ -29,7 +29,7 @@ describe("email verification and password recovery HTTP API", () => {
   let prisma: PrismaService;
   const email = new CapturingEmailPort();
   const credentials = {
-    email: "recovery@campus.edu.vn",
+    email: "recovery@example.com",
     password: "StrongPass123!",
   };
 
@@ -54,13 +54,20 @@ describe("email verification and password recovery HTTP API", () => {
   });
 
   it("activates a pending account exactly once with its email token", async () => {
-    await request(app.getHttpServer())
+    const registered = await request(app.getHttpServer())
       .post("/api/v1/auth/register")
       .send({
         ...credentials,
-        displayName: "Recovery Student",
+        displayName: "Recovery Buyer",
       })
       .expect(201);
+    expect(registered.body.data.user.roles).toEqual(["BUYER"]);
+    await expect(prisma.studentProfile.count({ where: { userId: registered.body.data.user.id } })).resolves.toBe(0);
+    await request(app.getHttpServer())
+      .post("/api/v1/auth/web/login")
+      .set("Origin", "http://localhost:5173")
+      .send(credentials)
+      .expect(403);
     expect(email.verification).toHaveLength(1);
     const token = email.verification[0]!.token;
 
@@ -79,6 +86,32 @@ describe("email verification and password recovery HTTP API", () => {
       .post("/api/v1/auth/login")
       .send(credentials)
       .expect(200);
+
+    const webLogin = await request(app.getHttpServer())
+      .post("/api/v1/auth/web/login")
+      .set("Origin", "http://localhost:5173")
+      .send(credentials)
+      .expect(200);
+    for (const protectedPath of [
+      "/api/v1/admin/dashboard",
+      "/api/v1/merchants/00000000-0000-4000-8000-000000000000/stores",
+    ]) {
+      await request(app.getHttpServer()).get(protectedPath)
+        .set("Authorization", `Bearer ${webLogin.body.data.accessToken}`).expect(403);
+    }
+  });
+
+  it("does not activate a suspended account with an unused verification token", async () => {
+    const address = "suspended-verification@example.com";
+    await request(app.getHttpServer()).post("/api/v1/auth/register")
+      .send({ ...credentials, email: address, displayName: "Suspended Buyer" }).expect(201);
+    const message = email.verification.find((entry) => entry.email === address);
+    expect(message).toBeDefined();
+    await prisma.user.update({ where: { email: address }, data: { status: "SUSPENDED" } });
+    await request(app.getHttpServer()).post("/api/v1/auth/email/verify")
+      .send({ token: message?.token }).expect(403);
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: address } });
+    expect(user).toMatchObject({ status: "SUSPENDED", emailVerifiedAt: null });
   });
 
   it("returns the same accepted response for known and unknown forgot-password emails", async () => {

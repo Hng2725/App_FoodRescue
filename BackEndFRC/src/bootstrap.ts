@@ -17,9 +17,15 @@ export interface BootstrapOptions {
 export function bootstrapApplication(
   app: INestApplication,
   options: BootstrapOptions = {},
-): void {
+) {
   const config = app.get(ConfigService);
-  const allowedOrigins = config.get<string[]>("CORS_ORIGINS") ?? [];
+  const allowedOrigins = new Set(config.get<string[]>("CORS_ORIGINS") ?? []);
+  allowedOrigins.add(new URL(config.getOrThrow<string>("APP_PUBLIC_URL")).origin);
+  const trustedProxies = config.get<string[]>("TRUSTED_PROXIES") ?? [];
+  if (trustedProxies.length > 0) {
+    const express = app.getHttpAdapter().getInstance() as { set(name: string, value: string[]): void };
+    express.set("trust proxy", trustedProxies);
+  }
 
   app.setGlobalPrefix("api");
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: "1" });
@@ -30,11 +36,11 @@ export function bootstrapApplication(
       origin: string | undefined,
       callback: (error: Error | null, allow?: boolean) => void,
     ) {
-      if (origin === undefined || allowedOrigins.includes(origin)) {
+      if (origin === undefined || allowedOrigins.has(origin)) {
         callback(null, true);
         return;
       }
-      callback(new Error("CORS origin is not allowed"), false);
+      callback(null, false);
     },
   });
   app.useGlobalPipes(
@@ -55,6 +61,7 @@ export function bootstrapApplication(
     .setDescription("REST API for FoodRescue Campus mobile and web clients")
     .setVersion("1.0")
     .addBearerAuth()
+    .addCookieAuth("frc_refresh", { type: "apiKey" }, "frc_refresh")
     .build();
   const document = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup("docs", app, document, {
@@ -64,4 +71,5 @@ export function bootstrapApplication(
   if (options.enableShutdownHooks !== false) {
     app.enableShutdownHooks();
   }
+  return document;
 }

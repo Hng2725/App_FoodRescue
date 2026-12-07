@@ -10,15 +10,16 @@ import { resetTestDatabase } from "../../helpers/test-database";
 
 function createPrismaMock() {
   const transaction = {
+    $queryRaw: vi.fn().mockResolvedValue([]),
     user: {
       create: vi.fn().mockResolvedValue({
         id: "user-1",
-        email: "student@campus.edu.vn",
+        email: "buyer@example.com",
         passwordHash: "$argon2id$hash",
         displayName: "Campus Student",
         status: "PENDING",
         emailVerifiedAt: null,
-        roles: [{ role: "STUDENT" }],
+        roles: [{ role: "BUYER" }],
       }),
     },
     refreshSession: {
@@ -64,12 +65,12 @@ function createPrismaMock() {
 }
 
 describe("AuthRepository", () => {
-  it("creates the pending user, student role and profile atomically", async () => {
+  it("creates the pending user and buyer role atomically", async () => {
     const { prisma, transaction } = createPrismaMock();
     const repository = new AuthRepository(prisma as never);
 
-    await repository.createPendingStudent({
-      email: "student@campus.edu.vn",
+    await repository.createPendingBuyer({
+      email: "buyer@example.com",
       passwordHash: "$argon2id$hash",
       displayName: "Campus Student",
     });
@@ -77,12 +78,11 @@ describe("AuthRepository", () => {
     expect(prisma.$transaction).toHaveBeenCalledOnce();
     expect(transaction.user.create).toHaveBeenCalledWith({
       data: {
-        email: "student@campus.edu.vn",
+        email: "buyer@example.com",
         passwordHash: "$argon2id$hash",
         displayName: "Campus Student",
         status: "PENDING",
-        roles: { create: { role: "STUDENT" } },
-        studentProfile: { create: {} },
+        roles: { create: { role: "BUYER" } },
       },
       include: { roles: { select: { role: true } } },
     });
@@ -148,18 +148,18 @@ describe("AuthRepository", () => {
   });
 
   it("marks every active session in a replayed family as compromised", async () => {
-    const { prisma } = createPrismaMock();
+    const { prisma, transaction } = createPrismaMock();
     const repository = new AuthRepository(prisma as never);
     const detectedAt = new Date("2026-10-27T00:00:00.000Z");
 
     await repository.markRefreshFamilyCompromised(
       "family-1",
-      "session-replayed",
+      "user-1",
       detectedAt,
     );
 
-    expect(prisma.refreshSession.updateMany).toHaveBeenCalledWith({
-      where: { familyId: "family-1" },
+    expect(transaction.refreshSession.updateMany).toHaveBeenCalledWith({
+      where: { userId: "user-1", familyId: "family-1" },
       data: { revokedAt: detectedAt, reuseDetectedAt: detectedAt },
     });
   });
@@ -189,20 +189,20 @@ describe("AuthRepository with PostgreSQL", () => {
   });
 
   it("persists the student aggregate and enforces case-insensitive email uniqueness", async () => {
-    const created = await repository.createPendingStudent({
-      email: "student@campus.edu.vn",
+    const created = await repository.createPendingBuyer({
+      email: "buyer@example.com",
       passwordHash: "$argon2id$test-hash",
       displayName: "Campus Student",
     });
 
     expect(created).toMatchObject({
-      email: "student@campus.edu.vn",
+      email: "buyer@example.com",
       status: "PENDING",
-      roles: ["STUDENT"],
+      roles: ["BUYER"],
     });
     await expect(
-      repository.createPendingStudent({
-        email: "STUDENT@CAMPUS.EDU.VN",
+      repository.createPendingBuyer({
+        email: "BUYER@EXAMPLE.COM",
         passwordHash: "$argon2id$another-hash",
         displayName: "Duplicate Student",
       }),
@@ -210,11 +210,11 @@ describe("AuthRepository with PostgreSQL", () => {
 
     await expect(
       prisma.studentProfile.findUnique({ where: { userId: created.id } }),
-    ).resolves.toMatchObject({ userId: created.id, verification: "PENDING" });
+    ).resolves.toBeNull();
   });
 
   it("rotates once and marks every session in a replayed family", async () => {
-    const user = await repository.createPendingStudent({
+    const user = await repository.createPendingBuyer({
       email: "rotation@campus.edu.vn",
       passwordHash: "$argon2id$test-hash",
       displayName: "Rotation Student",
@@ -254,7 +254,7 @@ describe("AuthRepository with PostgreSQL", () => {
     const detectedAt = new Date();
     await repository.markRefreshFamilyCompromised(
       familyId,
-      current.id,
+      user.id,
       detectedAt,
     );
     const family = await prisma.refreshSession.findMany({

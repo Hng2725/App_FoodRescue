@@ -7,7 +7,7 @@ const student = {
   roles: ["STUDENT" as const],
 };
 
-function createService() {
+function createService(staged = false) {
   const storage = {
     createSignedUpload: vi.fn().mockResolvedValue({
       url: "https://storage.test/upload",
@@ -19,11 +19,14 @@ function createService() {
       url: "https://storage.test/download?expires=300",
       expiresAt: new Date(Date.now() + 300_000),
     }),
-    deleteObject: vi.fn(),
+    deleteObject: vi.fn().mockResolvedValue(undefined),
+    publish: staged ? vi.fn().mockResolvedValue(undefined) : undefined,
+    sha256: staged ? vi.fn() : undefined,
   };
   const repository = {
     create: vi.fn(async (input) => ({ id: "file-1", ...input })),
     findById: vi.fn(),
+    findByObjectKey: vi.fn().mockResolvedValue(null),
   };
   return {
     storage,
@@ -33,6 +36,26 @@ function createService() {
 }
 
 describe("FilesService", () => {
+  it("stages web uploads privately and publishes only after content verification", async () => {
+    const { service, storage } = createService(true);
+    const input = {
+      category: "AVATAR" as const, originalName: "avatar.png", mimeType: "image/png",
+      sizeBytes: 40, checksum: "sha256:" + "a".repeat(64),
+    };
+    const intent = await service.createUploadIntent(student, input);
+    expect(intent.bucket).toBe("private-documents");
+    expect(storage.createSignedUpload).toHaveBeenCalledWith("private-documents", intent.objectKey);
+    storage.headObject.mockResolvedValue({ mimeType: input.mimeType, sizeBytes: input.sizeBytes, checksum: "legacy-etag" });
+    storage.sha256?.mockResolvedValueOnce(null).mockResolvedValueOnce(input.checksum);
+    const completion = { ...input, objectKey: intent.objectKey };
+    await expect(service.completeUpload(student, completion)).rejects.toMatchObject({ code: "FILE_METADATA_MISMATCH" });
+    expect(storage.publish).not.toHaveBeenCalled();
+    await expect(service.completeUpload(student, completion)).resolves.toMatchObject({
+      bucket: "public-assets", visibility: "PUBLIC",
+    });
+    expect(storage.publish).toHaveBeenCalledWith("private-documents", "public-assets", intent.objectKey);
+  });
+
   it("rejects a MIME type that is not allowed for the category", async () => {
     const { service, storage } = createService();
 

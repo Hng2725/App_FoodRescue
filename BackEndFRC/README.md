@@ -1,6 +1,6 @@
 # FoodRescue Campus Backend
 
-Backend dùng chung cho ứng dụng React Native và website Next.js. Project sử dụng NestJS, Prisma ORM 7 và PostgreSQL; cả mobile lẫn website chỉ truy cập dữ liệu thông qua API backend này.
+Backend NestJS, Prisma ORM 7 và PostgreSQL phục vụ website React + Vite và ứng dụng React Native qua REST API. Xem [hướng dẫn chạy toàn dự án](../README.md).
 
 ## Cấu trúc
 
@@ -32,9 +32,10 @@ BackEndFRC/
 
 ## Phạm vi dữ liệu
 
-Schema hỗ trợ đầy đủ ba vai trò:
+Schema hỗ trợ các vai trò tài khoản sau:
 
-- Sinh viên: hồ sơ/xác minh, yêu thích, giỏ hàng, đặt món, lịch sử trạng thái, đánh giá và báo cáo.
+- Người mua (`BUYER`) dùng email hợp lệ, đã xác minh và có tài khoản hoạt động.
+- Sinh viên (`STUDENT`) giữ quyền và dữ liệu hồ sơ/xác minh từ hệ thống cũ.
 - Cửa hàng: doanh nghiệp, nhiều chi nhánh, chủ/manager/nhân viên, phân quyền theo chi nhánh, món cứu trợ và gói đăng ký.
 - Quản trị viên: duyệt hồ sơ, duyệt cửa hàng/thanh toán, audit log, báo cáo vi phạm và cấu hình hệ thống.
 
@@ -64,8 +65,9 @@ Database local lắng nghe ở `localhost:5432`. Không commit file `.env` hoặ
 
 ## Tài khoản demo
 
-Seed tạo ba tài khoản với cùng mật khẩu `Demo@123`:
+Seed tạo các tài khoản sau với mật khẩu `Demo@123`:
 
+- `buyer@example.com`
 - `student@foodrescue.local`
 - `pending.student@foodrescue.local`
 - `merchant@foodrescue.local`
@@ -91,8 +93,8 @@ npm run build             # Compile TypeScript
 
 Khi sửa database: cập nhật `schema.prisma`, chạy `npm run db:migrate -- --name ten_thay_doi`, xem lại SQL được sinh, bổ sung constraint SQL nếu Prisma chưa biểu diễn được, rồi chạy test và build.
 
-## NextAuth và mobile
+## Phiên web và mobile
 
-NextAuth/Auth.js nằm trong website Next.js để xử lý phiên đăng nhập của web; nó không phải database hay router của mobile. Sau khi Google xác thực người dùng, website cần trao đổi identity với API backend. Backend vẫn là nơi quản lý `users`, `oauth_accounts`, vai trò và quyền truy cập. Mobile gọi cùng API backend bằng access/refresh token riêng.
+Website gọi `POST /api/v1/auth/web/login`, `/refresh` và `/logout` trong nhóm route web. JWT nằm trong bộ nhớ trình duyệt và refresh token nằm trong cookie `frc_refresh` có cờ `HttpOnly`, `SameSite=Lax` và `Secure` khi triển khai production. Mobile vẫn có thể dùng các endpoint token gốc. Backend xuất hợp đồng Swagger bằng `npm run openapi:export`.
 
-Khi dùng Supabase Free, đặt `DATABASE_URL` là pooled connection cho runtime và `DIRECT_URL` là direct connection cho migration. Không cho React Native hoặc Next.js truy cập bảng PostgreSQL trực tiếp bằng service-role key.
+Khi dùng Supabase, đặt `DATABASE_URL` là pooled connection cho runtime và `DIRECT_URL` là direct connection cho migration. Lưu tất cả khóa dịch vụ và thông tin kết nối PostgreSQL trong môi trường backend.

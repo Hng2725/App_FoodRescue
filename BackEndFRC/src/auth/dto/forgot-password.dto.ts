@@ -1,3 +1,4 @@
+import { ApiProperty } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { IsEmail, MaxLength } from "class-validator";
 
@@ -7,5 +8,6 @@ export class ForgotPasswordDto {
   )
   @IsEmail()
   @MaxLength(320)
+  @ApiProperty({ type: String, format: "email", maxLength: 320 })
   email!: string;
 }

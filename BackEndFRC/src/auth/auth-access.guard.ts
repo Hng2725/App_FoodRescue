@@ -45,12 +45,13 @@ export class AuthAccessGuard implements CanActivate {
       session.userId !== principal.sub ||
       session.revokedAt !== null ||
       session.expiresAt <= now ||
-      session.user.status !== "ACTIVE"
+      session.user.status !== "ACTIVE" ||
+      session.user.emailVerifiedAt === null
     ) {
       throw this.unauthorized();
     }
 
-    request.auth = principal;
+    request.auth = { ...principal, roles: session.user.roles };
     return true;
   }
 

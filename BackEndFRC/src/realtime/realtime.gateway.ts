@@ -1,5 +1,5 @@
 import { Inject } from "@nestjs/common";
-import { ConnectedSocket, OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit, WebSocketGateway, WebSocketServer } from "@nestjs/websockets";
+import { ConnectedSocket, type OnGatewayConnection, type OnGatewayDisconnect, type OnGatewayInit, WebSocketGateway, WebSocketServer } from "@nestjs/websockets";
 import type { Server, Socket } from "socket.io";
 import { SocketAuthMiddleware } from "./socket-auth.middleware";
 import { SocketRealtimeAdapter } from "./socket-realtime.adapter";

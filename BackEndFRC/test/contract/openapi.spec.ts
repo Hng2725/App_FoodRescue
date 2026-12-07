@@ -1,0 +1,19 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const openapi = JSON.parse(readFileSync("openapi.json", "utf8"));
+
+describe("exported API contract", () => {
+  it("exports the order API and the shared auth, profile and files contract", () => {
+    expect(Object.keys(openapi.paths)).toEqual(expect.arrayContaining([
+      "/api/v1/orders", "/api/v1/auth/register", "/api/v1/auth/web/login", "/api/v1/auth/web/refresh",
+      "/api/v1/auth/web/logout", "/api/v1/users/me", "/api/v1/files/upload-intents",
+    ]));
+    expect(openapi.components.schemas.GlobalRole.enum).toContain("BUYER");
+    expect(openapi.components.schemas.WebSessionDto.properties).not.toHaveProperty("refreshToken");
+    expect(openapi.components.schemas.RegisterDto.required).toEqual(expect.arrayContaining(["email", "password", "displayName"]));
+    expect(openapi.components.securitySchemes.frc_refresh).toMatchObject({ in: "cookie", name: "frc_refresh" });
+    expect(openapi.paths["/api/v1/auth/web/login"].post.responses["200"].content["application/json"].schema)
+      .toMatchObject({ required: ["data", "meta"], properties: { data: { $ref: "#/components/schemas/WebSessionDto" } } });
+  });
+});

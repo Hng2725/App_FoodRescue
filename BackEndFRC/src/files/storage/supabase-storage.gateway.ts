@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -7,6 +8,13 @@ import type {
   StorageGateway,
   StoredObjectMetadata,
 } from "./storage.gateway";
+
+const signatures: Record<string, Buffer> = {
+  "image/jpeg": Buffer.from([0xff, 0xd8, 0xff]),
+  "image/png": Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  "image/webp": Buffer.from("RIFF"),
+  "application/pdf": Buffer.from("%PDF-"),
+};
 
 @Injectable()
 export class SupabaseStorageGateway implements StorageGateway {
@@ -66,6 +74,23 @@ export class SupabaseStorageGateway implements StorageGateway {
       url: data.signedUrl,
       expiresAt: new Date(Date.now() + expiresInSeconds * 1000),
     };
+  }
+
+  async sha256(bucket: string, objectKey: string, mimeType: string, sizeBytes: number): Promise<string | null> {
+    const { data, error } = await this.storage().storage.from(bucket).download(objectKey);
+    if (error !== null) throw this.storageError();
+    if (data.size !== sizeBytes) return null;
+    const bytes = Buffer.from(await data.arrayBuffer());
+    const signature = signatures[mimeType];
+    if (signature === undefined || !bytes.subarray(0, signature.length).equals(signature)) return null;
+    if (mimeType === "image/webp" && bytes.toString("ascii", 8, 12) !== "WEBP") return null;
+    return "sha256:" + createHash("sha256").update(bytes).digest("hex");
+  }
+
+  async publish(sourceBucket: string, bucket: string, objectKey: string): Promise<void> {
+    const { error } = await this.storage().storage.from(sourceBucket)
+      .copy(objectKey, objectKey, { destinationBucket: bucket });
+    if (error !== null && await this.headObject(bucket, objectKey) === null) throw this.storageError();
   }
 
   async deleteObject(bucket: string, objectKey: string): Promise<void> {
