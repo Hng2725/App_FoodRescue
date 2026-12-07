@@ -1,13 +1,12 @@
 # FoodRescue Campus Backend
 
-Backend NestJS, Prisma ORM 7 và PostgreSQL phục vụ website React + Vite và ứng dụng React Native qua REST API. Xem [hướng dẫn chạy toàn dự án](../README.md).
+Backend NestJS, Prisma ORM 7 và PostgreSQL phục vụ ứng dụng React Native qua REST API. Xem [kế hoạch mobile và phân công](../FRC_App/docs/plans/README.md).
 
 ## Cấu trúc
 
 ```text
 BackEndFRC/
-├─ docs/
-│  └─ plans/                         # Kế hoạch database đã chuyển từ app sang backend
+├─ docs/database/                    # Tài liệu về schema và migration
 ├─ prisma/
 │  ├─ migrations/                    # Lịch sử thay đổi PostgreSQL
 │  ├─ schema.prisma                  # Nguồn sự thật của mô hình dữ liệu
@@ -93,8 +92,10 @@ npm run build             # Compile TypeScript
 
 Khi sửa database: cập nhật `schema.prisma`, chạy `npm run db:migrate -- --name ten_thay_doi`, xem lại SQL được sinh, bổ sung constraint SQL nếu Prisma chưa biểu diễn được, rồi chạy test và build.
 
-## Phiên web và mobile
+## Phiên mobile
 
-Website gọi `POST /api/v1/auth/web/login`, `/refresh` và `/logout` trong nhóm route web. JWT nằm trong bộ nhớ trình duyệt và refresh token nằm trong cookie `frc_refresh` có cờ `HttpOnly`, `SameSite=Lax` và `Secure` khi triển khai production. Mobile vẫn có thể dùng các endpoint token gốc. Backend xuất hợp đồng Swagger bằng `npm run openapi:export`.
+App gọi `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh` và `POST /api/v1/auth/logout`. Login và refresh trả `user` và `tokens` trong envelope. Các request xác thực gửi `Authorization: Bearer <access_token>`. Backend xuất hợp đồng Swagger bằng `npm run openapi:export`.
+
+Để thử link email trên Android/iOS debug, dùng `APP_PUBLIC_URL=foodrescue://link` với mail adapter local. Môi trường phát hành dùng domain HTTPS gắn với App Links/Universal Links. Xem [cấu hình mobile](../FRC_App/README.md#cấu-hình-xác-thực-và-tệp).
 
 Khi dùng Supabase, đặt `DATABASE_URL` là pooled connection cho runtime và `DIRECT_URL` là direct connection cho migration. Lưu tất cả khóa dịch vụ và thông tin kết nối PostgreSQL trong môi trường backend.

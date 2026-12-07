@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { AccountStatus, GlobalRole } from "../../generated/prisma/enums";
-import type { PublicAuthUser } from "../contracts/auth-session";
+import type { AuthTokens, PublicAuthUser } from "../contracts/auth-session";
 
 export class AuthUserDto implements PublicAuthUser {
   @ApiProperty({ type: String, format: "uuid" }) id!: string;
@@ -18,6 +18,18 @@ export class AuthUserResponseDto {
 export class WebSessionDto extends AuthUserResponseDto {
   @ApiProperty({ type: String }) accessToken!: string;
   @ApiProperty({ type: Number }) accessExpiresInSeconds!: number;
+}
+
+export class AuthTokensDto implements AuthTokens {
+  @ApiProperty({ type: String }) accessToken!: string;
+  @ApiProperty({ type: String }) refreshToken!: string;
+  @ApiProperty({ enum: ["Bearer"] }) tokenType!: "Bearer";
+  @ApiProperty({ type: Number }) accessExpiresInSeconds!: number;
+  @ApiProperty({ type: String, format: "date-time" }) refreshExpiresAt!: Date;
+}
+
+export class MobileSessionDto extends AuthUserResponseDto {
+  @ApiProperty({ type: AuthTokensDto }) tokens!: AuthTokensDto;
 }
 
 export class LoggedOutDto {

@@ -4,6 +4,14 @@ import { describe, expect, it } from "vitest";
 const openapi = JSON.parse(readFileSync("openapi.json", "utf8"));
 
 describe("exported API contract", () => {
+  it("describes the native token response for login, refresh and Google", () => {
+    for (const action of ["login", "refresh", "google"]) {
+      expect(openapi.paths[`/api/v1/auth/${action}`].post.responses["200"].content?.["application/json"].schema)
+        .toMatchObject({ properties: { data: { $ref: "#/components/schemas/MobileSessionDto" } } });
+    }
+    expect(openapi.components.schemas.AuthTokensDto.required)
+      .toEqual(expect.arrayContaining(["accessToken", "refreshToken", "tokenType", "accessExpiresInSeconds", "refreshExpiresAt"]));
+  });
   it("exports the order API and the shared auth, profile and files contract", () => {
     expect(Object.keys(openapi.paths)).toEqual(expect.arrayContaining([
       "/api/v1/orders", "/api/v1/auth/register", "/api/v1/auth/web/login", "/api/v1/auth/web/refresh",

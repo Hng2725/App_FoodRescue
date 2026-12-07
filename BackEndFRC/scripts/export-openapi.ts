@@ -12,10 +12,10 @@ async function main() {
   const app = await NestFactory.create(AppModule, { logger: false, abortOnError: false });
   try {
     const document = bootstrapApplication(app, { enableShutdownHooks: false });
-    for (const path of ["/api/v1/auth/register", "/api/v1/auth/web/login", "/api/v1/orders"]) {
+    for (const path of ["/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/orders"]) {
       if (document.paths[path] === undefined) throw new Error("Missing OpenAPI path " + path);
     }
-  const output = resolve("openapi.json");
+    const output = resolve("openapi.json");
     await writeFile(output, JSON.stringify(document, null, 2) + "\n");
     console.log("OpenAPI written to " + output);
   } finally {

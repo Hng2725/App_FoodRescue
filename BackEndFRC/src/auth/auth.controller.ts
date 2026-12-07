@@ -14,6 +14,8 @@ import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
 import { ApiEnvelopeResponse } from "../common/openapi/api-envelope-response";
 import {
   AuthUserResponseDto,
+  LoggedOutDto,
+  MobileSessionDto,
   PasswordResetAcceptedDto,
   PasswordResetDto,
   VerifiedEmailDto,
@@ -78,6 +80,7 @@ export class AuthController {
   @Post("login")
   @HttpCode(HttpStatus.OK)
   @ApiBody({ type: LoginDto })
+  @ApiEnvelopeResponse(200, MobileSessionDto)
   @Throttle({ default: { limit: 8, ttl: 60_000 } })
   login(@Body() input: LoginDto, @Req() request: HttpAuthRequest) {
     return this.auth.login(input, requestContext(request));
@@ -86,6 +89,7 @@ export class AuthController {
   @Post("refresh")
   @HttpCode(HttpStatus.OK)
   @ApiBody({ type: RefreshDto })
+  @ApiEnvelopeResponse(200, MobileSessionDto)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   refresh(@Body() input: RefreshDto, @Req() request: HttpAuthRequest) {
     return this.auth.refresh(input.refreshToken, requestContext(request));
@@ -94,6 +98,7 @@ export class AuthController {
   @Post("google")
   @HttpCode(HttpStatus.OK)
   @ApiBody({ type: GoogleLoginDto })
+  @ApiEnvelopeResponse(200, MobileSessionDto)
   @Throttle({ default: { limit: 8, ttl: 60_000 } })
   async google(
     @Body() input: GoogleLoginDto,
@@ -134,6 +139,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
   @UseGuards(AuthAccessGuard)
+  @ApiEnvelopeResponse(200, LoggedOutDto)
   logout(@Req() request: HttpAuthRequest) {
     return this.auth.logout(requirePrincipal(request).sid);
   }
