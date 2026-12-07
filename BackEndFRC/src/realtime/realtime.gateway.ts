@@ -1,0 +1,18 @@
+import { Inject } from "@nestjs/common";
+import { ConnectedSocket, OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit, WebSocketGateway, WebSocketServer } from "@nestjs/websockets";
+import type { Server, Socket } from "socket.io";
+import { SocketAuthMiddleware } from "./socket-auth.middleware";
+import { SocketRealtimeAdapter } from "./socket-realtime.adapter";
+import { SocketRoomService } from "./socket-room.service";
+
+@WebSocketGateway({ namespace: "/realtime", cors: { origin: true, credentials: true }, transports: ["websocket", "polling"] })
+export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
+  @WebSocketServer() server!: Server;
+  constructor(@Inject(SocketAuthMiddleware) private readonly auth: SocketAuthMiddleware, @Inject(SocketRoomService) private readonly rooms: SocketRoomService, @Inject(SocketRealtimeAdapter) private readonly realtime: SocketRealtimeAdapter) {}
+  afterInit(server: Server) { this.realtime.attach(server); }
+  async handleConnection(client: Socket) {
+    try { const claims = await this.auth.authenticate(client); const rooms = await this.rooms.forUser(claims.sub); await client.join(rooms); this.realtime.connected(claims.sub); client.emit("realtime.ready", { rooms, resync: "Use REST after reconnect" }); }
+    catch { client.emit("realtime.error", { code: "UNAUTHORIZED" }); client.disconnect(true); }
+  }
+  handleDisconnect(@ConnectedSocket() client: Socket) { if (typeof client.data.userId === "string") this.realtime.disconnected(client.data.userId); }
+}

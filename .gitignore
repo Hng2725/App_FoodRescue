@@ -1,0 +1,14 @@
+/FRC_App/
+/.tmp/
+/.worktrees/
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
+/.superpowers/
+/BackEndFRC/.npm-cache-api/
+/BackEndFRC/src/generated/

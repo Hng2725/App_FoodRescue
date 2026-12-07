@@ -1,0 +1,853 @@
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  moduleFormat           = "commonjs"
+  generatedFileExtension = "ts"
+  importFileExtension    = ""
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum GlobalRole {
+  STUDENT
+  MERCHANT
+  ADMIN
+}
+
+enum AccountStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum MerchantMembershipRole {
+  OWNER
+  MANAGER
+  STAFF
+}
+
+enum MembershipStatus {
+  ACTIVE
+  SUSPENDED
+  REMOVED
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  REVOKED
+}
+
+enum StoreStatus {
+  DRAFT
+  PENDING_APPROVAL
+  ACTIVE
+  SUSPENDED
+  CLOSED
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  PAST_DUE
+  EXPIRED
+  CANCELLED
+}
+
+enum PaymentReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum OfferStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  SOLD_OUT
+  ENDED
+  CANCELLED
+}
+
+enum CartStatus {
+  ACTIVE
+  CONVERTED
+  ABANDONED
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  READY_FOR_PICKUP
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum ReportStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+enum FileVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum FileCategory {
+  AVATAR
+  STUDENT_DOCUMENT
+  MERCHANT_LOGO
+  STORE_COVER
+  OFFER_IMAGE
+  PAYMENT_PROOF
+  OTHER
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  PROCESSED
+  FAILED
+}
+
+enum NotificationChannel {
+  IN_APP
+  PUSH
+  EMAIL
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum DevicePlatform {
+  IOS
+  ANDROID
+  WEB
+}
+
+model User {
+  id                      String                   @id @default(uuid()) @db.Uuid
+  email                   String                   @unique @db.VarChar(320)
+  passwordHash            String?                  @db.VarChar(255)
+  displayName             String                   @db.VarChar(120)
+  phone                   String?                  @db.VarChar(30)
+  avatarFileId            String?                  @db.Uuid
+  status                  AccountStatus            @default(PENDING)
+  emailVerifiedAt         DateTime?                @db.Timestamptz(3)
+  lastLoginAt             DateTime?                @db.Timestamptz(3)
+  createdAt               DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime                 @updatedAt @db.Timestamptz(3)
+  deletedAt               DateTime?                @db.Timestamptz(3)
+  avatarFile              StoredFile?              @relation("UserAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
+  roles                   UserRole[]
+  oauthAccounts           OAuthAccount[]
+  refreshSessions         RefreshSession[]
+  passwordResetTokens     PasswordResetToken[]
+  emailVerificationTokens EmailVerificationToken[]
+  studentProfile          StudentProfile?
+  merchantMemberships     MerchantMembership[]
+  invitationsCreated      StaffInvitation[]        @relation("InvitationCreator")
+  invitationsAccepted     StaffInvitation[]        @relation("InvitationAcceptor")
+  verificationsReviewed   StudentVerification[]    @relation("StudentVerificationReviewer")
+  storesReviewed          StoreVerification[]      @relation("StoreVerificationReviewer")
+  paymentsReviewed        SubscriptionPayment[]    @relation("SubscriptionPaymentReviewer")
+  favorites               Favorite[]
+  carts                   Cart[]
+  orders                  Order[]
+  orderChanges            OrderStatusHistory[]
+  reviews                 Review[]
+  reportsCreated          Report[]                 @relation("ReportCreator")
+  reportsAgainst          Report[]                 @relation("ReportedUser")
+  notifications           Notification[]
+  deviceTokens            DeviceToken[]
+  auditLogs               AuditLog[]
+  systemSettingsUpdated   SystemSetting[]
+
+  @@index([status])
+  @@map("users")
+}
+
+model UserRole {
+  userId     String     @db.Uuid
+  role       GlobalRole
+  assignedAt DateTime   @default(now()) @db.Timestamptz(3)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, role])
+  @@index([role])
+  @@map("user_roles")
+}
+
+model OAuthAccount {
+  id                String   @id @default(uuid()) @db.Uuid
+  userId            String   @db.Uuid
+  provider          String   @db.VarChar(40)
+  providerAccountId String   @db.VarChar(255)
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(3)
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@unique([userId, provider])
+  @@index([userId])
+  @@map("oauth_accounts")
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique @db.VarChar(255)
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("email_verification_tokens")
+}
+
+model RefreshSession {
+  id                  String          @id @default(uuid()) @db.Uuid
+  userId              String          @db.Uuid
+  familyId            String          @default(uuid()) @db.Uuid
+  tokenHash           String          @unique @db.VarChar(255)
+  userAgent           String?         @db.VarChar(500)
+  ipAddress           String?         @db.Inet
+  expiresAt           DateTime        @db.Timestamptz(3)
+  revokedAt           DateTime?       @db.Timestamptz(3)
+  replacedBySessionId String?         @unique @db.Uuid
+  reuseDetectedAt     DateTime?       @db.Timestamptz(3)
+  createdAt           DateTime        @default(now()) @db.Timestamptz(3)
+  user                User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replacementSession  RefreshSession? @relation("RefreshSessionRotation", fields: [replacedBySessionId], references: [id], onDelete: SetNull)
+  replacedSession     RefreshSession? @relation("RefreshSessionRotation")
+
+  @@index([userId, expiresAt])
+  @@index([familyId])
+  @@map("refresh_sessions")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique @db.VarChar(255)
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("password_reset_tokens")
+}
+
+model StudentProfile {
+  userId        String                @id @db.Uuid
+  studentCode   String?               @unique @db.VarChar(50)
+  university    String?               @db.VarChar(200)
+  faculty       String?               @db.VarChar(150)
+  verification  VerificationStatus    @default(PENDING)
+  createdAt     DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime              @updatedAt @db.Timestamptz(3)
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verifications StudentVerification[]
+
+  @@index([verification])
+  @@map("student_profiles")
+}
+
+model StudentVerification {
+  id              String             @id @default(uuid()) @db.Uuid
+  studentId       String             @db.Uuid
+  documentFileId  String             @db.Uuid
+  status          VerificationStatus @default(PENDING)
+  submittedAt     DateTime           @default(now()) @db.Timestamptz(3)
+  reviewedAt      DateTime?          @db.Timestamptz(3)
+  reviewerId      String?            @db.Uuid
+  rejectionReason String?            @db.VarChar(500)
+  student         StudentProfile     @relation(fields: [studentId], references: [userId], onDelete: Cascade)
+  documentFile    StoredFile         @relation("StudentVerificationDocument", fields: [documentFileId], references: [id], onDelete: Restrict)
+  reviewer        User?              @relation("StudentVerificationReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([studentId, status])
+  @@index([status, submittedAt])
+  @@map("student_verifications")
+}
+
+model StoredFile {
+  id                           String                @id @default(uuid()) @db.Uuid
+  storageProvider              String                @db.VarChar(40)
+  bucket                       String                @db.VarChar(100)
+  objectKey                    String                @unique @db.VarChar(500)
+  originalName                 String                @db.VarChar(255)
+  mimeType                     String                @db.VarChar(100)
+  sizeBytes                    BigInt
+  checksum                     String?               @db.VarChar(128)
+  visibility                   FileVisibility        @default(PRIVATE)
+  category                     FileCategory
+  createdAt                    DateTime              @default(now()) @db.Timestamptz(3)
+  avatarUsers                  User[]                @relation("UserAvatar")
+  studentVerificationDocuments StudentVerification[] @relation("StudentVerificationDocument")
+  merchantLogos                Merchant[]            @relation("MerchantLogo")
+  storeCovers                  Store[]               @relation("StoreCover")
+  offerImages                  OfferImage[]
+  subscriptionPaymentProofs    SubscriptionPayment[] @relation("SubscriptionPaymentProof")
+
+  @@index([category, createdAt])
+  @@map("stored_files")
+}
+
+model Merchant {
+  id            String                 @id @default(uuid()) @db.Uuid
+  legalName     String                 @db.VarChar(200)
+  displayName   String                 @db.VarChar(150)
+  taxCode       String?                @unique @db.VarChar(50)
+  contactEmail  String                 @db.VarChar(320)
+  contactPhone  String?                @db.VarChar(30)
+  logoFileId    String?                @db.Uuid
+  verification  VerificationStatus     @default(PENDING)
+  createdAt     DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime               @updatedAt @db.Timestamptz(3)
+  deletedAt     DateTime?              @db.Timestamptz(3)
+  logoFile      StoredFile?            @relation("MerchantLogo", fields: [logoFileId], references: [id], onDelete: SetNull)
+  memberships   MerchantMembership[]
+  invitations   StaffInvitation[]
+  stores        Store[]
+  subscriptions MerchantSubscription[]
+  payments      SubscriptionPayment[]
+  auditLogs     AuditLog[]
+
+  @@index([verification])
+  @@map("merchants")
+}
+
+model MerchantMembership {
+  id             String                 @id @default(uuid()) @db.Uuid
+  merchantId     String                 @db.Uuid
+  userId         String                 @db.Uuid
+  role           MerchantMembershipRole
+  status         MembershipStatus       @default(ACTIVE)
+  joinedAt       DateTime               @default(now()) @db.Timestamptz(3)
+  removedAt      DateTime?              @db.Timestamptz(3)
+  merchant       Merchant               @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  user           User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storeAccess    MembershipStore[]
+  offersPrepared Offer[]
+
+  @@unique([merchantId, userId])
+  @@index([userId, status])
+  @@index([merchantId, role, status])
+  @@map("merchant_memberships")
+}
+
+model MembershipStore {
+  membershipId String             @db.Uuid
+  storeId      String             @db.Uuid
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  membership   MerchantMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  store        Store              @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@id([membershipId, storeId])
+  @@index([storeId])
+  @@map("membership_stores")
+}
+
+model StaffInvitation {
+  id               String                 @id @default(uuid()) @db.Uuid
+  merchantId       String                 @db.Uuid
+  email            String                 @db.VarChar(320)
+  role             MerchantMembershipRole
+  tokenHash        String                 @unique @db.VarChar(255)
+  status           InvitationStatus       @default(PENDING)
+  invitedByUserId  String                 @db.Uuid
+  acceptedByUserId String?                @db.Uuid
+  expiresAt        DateTime               @db.Timestamptz(3)
+  acceptedAt       DateTime?              @db.Timestamptz(3)
+  createdAt        DateTime               @default(now()) @db.Timestamptz(3)
+  merchant         Merchant               @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  invitedBy        User                   @relation("InvitationCreator", fields: [invitedByUserId], references: [id], onDelete: Restrict)
+  acceptedBy       User?                  @relation("InvitationAcceptor", fields: [acceptedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([merchantId, email, status])
+  @@index([expiresAt, status])
+  @@map("staff_invitations")
+}
+
+model Store {
+  id            String              @id @default(uuid()) @db.Uuid
+  merchantId    String              @db.Uuid
+  code          String              @db.VarChar(40)
+  name          String              @db.VarChar(150)
+  slug          String              @unique @db.VarChar(180)
+  description   String?             @db.Text
+  phone         String?             @db.VarChar(30)
+  addressLine   String              @db.VarChar(255)
+  ward          String?             @db.VarChar(100)
+  district      String?             @db.VarChar(100)
+  city          String              @db.VarChar(100)
+  latitude      Decimal?            @db.Decimal(9, 6)
+  longitude     Decimal?            @db.Decimal(9, 6)
+  coverFileId   String?             @db.Uuid
+  status        StoreStatus         @default(DRAFT)
+  createdAt     DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime            @updatedAt @db.Timestamptz(3)
+  deletedAt     DateTime?           @db.Timestamptz(3)
+  merchant      Merchant            @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  coverFile     StoredFile?         @relation("StoreCover", fields: [coverFileId], references: [id], onDelete: SetNull)
+  businessHours StoreBusinessHour[]
+  verifications StoreVerification[]
+  memberAccess  MembershipStore[]
+  offers        Offer[]
+  favorites     Favorite[]
+  carts         Cart[]
+  orders        Order[]
+  reviews       Review[]
+  reports       Report[]
+  auditLogs     AuditLog[]
+
+  @@unique([merchantId, code])
+  @@index([merchantId, status])
+  @@index([city, district, status])
+  @@map("stores")
+}
+
+model StoreBusinessHour {
+  id        String    @id @default(uuid()) @db.Uuid
+  storeId   String    @db.Uuid
+  dayOfWeek Int
+  opensAt   DateTime? @db.Time(0)
+  closesAt  DateTime? @db.Time(0)
+  isClosed  Boolean   @default(false)
+  store     Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, dayOfWeek])
+  @@map("store_business_hours")
+}
+
+model StoreVerification {
+  id          String             @id @default(uuid()) @db.Uuid
+  storeId     String             @db.Uuid
+  status      VerificationStatus @default(PENDING)
+  notes       String?            @db.VarChar(1000)
+  submittedAt DateTime           @default(now()) @db.Timestamptz(3)
+  reviewedAt  DateTime?          @db.Timestamptz(3)
+  reviewerId  String?            @db.Uuid
+  store       Store              @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  reviewer    User?              @relation("StoreVerificationReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([status, submittedAt])
+  @@index([storeId, status])
+  @@map("store_verifications")
+}
+
+model SubscriptionPlan {
+  id               String                 @id @default(uuid()) @db.Uuid
+  code             String                 @unique @db.VarChar(40)
+  name             String                 @db.VarChar(100)
+  description      String?                @db.Text
+  priceVnd         Int
+  durationDays     Int
+  branchLimit      Int
+  staffLimit       Int
+  offerLimitPerDay Int
+  isActive         Boolean                @default(true)
+  createdAt        DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime               @updatedAt @db.Timestamptz(3)
+  subscriptions    MerchantSubscription[]
+  payments         SubscriptionPayment[]
+
+  @@index([isActive])
+  @@map("subscription_plans")
+}
+
+model MerchantSubscription {
+  id          String                @id @default(uuid()) @db.Uuid
+  merchantId  String                @db.Uuid
+  planId      String                @db.Uuid
+  status      SubscriptionStatus    @default(PENDING)
+  startsAt    DateTime              @db.Timestamptz(3)
+  endsAt      DateTime              @db.Timestamptz(3)
+  cancelledAt DateTime?             @db.Timestamptz(3)
+  autoRenew   Boolean               @default(false)
+  createdAt   DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime              @updatedAt @db.Timestamptz(3)
+  merchant    Merchant              @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  plan        SubscriptionPlan      @relation(fields: [planId], references: [id], onDelete: Restrict)
+  payments    SubscriptionPayment[]
+
+  @@index([merchantId, status, endsAt])
+  @@index([status, endsAt])
+  @@map("merchant_subscriptions")
+}
+
+model SubscriptionPayment {
+  id              String                @id @default(uuid()) @db.Uuid
+  merchantId      String                @db.Uuid
+  planId          String                @db.Uuid
+  subscriptionId  String?               @db.Uuid
+  amountVnd       Int
+  provider        String                @db.VarChar(50)
+  transactionRef  String?               @unique @db.VarChar(120)
+  proofFileId     String?               @db.Uuid
+  status          PaymentReviewStatus   @default(PENDING)
+  paidAt          DateTime?             @db.Timestamptz(3)
+  reviewedAt      DateTime?             @db.Timestamptz(3)
+  reviewedById    String?               @db.Uuid
+  rejectionReason String?               @db.VarChar(500)
+  createdAt       DateTime              @default(now()) @db.Timestamptz(3)
+  merchant        Merchant              @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  plan            SubscriptionPlan      @relation(fields: [planId], references: [id], onDelete: Restrict)
+  subscription    MerchantSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  proofFile       StoredFile?           @relation("SubscriptionPaymentProof", fields: [proofFileId], references: [id], onDelete: SetNull)
+  reviewedBy      User?                 @relation("SubscriptionPaymentReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([merchantId, status, createdAt])
+  @@index([status, createdAt])
+  @@map("subscription_payments")
+}
+
+model Offer {
+  id                String              @id @default(uuid()) @db.Uuid
+  storeId           String              @db.Uuid
+  preparedById      String?             @db.Uuid
+  title             String              @db.VarChar(160)
+  description       String?             @db.Text
+  originalPriceVnd  Int
+  rescuePriceVnd    Int
+  initialQuantity   Int
+  availableQuantity Int
+  reservedQuantity  Int                 @default(0)
+  pickupStartAt     DateTime            @db.Timestamptz(3)
+  pickupEndAt       DateTime            @db.Timestamptz(3)
+  publishAt         DateTime?           @db.Timestamptz(3)
+  status            OfferStatus         @default(DRAFT)
+  createdAt         DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime            @updatedAt @db.Timestamptz(3)
+  deletedAt         DateTime?           @db.Timestamptz(3)
+  store             Store               @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  preparedBy        MerchantMembership? @relation(fields: [preparedById], references: [id], onDelete: SetNull)
+  images            OfferImage[]
+  allergens         OfferAllergen[]
+  favorites         Favorite[]
+  cartItems         CartItem[]
+  orderItems        OrderItem[]
+  reports           Report[]
+
+  @@index([storeId, status, pickupStartAt])
+  @@index([status, publishAt, pickupEndAt])
+  @@index([rescuePriceVnd])
+  @@map("offers")
+}
+
+model OfferImage {
+  id        String     @id @default(uuid()) @db.Uuid
+  offerId   String     @db.Uuid
+  fileId    String     @db.Uuid
+  sortOrder Int        @default(0)
+  altText   String?    @db.VarChar(255)
+  offer     Offer      @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  file      StoredFile @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@unique([offerId, fileId])
+  @@index([offerId, sortOrder])
+  @@map("offer_images")
+}
+
+model Allergen {
+  id        String          @id @default(uuid()) @db.Uuid
+  code      String          @unique @db.VarChar(40)
+  name      String          @db.VarChar(100)
+  createdAt DateTime        @default(now()) @db.Timestamptz(3)
+  offers    OfferAllergen[]
+
+  @@map("allergens")
+}
+
+model OfferAllergen {
+  offerId    String   @db.Uuid
+  allergenId String   @db.Uuid
+  offer      Offer    @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  allergen   Allergen @relation(fields: [allergenId], references: [id], onDelete: Cascade)
+
+  @@id([offerId, allergenId])
+  @@index([allergenId])
+  @@map("offer_allergens")
+}
+
+model Favorite {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  offerId   String?  @db.Uuid
+  storeId   String?  @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  offer     Offer?   @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  store     Store?   @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, offerId])
+  @@unique([userId, storeId])
+  @@index([offerId])
+  @@index([storeId])
+  @@map("favorites")
+}
+
+model Cart {
+  id        String     @id @default(uuid()) @db.Uuid
+  userId    String     @db.Uuid
+  storeId   String?    @db.Uuid
+  status    CartStatus @default(ACTIVE)
+  expiresAt DateTime?  @db.Timestamptz(3)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  store     Store?     @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  items     CartItem[]
+
+  @@index([userId, status])
+  @@index([storeId, status])
+  @@map("carts")
+}
+
+model CartItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  cartId    String   @db.Uuid
+  offerId   String   @db.Uuid
+  quantity  Int
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  offer     Offer    @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, offerId])
+  @@index([offerId])
+  @@map("cart_items")
+}
+
+model Order {
+  id                  String               @id @default(uuid()) @db.Uuid
+  orderNumber         String               @unique @db.VarChar(30)
+  studentId           String               @db.Uuid
+  storeId             String               @db.Uuid
+  idempotencyKey      String               @db.VarChar(100)
+  requestFingerprint  String               @db.Char(64)
+  subtotalVnd         Int
+  discountVnd         Int                  @default(0)
+  totalVnd            Int
+  status              OrderStatus          @default(PENDING)
+  pickupCodeHash      String               @db.VarChar(255)
+  pickupCodeLast4     String               @db.Char(4)
+  pickupWindowStartAt DateTime             @db.Timestamptz(3)
+  pickupWindowEndAt   DateTime             @db.Timestamptz(3)
+  expiresAt           DateTime?            @db.Timestamptz(3)
+  cancellationReason  String?              @db.VarChar(500)
+  cancelledAt         DateTime?            @db.Timestamptz(3)
+  completedAt         DateTime?            @db.Timestamptz(3)
+  createdAt           DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @db.Timestamptz(3)
+  student             User                 @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  store               Store                @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  items               OrderItem[]
+  statusHistory       OrderStatusHistory[]
+  review              Review?
+  reports             Report[]
+
+  @@unique([studentId, idempotencyKey])
+  @@index([studentId, status, createdAt])
+  @@index([storeId, status, pickupWindowStartAt])
+  @@index([status, expiresAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                 String   @id @default(uuid()) @db.Uuid
+  orderId            String   @db.Uuid
+  offerId            String   @db.Uuid
+  offerTitleSnapshot String   @db.VarChar(160)
+  unitPriceVnd       Int
+  originalPriceVnd   Int
+  quantity           Int
+  lineTotalVnd       Int
+  createdAt          DateTime @default(now()) @db.Timestamptz(3)
+  order              Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  offer              Offer    @relation(fields: [offerId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, offerId])
+  @@index([offerId])
+  @@map("order_items")
+}
+
+model OrderStatusHistory {
+  id              String       @id @default(uuid()) @db.Uuid
+  orderId         String       @db.Uuid
+  fromStatus      OrderStatus?
+  toStatus        OrderStatus
+  changedByUserId String?      @db.Uuid
+  reason          String?      @db.VarChar(500)
+  metadata        Json?
+  createdAt       DateTime     @default(now()) @db.Timestamptz(3)
+  order           Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  changedBy       User?        @relation(fields: [changedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+  @@map("order_status_history")
+}
+
+model Review {
+  id        String   @id @default(uuid()) @db.Uuid
+  orderId   String   @unique @db.Uuid
+  authorId  String   @db.Uuid
+  storeId   String   @db.Uuid
+  rating    Int
+  comment   String?  @db.VarChar(1000)
+  isHidden  Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  reports   Report[]
+
+  @@index([storeId, isHidden, createdAt])
+  @@index([authorId, createdAt])
+  @@map("reviews")
+}
+
+model Report {
+  id             String       @id @default(uuid()) @db.Uuid
+  reporterId     String       @db.Uuid
+  reportedUserId String?      @db.Uuid
+  storeId        String?      @db.Uuid
+  offerId        String?      @db.Uuid
+  orderId        String?      @db.Uuid
+  reviewId       String?      @db.Uuid
+  category       String       @db.VarChar(80)
+  description    String       @db.VarChar(2000)
+  status         ReportStatus @default(OPEN)
+  resolutionNote String?      @db.VarChar(1000)
+  resolvedAt     DateTime?    @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+  reporter       User         @relation("ReportCreator", fields: [reporterId], references: [id], onDelete: Restrict)
+  reportedUser   User?        @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: SetNull)
+  store          Store?       @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  offer          Offer?       @relation(fields: [offerId], references: [id], onDelete: SetNull)
+  order          Order?       @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  review         Review?      @relation(fields: [reviewId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([reporterId, createdAt])
+  @@index([reportedUserId])
+  @@index([storeId])
+  @@index([offerId])
+  @@index([orderId])
+  @@index([reviewId])
+  @@map("reports")
+}
+
+model Notification {
+  id        String              @id @default(uuid()) @db.Uuid
+  userId    String              @db.Uuid
+  channel   NotificationChannel
+  type      String              @db.VarChar(80)
+  title     String              @db.VarChar(180)
+  body      String              @db.VarChar(1000)
+  data      Json?
+  status    NotificationStatus  @default(PENDING)
+  readAt    DateTime?           @db.Timestamptz(3)
+  sentAt    DateTime?           @db.Timestamptz(3)
+  dedupeKey String?             @unique @db.VarChar(180)
+  createdAt DateTime            @default(now()) @db.Timestamptz(3)
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@index([status, createdAt])
+  @@map("notifications")
+}
+
+model DeviceToken {
+  id         String         @id @default(uuid()) @db.Uuid
+  userId     String         @db.Uuid
+  token      String         @unique @db.VarChar(500)
+  platform   DevicePlatform
+  isActive   Boolean        @default(true)
+  lastSeenAt DateTime       @default(now()) @db.Timestamptz(3)
+  createdAt  DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime       @updatedAt @db.Timestamptz(3)
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isActive])
+  @@map("device_tokens")
+}
+
+model AuditLog {
+  id          BigInt    @id @default(autoincrement())
+  actorUserId String?   @db.Uuid
+  merchantId  String?   @db.Uuid
+  storeId     String?   @db.Uuid
+  action      String    @db.VarChar(100)
+  entityType  String    @db.VarChar(100)
+  entityId    String?   @db.VarChar(100)
+  before      Json?
+  after       Json?
+  ipAddress   String?   @db.Inet
+  userAgent   String?   @db.VarChar(500)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  actor       User?     @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  merchant    Merchant? @relation(fields: [merchantId], references: [id], onDelete: SetNull)
+  store       Store?    @relation(fields: [storeId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, createdAt])
+  @@index([merchantId, createdAt])
+  @@index([storeId, createdAt])
+  @@index([entityType, entityId, createdAt])
+  @@map("audit_logs")
+}
+
+model OutboxEvent {
+  id            String       @id @default(uuid()) @db.Uuid
+  aggregateType String       @db.VarChar(80)
+  aggregateId   String       @db.VarChar(100)
+  eventType     String       @db.VarChar(120)
+  payload       Json
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  availableAt   DateTime     @default(now()) @db.Timestamptz(3)
+  processedAt   DateTime?    @db.Timestamptz(3)
+  lastError     String?      @db.Text
+  dedupeKey     String?      @unique @db.VarChar(180)
+  processingStartedAt DateTime? @db.Timestamptz(3)
+  leaseExpiresAt DateTime?    @db.Timestamptz(3)
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@index([status, availableAt])
+  @@index([status, leaseExpiresAt])
+  @@index([aggregateType, aggregateId])
+  @@map("outbox_events")
+}
+
+model SystemSetting {
+  key             String   @id @db.VarChar(120)
+  value           Json
+  description     String?  @db.VarChar(500)
+  updatedByUserId String?  @db.Uuid
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+  updatedBy       User?    @relation(fields: [updatedByUserId], references: [id], onDelete: SetNull)
+
+  @@map("system_settings")
+}
