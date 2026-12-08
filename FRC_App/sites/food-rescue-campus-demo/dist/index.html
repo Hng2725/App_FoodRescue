@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0878D1" />
+    <meta name="description" content="Bản demo tương tác ứng dụng FoodRescue Campus" />
+    <title>FoodRescue Campus — Demo ứng dụng</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="site-layout">
+      <aside id="demo-controller" class="demo-controller" aria-label="Điều khiển bản demo">
+        <div class="demo-brand">
+          <span class="demo-brand__mark" aria-hidden="true">F</span>
+          <div><strong>FoodRescue</strong><small>Campus · Demo</small></div>
+        </div>
+        <p class="demo-intro">Chọn vai trò và mở nhanh bất kỳ màn hình nào.</p>
+        <div class="demo-controller__loading" aria-hidden="true"></div>
+      </aside>
+
+      <section id="phone-shell" class="phone-shell" aria-label="Bản xem trước ứng dụng di động">
+        <div class="phone-shell__speaker" aria-hidden="true"></div>
+        <main id="app-root" class="app-root" tabindex="-1">
+          <section class="boot-screen" aria-label="Đang khởi động">
+            <span class="boot-screen__logo">F</span>
+            <h1>FoodRescue</h1>
+            <p>Cứu món ngon, tiết kiệm mỗi ngày</p>
+            <span class="spinner" aria-hidden="true"></span>
+          </section>
+        </main>
+        <div id="overlay-root" class="overlay-root"></div>
+        <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+      </section>
+    </div>
+    <script type="module" src="./js/app.mjs"></script>
+  </body>
+</html>
