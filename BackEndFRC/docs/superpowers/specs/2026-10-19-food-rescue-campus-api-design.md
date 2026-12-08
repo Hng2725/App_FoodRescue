@@ -1,5 +1,7 @@
 # FoodRescue Campus API Design
 
+> Tài liệu lịch sử. Xem [kế hoạch app React Native](../../../../FRC_App/docs/plans/README.md) để biết phạm vi triển khai hiện tại và hợp đồng bàn giao.
+
 **Status:** Approved by the user on 2026-10-19.
 
 ## Goal

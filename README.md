@@ -1,14 +1,21 @@
 # FoodRescue Campus
 
-Website giúp mọi người tìm phần ăn còn tốt quanh khuôn viên với giá ưu đãi. Kiến trúc hiện tại gồm SPA React + Vite trong `FRC_Website/`, NestJS REST API trong `BackEndFRC/` và PostgreSQL qua Prisma. Website gọi `/api/v1` qua cùng origin. Ứng dụng React Native và demo tĩnh nằm trong `FRC_App/`.
+Ứng dụng React Native cho Android và iOS giúp mọi người tìm suất ăn quanh khuôn viên, đặt trước và đến nhận tại cửa hàng. Merchant quản lý chi nhánh, offer, đơn và gói dịch vụ. Admin xử lý việc duyệt và kiểm duyệt trong app.
 
-## Chạy cục bộ
+| Thư mục | Nội dung |
+| --- | --- |
+| `FRC_App/` | App React Native CLI + TypeScript. |
+| `BackEndFRC/` | NestJS REST API `/api/v1`, Prisma và PostgreSQL. |
 
-Cần Node.js 22.16 trở lên, npm và Docker Compose. Chạy backend trong một terminal PowerShell.
+Xem [kế hoạch mobile và phân công](FRC_App/docs/plans/README.md). Phần nền của Hưng phục vụ các luồng khám phá, xác thực, hồ sơ và tệp để ba nhóm còn lại tích hợp tính năng theo phân công.
+
+## Chạy backend cục bộ
+
+Cần Node.js 22.16 trở lên, npm và Docker Compose. Từ thư mục gốc, mở terminal PowerShell cho backend.
 
 ```powershell
-cd BackEndFRC
-Copy-Item .env.example .env
+Set-Location BackEndFRC
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 npm ci
 docker compose up -d --wait
 npm run prisma:generate
@@ -17,39 +24,56 @@ npm run db:seed
 npm run start:dev
 ```
 
-Trong terminal thứ hai, từ Git root:
+Backend mặc định chạy cổng `3000`, REST ở `/api/v1`, Swagger ở `/docs` và JSON OpenAPI ở `/docs-json`. Dùng `npm run openapi:export` khi cần sinh lại hợp đồng để tạo kiểu client.
+
+## Chạy app cục bộ
+
+Android cần Android Studio, Android SDK, JDK và máy ảo hoặc thiết bị có ADB. Build iOS cần macOS, Xcode và CocoaPods. Xem [hướng dẫn React Native CLI của app](FRC_App/README.md).
+
+Ở terminal thứ hai, từ thư mục gốc, cài thư viện và chạy Metro.
 
 ```powershell
-cd FRC_Website
-Copy-Item .env.example .env
+Set-Location FRC_App
 npm ci
-npm run dev
+npm start
 ```
 
-Website mở tại **http://localhost:5173**. Swagger và JSON OpenAPI tại **http://localhost:3000/docs** và **http://localhost:3000/docs-json**. Nếu đổi cổng, cập nhật `BACKEND_PROXY_TARGET`, `APP_PUBLIC_URL` và `CORS_ORIGINS` tương ứng.
+Mở thêm terminal trong `FRC_App/` và chạy `npm run android`. Trên macOS đã cài Pods theo hướng dẫn app, chạy `npm run ios`.
 
-| Tài khoản local | Vai trò |
+Đặt `API_BASE_URL` theo môi trường khi cần đổi URL debug mặc định. HTTP client tự nối `/api/v1`.
+
+| Môi trường | URL gốc backend với cổng mặc định |
 | --- | --- |
-| `buyer@example.com` | BUYER |
-| `merchant@foodrescue.local` | MERCHANT, BUYER |
-| `admin@foodrescue.local` | ADMIN, BUYER |
+| Android Emulator | `http://10.0.2.2:3000` |
+| iOS Simulator | `http://localhost:3000` |
+| Thiết bị thật | `http://<IP-LAN-cua-may-chay-API>:3000` trên cùng mạng |
+| Phát hành | URL HTTPS của backend |
 
-Các tài khoản demo dùng mật khẩu `Demo@123`. Seed cũng tạo dữ liệu chi nhánh, gói và phần ăn có khung giờ nhận trong ngày. Chạy lại seed local khi phần ăn demo đã hết hạn.
+App dùng các route JWT mobile dưới `/api/v1/auth/`. Khi thử email local với `EMAIL_PROVIDER=local` và `LOCAL_EMAIL_LINKS=true`, lấy liên kết xác minh/đặt lại mật khẩu từ terminal backend. `APP_PUBLIC_URL` là gốc liên kết email và cần khớp cấu hình Android App Links/iOS Universal Links của môi trường khi tích hợp luồng đó. Google native, upload Supabase và push Firebase cần cấu hình tương ứng. Các khóa dịch vụ, JWT secret và thông tin DB thuộc môi trường backend.
 
-Khi dùng `EMAIL_PROVIDER=local` cùng `LOCAL_EMAIL_LINKS=true`, lấy liên kết xác minh hoặc đặt lại mật khẩu từ terminal backend. Để thử tải tệp, cấu hình Supabase URL, service-role key, một bucket public tối đa 5 MB và một bucket private tối đa 10 MB. Website dùng bucket private để nhận tệp trước khi backend kiểm tra và chuyển ảnh hợp lệ vào bucket public. Khi triển khai, cấu hình Resend, reverse proxy HTTPS cùng origin cho SPA và `/api/v1`, và danh sách IP hoặc CIDR của proxy qua `TRUSTED_PROXIES`. Các khóa dịch vụ và JWT secret chỉ đặt ở backend.
+## Tài khoản demo
+
+| Email | Vai trò |
+| --- | --- |
+| `buyer@example.com` | `BUYER` |
+| `merchant@foodrescue.local` | `MERCHANT`, `BUYER` |
+| `admin@foodrescue.local` | `ADMIN`, `BUYER` |
+
+Các tài khoản seed local dùng mật khẩu `Demo@123`. Seed cũng tạo chi nhánh, gói và phần ăn có khung nhận. Chạy lại seed local khi cần làm mới dữ liệu demo.
 
 ## Kiểm thử và bàn giao
 
-Backend integration và E2E cần một PostgreSQL riêng có tên kết thúc bằng `_test`. Với Docker Compose đang chạy, tạo một lần bằng `docker compose exec postgres createdb -U foodrescue foodrescue_test`. Từ `BackEndFRC/`, áp dụng migration cho DB test rồi chạy các suite:
+Backend integration và E2E cần PostgreSQL riêng có tên kết thúc bằng `_test`. Khi Docker Compose đã chạy, tạo DB test một lần bằng `docker compose exec postgres createdb -U foodrescue foodrescue_test` trong `BackEndFRC/`. Mở terminal riêng ở cùng thư mục, trỏ tất cả biến kết nối của suite vào DB test và chạy:
 
 ```powershell
-$env:DIRECT_URL = 'postgresql://foodrescue:foodrescue@localhost:5432/foodrescue_test'
+$env:TEST_DATABASE_URL = 'postgresql://foodrescue:foodrescue@localhost:5432/foodrescue_test'
+$env:DATABASE_URL = $env:TEST_DATABASE_URL
+$env:DIRECT_URL = $env:TEST_DATABASE_URL
 npm run db:deploy
-Remove-Item Env:DIRECT_URL
 npm run typecheck
 npm run lint
 npm run build
 npm run test:all
 ```
 
-Từ `FRC_Website/`, chạy `npm run typecheck`, `npm run lint`, `npm run test:coverage` và `npm run build`. Hợp đồng và ví dụ dùng thư viện chung nằm trong [README website](FRC_Website/README.md).
+Trong `FRC_App/`, chạy `npm run typecheck`, `npm run lint`, `npm.cmd test -- --runInBand` và `npm.cmd test -- --coverage --runInBand` trên PowerShell. Kiểm tra các luồng trên thiết bị hoặc simulator và ghi kết quả theo [cổng nghiệm thu mobile](FRC_App/docs/plans/README.md#4-nghiệm-thu-tích-hợp).

@@ -6,7 +6,7 @@
 - Xóa mềm dùng `deletedAt` cho tài khoản, doanh nghiệp, chi nhánh và offer quan trọng.
 - Snapshot tên/giá được lưu trong `order_items`, vì offer có thể thay đổi sau khi đặt.
 - Trừ tồn kho dùng một câu `UPDATE ... WHERE availableQuantity >= quantity`; không đọc rồi trừ ở hai câu riêng.
-- `orders.idempotencyKey` chống tạo đơn trùng khi mobile/web retry.
+- `orders.idempotencyKey` chống tạo đơn trùng khi app gửi lại yêu cầu.
 - Sự kiện gửi email/push đi qua `outbox_events`, được tạo cùng transaction với thay đổi nghiệp vụ.
 - Migration chứa CHECK/partial unique index cho các quy tắc mà Prisma schema chưa biểu diễn được.
 
