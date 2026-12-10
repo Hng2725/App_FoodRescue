@@ -19,7 +19,17 @@ Bản debug mặc định gọi `http://10.0.2.2:3000` trên Android Emulator v�
 
 Nếu máy ảo Windows gặp lỗi với `10.0.2.2`, chạy `adb reverse tcp:3000 tcp:3000` rồi đặt `API_BASE_URL=http://127.0.0.1:3000` trong `.env` của app và khởi động lại Metro.
 
-Buyer demo là `buyer@example.com` với mật khẩu local `Demo@123`. Tìm các phần ăn demo trong tab Khám phá. Dùng tab Tài khoản để xem/sửa hồ sơ hoặc đăng xuất.
+## Tài khoản demo
+
+Sau khi chạy `npm run db:seed` và khởi động backend local, mở màn đăng nhập. Trong bản debug, chạm một nút trong mục **Tài khoản demo** để đăng nhập ngay, hoặc nhập thông tin bên dưới.
+
+| Vai trò | Email | Mật khẩu local |
+| --- | --- | --- |
+| Người mua | `buyer@example.com` | `Demo@123` |
+| Cửa hàng | `merchant@foodrescue.local` | `Demo@123` |
+| Quản trị viên | `admin@foodrescue.local` | `Demo@123` |
+
+Các tài khoản này dành cho backend local đã seed. Tìm phần ăn demo trong tab **Khám phá**. Đổi tài khoản bằng cách đăng xuất trong tab **Tài khoản**, rồi chọn tài khoản tiếp theo ở màn đăng nhập.
 
 ## Cấu hình xác thực và tệp
 

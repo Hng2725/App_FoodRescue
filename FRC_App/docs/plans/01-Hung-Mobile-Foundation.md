@@ -1,12 +1,12 @@
-# 01. Hưng — Nền app, xác thực, hồ sơ và tệp
+# 01. Hưng — Nền app, khám phá, tài khoản và thông báo
 
 > Cho coding agent. Triển khai theo thứ tự, kiểm tra hành vi trước/sau từng task và bàn giao commit nền trước các nhánh chức năng.
 
-**Mục tiêu.** App mở được trên thiết bị, có giao diện nền và luồng xác thực/hồ sơ/tệp hoàn chỉnh từ UI đến API. Hiếu, Lâm, Dương dùng chung session, điều hướng và client HTTP.
+**Mục tiêu.** Bàn giao nền chạy trên Android cho Hiếu và Lâm. Hoàn thiện khám phá/yêu thích, xác thực/hồ sơ, thông báo và điều hành từ app đến API và PostgreSQL. H1–H4 là mốc nền, H5–H7 có thể chạy song song với phần việc của Hiếu và Lâm sau mốc này.
 
 **Kiến trúc và công nghệ.** React Native CLI + TypeScript strict, React Navigation, Zustand, TanStack Query, Keychain/Keystore, Jest + React Native Testing Library. NestJS quản lý JWT, quyền và file metadata. [Phạm vi và hợp đồng chung](README.md).
 
-**Phạm vi sở hữu.** App `App.tsx`, `src/app/`, `src/shared/`, `src/features/{auth,account}/`, cấu hình và toolchain mobile. Backend `src/{auth,access,users,files,common,config}/`, bootstrap, kiểm thử liên quan và OpenAPI. Giữ nguyên điểm kết nối của các API đang có khi đáp ứng luồng mobile.
+**Phạm vi sở hữu.** App `App.tsx`, `src/app/`, `src/shared/`, `src/features/{auth,account,discovery,notifications,admin}/`. Backend `src/{auth,access,users,files,common,config,notifications,realtime}/` các route công khai của `offers`/`stores`, API favorites và các route admin dashboard, users, settings, audit. Prisma sở hữu `User`, `UserRole`, token xác thực, `RefreshSession`, `OAuthAccount`, `StoredFile`, `Favorite`, `Notification`, `DeviceToken`, `OutboxEvent`, `SystemSetting` và `AuditLog`, cùng migration, fixture và test tương ứng.
 
 ## H1. Baseline, giao diện và điều hướng
 
@@ -14,7 +14,7 @@
 
 - [ ] Chạy baseline lint, test, typecheck của app và backend. Ghi điểm lỗi thực tế. Thêm script app `typecheck` với `tsc --noEmit`, thiết lập Jest + React Native Testing Library và coverage cho logic app.
 - [ ] Tạo `Screen`, `Button`, `Card`, `FormField` với `.Label`, `.Control`, `.Error`, `StatusBadge`, `LoadingState`, `EmptyState`, `ErrorState`. Dùng token màu, chữ, khoảng cách và bán kính. Hỗ trợ safe area, bàn phím, cỡ chữ hệ thống, focus và accessibility label.
-- [ ] Dựng shell có header, nút back, tab Khám phá/Giỏ/Đơn/Tài khoản và điểm vào merchant/admin. Cho tài khoản đủ điều kiện mở màn đăng ký merchant từ Tài khoản. Chỉ mở màn quản lý merchant sau khi đã cấp quyền. Cung cấp màn tài khoản thật và một màn khám phá nền đọc danh sách thật từ `GET /offers`. Lâm thay màn catalog nền qua navigator khi tích hợp. Định nghĩa typed route params tối thiểu cho `OfferDetail({ offerId })`, `OrderDetail({ orderId })`, `StoreOrders({ storeId })` và entry point admin.
+- [ ] Dựng shell có header, nút back, tab Khám phá/Giỏ/Đơn/Tài khoản và điểm vào merchant/admin. Cho tài khoản đủ điều kiện mở màn đăng ký merchant từ Tài khoản. Chỉ mở màn quản lý merchant sau khi đã cấp quyền. Cung cấp màn tài khoản thật và một màn khám phá nền đọc danh sách thật từ `GET /offers`. Hưng hoàn thiện màn này trong H7 sau khi bàn giao nền. Định nghĩa typed route params tối thiểu cho `OfferDetail({ offerId })`, `OrderDetail({ orderId })`, `StoreOrders({ storeId })` và entry point admin.
 - [ ] Bàn giao error boundary có nút thử lại, màn đích không tồn tại cho link không hợp lệ và tiêu đề header theo màn hiện tại. Các nhánh điều hướng chưa triển khai hiển thị trạng thái bàn giao rõ ràng. Mount màn khi mở lần đầu ở các navigator hỗ trợ lazy. Bàn giao bộ phân tích link cho xác minh email, đặt lại mật khẩu, lời mời nhân viên và các đích chia sẻ catalog.
 - [ ] Test app khởi động, khách thấy nội dung công khai, route riêng yêu cầu session và role. Kiểm tra màn hình chật với cỡ chữ lớn trên thiết bị.
 
@@ -42,5 +42,31 @@
 **File.** App `src/shared/files/{upload-file.ts,download-file.ts}`. Backend `src/files/files.controller.ts`, DTO và `test/e2e/files/files.e2e-spec.ts`. Sửa README app/backend để ghi các lệnh đã chứng minh.
 
 - [ ] Cung cấp `uploadFile(input: UploadFileInput): Promise<UploadedFile>`, `getDownloadUrl(fileId: string): Promise<SignedDownload>` và component chọn tệp dùng lại cho logo, cover, ảnh món và minh chứng. Luồng là `POST /files/upload-intents` → upload qua signed URL → `POST /files/complete`; tải qua `GET /files/:id/download`. Dùng MIME, size, checksum và purpose theo DTO. Server kiểm metadata/quyền và chỉ cấp signed URL ngắn hạn cho tài liệu riêng tư. Test MIME/size bị từ chối và user khác không tải được tệp private.
-- [ ] Test cấu hình API, lỗi envelope, 401 đồng thời, lỗi upload và điều hướng sai vai trò. Tối thiểu 4 case app và chạy thêm auth/files E2E, contract OpenAPI, backend typecheck.
+- [ ] Test cấu hình API, lỗi envelope, 401 đồng thời, lỗi upload và điều hướng sai vai trò. Chạy auth/files E2E, contract OpenAPI, backend typecheck.
 - [ ] Bàn giao commit ở mỗi repo liên quan, lệnh startup, tài khoản demo lấy từ seed, danh sách route exports, ví dụ gọi API và output typecheck/lint/test, backend build và OpenAPI export. Xác nhận app khởi động và đăng nhập qua dev API trên Android. Ghi trạng thái kiểm tra iOS và cấu hình ngoài repo. Sau khi app đọc được cấu hình API, cập nhật README từ trạng thái mẫu sang các bước đã kiểm chứng.
+## H5. Hộp thư, thiết bị và outbox
+
+**File.** App `src/features/notifications/{api/notifications-api.ts,screens/NotificationInboxScreen.tsx,device-registration.ts}`. Backend `src/notifications/{notifications.controller.ts,notifications.service.ts,repositories/notification.repository.ts,outbox/}` và `src/realtime/`. Test inbox app, backend `test/integration/notifications/` và `test/e2e/notifications/`.
+
+- [ ] Làm hộp thư, số chưa đọc và phân trang qua `GET /me/notifications`, đọc từng mục qua `PATCH /me/notifications/:id/read` và đọc tất cả qua `PATCH /me/notifications/read-all`. Khi mở lại app hoặc kết nối lại, nạp dữ liệu qua REST. Điều hướng từ thông báo theo session/role. Test tài khoản khác không thể đánh dấu thông báo không thuộc họ, cache được xóa khi đổi phiên.
+- [ ] Consumer xác định người nhận theo `userId` → `buyerId` → `studentId` với event cũ. Hiếu cung cấp event đơn, Lâm cung cấp event kích hoạt gói. Giữ dedupe theo event/người nhận, kiểm quyền khi đăng ký realtime của chi nhánh và không gửi khi thiếu người nhận hợp lệ. Test retry, không giao trùng và event mới/cũ trên PostgreSQL test.
+- [ ] Khi có Firebase, xin quyền khi bật thông báo, đăng ký `POST /me/devices` với `IOS|ANDROID`, xử lý token rotate và ngắt bằng `DELETE /me/devices/:id` khi đăng xuất. Test quyền bị từ chối, token lỗi, thiết bị đổi tài khoản và logout. Ghi kết quả push theo môi trường đã chạy.
+
+## H6. Điều hành app và quản lý tài khoản
+
+**File.** App `src/features/admin/{api/admin-api.ts,screens/}` cho dashboard, người dùng, cấu hình và nhật ký. Backend `src/admin/{admin.controller.ts,admin.service.ts,admin-query.service.ts,repositories/admin.repository.ts}` và `src/common/audit/`. Chỉ sửa các method của H6 trong file dùng chung. Test `test/e2e/admin/` và `test/integration/admin/`.
+
+- [ ] Dùng `GET /admin/dashboard`, `GET /admin/users` và `PATCH /admin/users/:id/status`. Màn quản lý tài khoản hiện lý do và bước xác nhận trước đình chỉ/kích hoạt. Kiểm `ADMIN` ở backend và hành vi phiên sau khi tài khoản bị đình chỉ. Admin shell mở màn báo cáo của Hiếu và màn vận hành cửa hàng/gói của Lâm.
+- [ ] Dùng `PUT /admin/settings/:key`. Bổ sung `GET /admin/settings` nếu thiếu, chỉ trả các khóa nghiệp vụ được phép chỉnh. Validate từng khóa và thống nhất với Hiếu về cấu hình cutoff hủy đơn. `GET /admin/audit-logs` dùng cursor mặc định 20, tối đa 100. Audit ghi actor, target, thời gian và dữ liệu trước/sau đã lọc thông tin nhạy cảm. Giữ route và dữ liệu xác minh sinh viên legacy.
+- [ ] Test 401/403, tài khoản thiếu 404, cấu hình sai 400 và đình chỉ/kích hoạt có audit tương ứng. Bàn giao tối thiểu 6 ca app có xác thực/phiên, phân quyền/tệp, tìm kiếm, yêu thích, hộp thư và admin. Lưu lệnh, môi trường, kết quả theo [cổng nghiệm thu](README.md#4-nghiệm-thu-tích-hợp).
+
+## H7. Khám phá, tìm kiếm và yêu thích
+
+**File.** App `src/features/discovery/{discovery-api.ts,ExploreScreen.tsx,OfferDetailScreen.tsx}`, thêm màn chi tiết cửa hàng và yêu thích cùng feature. Backend `src/offers/{offers.controller.ts,offer-search.service.ts,favorites.controller.ts}`, `test/integration/offers/offer-search.spec.ts`, `test/e2e/offers/offers.e2e-spec.ts`.
+
+- [ ] Làm danh sách với `GET /offers`, chi tiết bằng `GET /offers/:offerId` và cửa hàng qua `GET /stores`, `GET /stores/:storeId`. Chốt query typed và OpenAPI theo DTO: `query`, `city`, `minPriceVnd`, `maxPriceVnd`, `latitude`, `longitude`, `radiusKm`, `excludeAllergenIds`, `cursor`, `limit` (mặc định 20, tối đa 100). Debounce và tải thêm qua `nextCursor`, có loading/empty/error. Chỉ trả dữ liệu công khai theo chính sách backend; test draft, đã xóa hoặc bị ẩn không xuất hiện ở danh sách hay chi tiết.
+- [ ] Dùng typed route params để giữ bộ lọc khi quay lại và chức năng Share của hệ điều hành để chia sẻ bộ lọc hoặc chi tiết offer qua deep link đã đăng ký. Link chỉ mang bộ lọc công khai, danh sách dị nguyên chọn và ID offer khi cần; vị trí GPS chính xác chỉ dùng khi được cấp quyền và không đưa vào link. Khi từ chối GPS vẫn tìm bằng thành phố/từ khóa. Test mở link phục hồi bộ lọc và loại giá trị sai.
+- [ ] Dùng `GET|POST /me/favorites`, `DELETE /me/favorites/:favoriteId`. Giữ cơ chế chủ tài nguyên và kiểm `BUYER` cho thao tác yêu thích. Target gồm đúng một `offerId` hoặc `storeId`. Catalog gửi `offerId` sang màn của Hiếu và `storeId` sang `StoreReviews` của Hiếu. Lâm cung cấp offer/chi nhánh đã đủ điều kiện mở bán.
+- [ ] Test khách xem được chi tiết, nút đặt/yêu thích hướng sang đăng nhập, lọc async, cursor ổn định, favorite thuộc user hiện tại và target không công khai trả 404. Đo danh sách ≥200 offer lúc lọc/cuộn bằng dữ liệu seed hoặc fixture test. Chỉ giữ memoization đã đo được lợi ích.
+
+- [ ] Sở hữu bảng `Favorite`, ràng buộc target, fixture và migration/index cần cho yêu thích hoặc tìm kiếm. Đọc `Offer`/`Store` theo chính sách công khai. Phối hợp với Lâm khi thay đổi chỉ mục hoặc điều kiện hiển thị của chung bảng.

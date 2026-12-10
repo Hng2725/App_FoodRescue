@@ -3,7 +3,7 @@
 ## Phạm vi và tài liệu triển khai
 
 - Sản phẩm là app React Native cho Android và iOS trong `FRC_App/`, dùng API NestJS trong `BackEndFRC/`. Các chức năng cho khách, người mua, merchant và admin đều được triển khai trong app.
-- Bắt đầu tại [kế hoạch mobile](FRC_App/docs/plans/README.md) và đọc đúng file phân công trước khi sửa. Hưng bàn giao nền trước, sau đó Hiếu, Lâm và Dương tích hợp theo hợp đồng chung. Các kế hoạch mô tả phần việc cần làm.
+- Bắt đầu tại [kế hoạch mobile](FRC_App/docs/plans/README.md) và đọc đúng file phân công trước khi sửa. Hưng bàn giao nền trước, sau đó Hiếu và Lâm triển khai song song theo hợp đồng chung.
 - Dùng [đề bài gốc](reports/DeTai_BTL_CuoiKy_LTWNC_v2.pdf) mục 1, 2 và 4 làm tham chiếu cho nghiệp vụ, kiểm thử và hiệu năng. Với app native, kiểm tra điều hướng, tiêu đề màn, xử lý lỗi và deep link. Giữ phạm vi bàn giao ở mã nguồn và bằng chứng kiểm thử/hiệu năng.
 - Mã sản phẩm nằm trong `FRC_App/` và `BackEndFRC/`. `FRC_App/` có Git riêng, backend dùng Git root của workspace. Commit theo người và tính năng, stage đúng file phụ trách ở mỗi repo. Giữ file môi trường và khóa dịch vụ khỏi Git.
 
@@ -36,14 +36,7 @@ FRC_App (React Native + TypeScript) → REST /api/v1 → BackEndFRC (NestJS) →
 
 ## Phân công trọn chức năng
 
-Mỗi owner làm màn hình, client API, endpoint, nghiệp vụ và test của chức năng được giao. Hưng điều phối file chung như app navigation, API client, `app.module.ts`, `bootstrap.ts`, schema xuất OpenAPI và package scripts.
-
-| Owner | Phạm vi app và backend |
-| --- | --- |
-| [Hưng](FRC_App/docs/plans/01-Hung-Mobile-Foundation.md) | Nền UI và điều hướng, `auth`, `access`, `users`, `files`. Bàn giao trước cùng lệnh chạy và ví dụ gọi API. |
-| [Hiếu](FRC_App/docs/plans/02-Hieu-Cart-Orders.md) | `carts`, `orders`, gồm màn và API xử lý đơn cửa hàng. Chốt `buyerId` và event đơn với Dương. |
-| [Lâm](FRC_App/docs/plans/03-Lam-Catalog-Merchant.md) | `merchants`, `offers`, favorites và `subscriptions`, gồm màn và API duyệt thanh toán gói. |
-| [Dương](FRC_App/docs/plans/04-Duong-Trust-Admin.md) | `engagement`, `admin`, `notifications`, outbox/realtime. Sở hữu luồng duyệt hồ sơ chi nhánh và màn cấu hình admin. |
+Áp dụng [bảng phân công ba người](FRC_App/docs/plans/README.md#1-phân-công-cho-ba-người) khi sửa app hoặc backend. Mỗi người làm màn hình, client API, endpoint, nghiệp vụ, Prisma/PostgreSQL, migration và kiểm thử của chức năng được giao. Hưng điều phối file chung như app navigation, API client, `app.module.ts`, `bootstrap.ts`, schema xuất OpenAPI và package scripts.
 
 ## Kiểm thử và nghiệm thu
 
@@ -53,7 +46,7 @@ Mỗi owner làm màn hình, client API, endpoint, nghiệp vụ và test của 
 | React và pattern | Cấu trúc theo feature, hai hook generic và `FormField` dùng trong màn thật. |
 | State | Zustand cho session/UI cục bộ, TanStack Query cho server state và Context cho theme. |
 | Hiệu năng | Mount màn khi cần, `FlatList` và cursor cho danh sách dài. Đo danh sách ≥200 dòng, ghi thiết bị/dữ liệu và lưu ảnh trước/sau. Chỉ giữ memoization nếu có lợi ích đo được. |
-| Kiểm thử | Jest + React Native Testing Library, tối thiểu 18 case app (Hưng 4, Hiếu 6, Lâm 4, Dương 4), coverage logic ≥50%. Backend chạy unit, integration, E2E, contract và database test. |
+| Kiểm thử | Jest + React Native Testing Library, tối thiểu 6 ca app mỗi người và 18 ca toàn app, coverage logic ≥50%. Backend chạy unit, integration, E2E, contract và database test. |
 | Auth/RBAC | Test 401/403/404, chủ tài nguyên, chi nhánh và dữ liệu tài khoản khi chuyển phiên. |
 | API | Kiểm DTO, Guard, transaction, envelope và 400/409 qua HTTP. |
 | Điều hướng native | Header theo màn, điều hướng theo vai trò, safe area, lỗi và đích deep link không hợp lệ. Smoke test Android và iOS trong môi trường phù hợp. |

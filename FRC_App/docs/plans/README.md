@@ -1,93 +1,64 @@
 # Kế hoạch triển khai FoodRescue Campus Mobile
 
-FoodRescue Campus là app React Native cho Android và iOS để tìm, đặt và đến nhận suất ăn còn tốt. Cửa hàng đăng suất và xử lý đơn. Quản trị viên duyệt hồ sơ cửa hàng, duyệt thanh toán gói và xử lý vi phạm. Toàn bộ luồng nghiệp vụ chạy qua NestJS REST `/api/v1` và PostgreSQL. Chỉ triển khai dưới `FRC_App/` và `BackEndFRC/`.
+FoodRescue Campus là app React Native cho Android và iOS để tìm, đặt và đến nhận suất ăn còn tốt. Cửa hàng đăng suất và xử lý đơn. Quản trị viên xử lý các bước duyệt và kiểm duyệt ngay trong app. Nghiệp vụ chạy qua NestJS REST `/api/v1` và PostgreSQL. Mã triển khai nằm trong `FRC_App/` và `BackEndFRC/`.
 
-## 1. Giao việc theo chức năng
+## 1. Phân công cho ba người
 
-Mỗi hàng là một phạm vi sở hữu từ màn hình app, client tích hợp API, hợp đồng HTTP, nghiệp vụ, dữ liệu đến test. Mỗi owner tự hoàn thiện cả hai đầu của chức năng mình nhận.
+Mỗi người sở hữu trọn luồng được giao, từ màn hình và client API React Native đến endpoint, DTO, quyền, nghiệp vụ, Prisma/PostgreSQL, migration, seed/fixture, kiểm thử và tích hợp đi cùng. Một luồng có thể có màn ở nhiều vai trò.
 
-| Thứ tự | Owner và kế hoạch | Chức năng trọn luồng | Module NestJS |
+| Thứ tự | Người phụ trách | Luồng trọn chức năng | App, API và dữ liệu chính |
 | --- | --- | --- | --- |
-| 1 | [Hưng](01-Hung-Mobile-Foundation.md) | Nền giao diện và điều hướng, xác thực, hồ sơ chung, upload/download | `auth`, `access`, `users`, `files` và hạ tầng chung |
-| 2 | [Hiếu](02-Hieu-Cart-Orders.md) | Giỏ, đặt và theo dõi đơn, hủy đơn, mã nhận món, màn xử lý đơn của cửa hàng | `carts`, `orders`, tương thích tối thiểu ở `students` |
-| 2 | [Lâm](03-Lam-Catalog-Merchant.md) | Catalog công khai, yêu thích, merchant/chi nhánh/nhân viên, offer, gói và duyệt thanh toán gói trong app admin | `merchants`, `offers`, `subscriptions` gồm `/admin/subscription-payments` |
-| 2 | [Dương](04-Duong-Trust-Admin.md) | Đánh giá, báo cáo, thông báo, duyệt hồ sơ chi nhánh, kiểm duyệt, tạo gói dịch vụ, cấu hình và audit | `engagement`, `notifications`, `realtime`, `admin` |
+| 1 | [Hưng](01-Hung-Mobile-Foundation.md) | Nền, khám phá và yêu thích, tài khoản/hồ sơ/tệp, thông báo, điều hành app | `auth`, `access`, `users`, `files`, `notifications`, `realtime`. API catalog công khai và favorites. Admin dashboard, tài khoản, cấu hình và audit. |
+| 2 | [Hiếu](02-Hieu-Cart-Orders.md) | Giỏ, checkout, xử lý đơn ở chi nhánh, đánh giá sau khi nhận, báo cáo và xử lý báo cáo | `carts`, `orders`, `engagement`, `/admin/reports`. Dữ liệu giỏ, đơn, lịch sử, đánh giá và báo cáo. |
+| 2 | [Lâm](03-Lam-Catalog-Merchant.md) | Vận hành cửa hàng và mở bán, gồm gói, thanh toán, duyệt chi nhánh và kiểm duyệt nội dung bán | `offers`, `merchants`, `subscriptions`. Admin duyệt chi nhánh/thanh toán, tạo gói và quản lý tài nguyên bán. |
 
 ### Thứ tự bàn giao
 
-1. **Hưng làm trước.** Bàn giao commit app có UI nền, navigator theo vai trò, client typed, quản lý phiên, màn hình xác thực và ít nhất một luồng đọc API thật. Chạy được Android với backend local. Ghi lệnh setup, đường dẫn API, test và cách đăng ký thêm màn hình trong plan của Hưng.
-2. **Hiếu, Lâm, Dương bắt đầu trên commit nền.** Hiếu và Lâm chốt dữ liệu cần từ catalog để thêm vào giỏ. Lâm và Dương chốt trạng thái hồ sơ chi nhánh để giao diện merchant phản ánh kết quả duyệt. Lâm tự làm từ endpoint duyệt thanh toán gói đến màn hình admin của chính luồng đó.
-3. **Hiếu chốt hợp đồng đơn trước tích hợp của Dương.** Cả hai phối hợp một lần đổi Prisma `Order.buyerId` và các call site chịu ảnh hưởng để typecheck trên commit tích hợp. Dương cập nhật review/report, notification và outbox theo hợp đồng đó. Hưng tổng hợp đăng ký route, dependency hoặc schema OpenAPI nếu các nhánh đụng file chung.
-4. **Tích hợp theo luồng thật.** Dùng dữ liệu seed chạy mua → xử lý ở đúng chi nhánh → nhận món → review/notification. Chạy thêm onboarding merchant từ tạo tài khoản đến đăng offer. Mỗi thay đổi đã kiểm tra được commit theo tính năng, trong repo tương ứng.
+1. **Hưng bàn giao nền trước.** Chạy Android với backend local, thử đăng nhập và đọc danh sách thật. Ghi commit nền, lệnh chạy, route, API client, theme và cách sinh kiểu. Sau mốc này, Hưng hoàn thiện khám phá, yêu thích, thông báo và trang quản trị.
+2. **Hiếu và Lâm làm song song trên commit nền.** Hưng chốt `offerId`/`storeId` từ khám phá cho Hiếu. Lâm chuyển `storeId` từ quản lý chi nhánh sang màn đơn cửa hàng. Hiếu chốt `orderId`/`buyerId`/`OrderStatus` và event đơn cho Hưng, đồng thời cung cấp điểm mở danh sách đánh giá từ trang cửa hàng.
+3. **Tích hợp theo luồng.** Chạy khám phá → giỏ → đặt → xử lý đúng chi nhánh → nhận → đánh giá/báo cáo. Chạy thêm tạo merchant → nộp và duyệt gói → tạo, nộp và duyệt chi nhánh → đăng offer. Xác minh thông báo theo phiên và số liệu quản trị từ API thật.
 
-## 2. Cấu trúc mã đích
+## 2. Cấu trúc mã
 
 ```text
 FRC_App/
-├── App.tsx                         # Entry point, chuyển vào src/app
-├── android/ và ios/                # Cấu hình native
+├── App.tsx
+├── android/ và ios/                    # Native
 ├── src/
-│   ├── app/
-│   │   ├── AppRoot.tsx
-│   │   ├── providers/              # Safe area, theme, query client, session bootstrap
-│   │   └── navigation/             # Root, auth, buyer, merchant, admin; route params
+│   ├── app/                            # Root, providers và navigation chung
 │   ├── features/
-│   │   ├── auth/ và account/        # Hưng
-│   │   ├── cart/ và orders/         # Hiếu, gồm màn xử lý đơn cửa hàng
-│   │   ├── catalog/ và merchant/    # Lâm
-│   │   ├── subscriptions/          # Lâm, gồm màn duyệt thanh toán gói
-│   │   ├── engagement/             # Dương
-│   │   ├── notifications/          # Dương
-│   │   └── admin/                  # Dương
-│   └── shared/
-│       ├── api/                    # Request, envelope, generated types
-│       ├── config/                 # URL/cấu hình có thể công khai trong bundle
-│       ├── files/                  # Upload/download dùng lại
-│       ├── hooks/                  # Hook generic dùng chung
-│       ├── session/                # Zustand, secure storage
-│       ├── theme/                  # Token giao diện, ThemeProvider
-│       └── ui/                     # Thành phần native dùng chung
-└── __tests__/                      # Smoke test lắp ghép app
+│   │   ├── auth/, account/             # Hưng
+│   │   ├── discovery/, notifications/  # Hưng
+│   │   ├── admin/                      # Shell và dashboard/settings/audit/users của Hưng
+│   │   ├── cart/, orders/, engagement/ # Hiếu, gồm màn admin xử lý báo cáo
+│   │   ├── merchant/                   # Lâm, gồm màn admin duyệt/kiểm duyệt cửa hàng
+│   │   └── subscriptions/              # Lâm, gồm màn admin tạo gói và duyệt thanh toán
+│   └── shared/                         # API, config, files, hooks, session, theme, UI
+└── __tests__/                          # Smoke test tích hợp app
 
 BackEndFRC/
-├── src/<module>/
-│   ├── *.module.ts
-│   ├── *.controller.ts             # Route, Guard, DTO, Swagger
-│   ├── *.service.ts                # Nghiệp vụ
-│   ├── dto/ và contracts/
-│   └── repositories/             # Prisma, transaction và truy vấn theo phạm vi
-├── prisma/schema.prisma và prisma/migrations/
+├── src/<module>/                       # Controller, DTO, Service, Repository
+├── prisma/schema.prisma
+├── prisma/migrations/
 └── test/{unit,integration,e2e,contract,database}/
 ```
 
-Mỗi feature tạo `screens/`, `api/`, `components/`, `hooks/` hoặc `__tests__/` khi có mã tương ứng. `app` lắp ghép feature, mỗi feature dùng `shared`, và `shared` độc lập với feature. Trao đổi qua typed route params hoặc các export công khai. Test đặt gần mã được kiểm thử, với smoke test toàn app ở `__tests__/`. Dùng React Native CLI và React Navigation. Dùng TanStack Query cho dữ liệu server, Zustand cho session/UI cục bộ và Context cho theme. Cache giỏ hàng lấy server làm chuẩn.
+Dùng `screens/`, `api/`, `components/` và `hooks/` trong feature khi có mã tương ứng. `app` lắp ghép feature, feature dùng `shared` và trao đổi qua route typed hoặc export công khai. Dùng TanStack Query cho server state (gồm giỏ), Zustand cho session/UI cục bộ và Context cho theme. Đặt test gần mã hoặc trong thư mục suite hiện có.
 
-## 3. Hợp đồng và ranh giới
+## 3. Hợp đồng và bàn giao giữa các luồng
 
-- **Danh tính.** Khách xem catalog công khai. Tài khoản `ACTIVE`, đã xác minh email và có `BUYER` được mua, kể cả người dùng email ngoài trường hoặc tài khoản có thêm `MERCHANT`/`ADMIN`. Giữ dữ liệu hồ sơ sinh viên cũ. Quyền mua dựa vào trạng thái tài khoản, email và role, dùng cùng tiêu chí ở app và API. Backend đã có migration và logic cấp `BUYER`; Hiếu còn phải cập nhật guard/owner của giỏ và đơn.
-- **Phạm vi cửa hàng.** `MERCHANT` dùng membership còn hiệu lực và phạm vi chi nhánh. Vai trò chọn trên app chỉ đổi điều hướng. `ADMIN` được backend kiểm tra riêng. Giữ transaction cho checkout, chuyển trạng thái, gửi event và các thao tác có thể bị retry.
-- **REST.** Dùng URL gốc theo môi trường và prefix `/api/v1`. API trả `{ data, meta: { requestId } }` hoặc `{ error: { code, message, details? }, meta: { requestId } }`. Danh sách cursor dùng `data.items` và `data.nextCursor` theo endpoint. Đọc DTO/Swagger của chính endpoint và giữ tương thích khi bổ sung phân trang. Thời gian ISO 8601 UTC, tiền nguyên VND.
-- **Catalog → giỏ.** Lâm cung cấp `offerId`, `storeId`, giá VND, tồn và khung nhận từ API công khai. Catalog điều hướng sang luồng giỏ bằng `offerId`; Hiếu gọi API giỏ để kiểm tra và trả dữ liệu có thẩm quyền. `GET /offers` phục vụ khách.
-- **Đơn cửa hàng.** Hiếu sở hữu `/stores/:storeId/orders` cùng toàn bộ màn xử lý đơn. Navigator merchant mở màn bằng `storeId` mà Lâm đã chọn. Hiếu chốt `buyerId`, `OrderStatus` và event payload cho Dương.
-- **Duyệt và tệp.** Lâm sở hữu nộp hồ sơ chi nhánh, Dương sở hữu tác vụ duyệt hồ sơ chi nhánh từ app admin đến API. Lâm sở hữu cả nộp lẫn duyệt thanh toán gói. Dùng upload chung của Hưng và URL ký ngắn hạn cho tài liệu private.
-- **Cấu hình gói.** Dương sở hữu màn và API admin tạo định nghĩa gói/cấu hình hệ thống. Lâm dùng định nghĩa gói và entitlement khi bán gói, duyệt thanh toán và áp dụng giới hạn. Thống nhất DTO về thời hạn và giới hạn chi nhánh, nhân viên, offer trước khi tích hợp.
-- **Cấu hình và Git.** Giá trị trong app bundle phải có thể công khai. Secret, thông tin DB và credential dịch vụ nằm ở backend. Giữ metadata Git riêng của app, dùng `git -C FRC_App` cho app và Git root cho backend. Mỗi owner stage đường dẫn được giao.
+- **Phiên và quyền.** Khách đọc catalog công khai. Tài khoản `ACTIVE`, đã xác minh email và có `BUYER` được mua, kể cả người dùng email ngoài trường hoặc có thêm `MERCHANT`/`ADMIN`. Giữ hồ sơ sinh viên cũ. Backend kiểm tra phiên, role, chủ tài nguyên và membership của đúng chi nhánh. Vai trò chọn trên app điều khiển điều hướng.
+- **HTTP.** REST `/api/v1` trả `{ data, meta: { requestId } }` hoặc `{ error: { code, message, details? }, meta: { requestId } }`. Danh sách cursor dùng `data.items` và `data.nextCursor` theo endpoint. Ghi thời gian ISO 8601 UTC, tiền nguyên VND. Đọc DTO/Swagger hiện có trước khi đổi hợp đồng.
+- **Catalog → đơn → đánh giá.** Hưng đọc `offerId`, `storeId`, tồn, giá và khung nhận từ catalog do dữ liệu mở bán của Lâm cung cấp. Hiếu dùng API giỏ và checkout để kiểm lại điều kiện, cung cấp route `StoreOrders({ storeId })` cho merchant và `StoreReviews({ storeId })` cho catalog. Hiếu sở hữu quyền đánh giá theo chủ đơn và kết quả `COMPLETED`.
+- **Đơn → thông báo.** Hiếu phát `order.created` và `order.status.updated` cùng transaction của đơn, payload mới có `orderId`, `storeId`, `buyerId` và `from`/`to` với event đổi trạng thái. Hưng xử lý delivery, tiếp tục đọc event cũ có `studentId`. Lâm phát event nghiệp vụ mở bán/gói theo hợp đồng đã dùng trong backend nếu luồng có thông báo. REST giữ dữ liệu có thẩm quyền.
+- **Admin theo nghiệp vụ.** Hưng sở hữu shell, dashboard, tài khoản, cấu hình hệ thống và audit. Hiếu làm cả khâu gửi lẫn xử lý báo cáo. Lâm làm cả khâu nộp lẫn duyệt hồ sơ chi nhánh và thanh toán gói, tạo định nghĩa gói và kiểm duyệt cửa hàng/offer. Hưng cung cấp API client, quyền admin, audit và upload/download dùng chung. Các quyết định gọi lại nghiệp vụ của tài nguyên tương ứng khi cần đổi trạng thái, giữ hiệu ứng của quyết định và audit nhất quán trong transaction.
+- **Prisma và file chung.** Mỗi người cập nhật model, migration, fixture và test cho luồng của mình. Phối hợp khi cùng sửa `schema.prisma`, seed, `admin.controller.ts`, `admin.service.ts` hoặc repository dùng chung. Hiếu đổi `Order.buyerId` trong cùng đợt với các call site đọc đơn, giữ cột vật lý `studentId`. Sau khi tích hợp, chạy Prisma validate/generate và migration trên PostgreSQL test. Hưng điều phối navigation, `app.module.ts`, cấu hình chung và sinh lại OpenAPI/types. Dùng signed URL ngắn hạn cho tài liệu private, secret nằm ở backend.
 
 ## 4. Nghiệm thu tích hợp
 
-- App chạy `npm run typecheck`, `npm run lint`, `npm test -- --runInBand` và `npm test -- --coverage --runInBand` sau khi Hưng bổ sung script còn thiếu. Mục tiêu ít nhất 18 test app, lần lượt Hưng 4, Hiếu 6, Lâm 4, Dương 4. Coverage statements của logic app ít nhất 50% trên API/session, hook nghiệp vụ và logic thuần. Chạy Android trên máy ảo/thiết bị và xác minh iOS trên macOS có Xcode.
-- Backend chạy `npm run typecheck`, `npm run lint`, `npm run build`, `npm run test:all` với PostgreSQL test riêng và `npm run openapi:export` khi đổi hợp đồng. Chỉ ghi đạt sau khi đã chạy lệnh.
-- Chứng minh checkout với email đã xác minh, merchant có thêm `BUYER`, hai người tranh suất cuối, retry cùng khóa, và người ngoài không xem/hủy/đánh giá đơn. Đối chiếu log migration và event cũ.
-- Xác minh phép thử từ chối khách, sai role, sai chi nhánh và tài nguyên private. Ghi màn hình, thiết bị, bước tái hiện và kết quả thực tế.
-- Dùng `FlatList`/danh sách ảo hóa và cursor cho dữ liệu lớn. Đo một danh sách ít nhất 200 dòng với cùng thiết bị và dữ liệu trước/sau tối ưu. Lưu ảnh React Native DevTools Performance/React Profiler cùng các bước đo ở thư mục của app, hoặc ghi rõ phép đo đang thiếu.
+- Mỗi người bàn giao tối thiểu 6 ca Jest/React Native Testing Library theo luồng mình phụ trách. Toàn app tối thiểu 18 ca, coverage statements của logic ít nhất 50%. Chạy `npm run typecheck`, `npm run lint`, `npm.cmd test -- --runInBand` và `npm.cmd test -- --coverage --runInBand`.
+- Backend chạy `npm run typecheck`, `npm run lint`, `npm run build`, `npm run test:all` với PostgreSQL test riêng. Khi đổi hợp đồng chạy `npm run openapi:export` ở backend rồi `npm run api:types` ở app.
+- Kiểm tra email ngoài trường, merchant có thêm `BUYER`, hai người tranh suất cuối, retry cùng khóa và người ngoài không xem/hủy/đánh giá đơn. Kiểm tra sai vai trò, sai chi nhánh, truy cập tệp riêng tư, quyết định admin lặp và tương thích dữ liệu/event cũ.
+- Smoke test Android, kiểm tra iOS khi có macOS và Xcode. Đo danh sách ít nhất 200 dòng trên cùng thiết bị và bộ dữ liệu trước/sau tối ưu. Dùng `FlatList` và phân trang cursor cho danh sách dài. Ghi lệnh, môi trường, dữ liệu và kết quả thực tế trong tài liệu kiểm thử của app.
 
-## 5. Đối chiếu bốn bản phân công trước đây
-
-| Tài liệu gốc | Công việc tương ứng trong app |
-| --- | --- |
-| [Hưng — Xác thực và nền](../../../reports/plans/01-Hung-Auth-Foundation.md) | H1–H4. Shell, xác thực, hồ sơ, upload, kiểu API và quyền buyer. App dùng secure storage, màn lỗi/đích rỗng, header và deep link. |
-| [Hiếu — Người mua và đơn hàng](../../../reports/plans/02-Hieu-Buyer-Order.md) | Hiếu I1–I3 làm giỏ, checkout, đơn và vận hành đơn tại cửa hàng. Lâm L1 phụ trách trọn luồng khám phá, chia sẻ bộ lọc và yêu thích. |
-| [Lâm — Cửa hàng, offer và gói](../../../reports/plans/03-Lam-Merchant-Catalog.md) | Lâm L1–L4 làm catalog, onboarding, nhân viên, offer và thanh toán gói. Hiếu I3 sở hữu màn và API đơn cửa hàng. |
-| [Dương — Đánh giá, báo cáo và quản trị](../../../reports/plans/04-Duong-Trust-Admin.md) | Dương D1–D3 làm review, report, dashboard, kiểm duyệt, cấu hình, audit và thông báo. Lâm L4 sở hữu màn và API duyệt thanh toán gói. |
-
-Tài liệu kỹ thuật về [luồng xác thực React Navigation](https://reactnavigation.org/docs/auth-flow/), [lưu trữ nhạy cảm](https://reactnative.dev/docs/security) và [kiểm thử React Native](https://reactnative.dev/docs/testing-overview).
+Tham chiếu [đề bài gốc](../../../reports/DeTai_BTL_CuoiKy_LTWNC_v2.pdf) mục 1, 2 và 4, [cách chạy app và tài khoản demo](../../README.md#tài-khoản-demo) và [cách chạy backend local](../../../README.md#chạy-backend-cục-bộ).

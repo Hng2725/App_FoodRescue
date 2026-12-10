@@ -1,42 +1,46 @@
-# 03. Lâm — Catalog, cửa hàng và gói đăng ký
+# 03. Lâm — Vận hành cửa hàng và mở bán
 
-> Cho coding agent. Bắt đầu sau commit nền của Hưng. Sở hữu màn public, màn merchant và màn admin duyệt thanh toán cùng API tương ứng.
+> Cho coding agent. Bắt đầu sau commit nền của Hưng. Sở hữu luồng vận hành cửa hàng từ app merchant đến app admin, API và PostgreSQL.
 
-**Mục tiêu.** Khách khám phá suất ăn. Merchant tạo tổ chức, thanh toán gói, mở chi nhánh và quản lý offer. Quản trị viên duyệt khoản thanh toán gói ngay trong app.
+**Mục tiêu.** Merchant tạo tổ chức, thanh toán gói, mở chi nhánh và đăng suất ăn. Admin tạo gói, duyệt thanh toán, duyệt chi nhánh và quản lý nội dung bán ngay trong app.
 
 **Kiến trúc và công nghệ.** React Native + TanStack Query + component nền. NestJS modules `merchants`, `offers` và `subscriptions` với RBAC và Prisma. [Phạm vi và hợp đồng chung](README.md).
 
-**Phạm vi sở hữu.** App `src/features/{catalog,merchant,subscriptions}/`. Backend `src/{merchants,offers,subscriptions}/` và test tương ứng. Hiếu sở hữu màn xử lý đơn của cửa hàng. Dương sở hữu tác vụ duyệt hồ sơ chi nhánh từ app admin đến API.
+**Phạm vi sở hữu.** App `src/features/{merchant,subscriptions}/` gồm màn merchant và các màn admin của luồng mở bán. Backend `src/{merchants,offers,subscriptions}/` cho vận hành và các route admin liên quan. Prisma sở hữu `Merchant`, membership/nhân viên, `Store`/`StoreVerification`, `Offer`/ảnh/dị nguyên và dữ liệu gói/thanh toán, cùng migration, fixture và test. Hưng sở hữu khám phá và yêu thích. Hiếu sở hữu xử lý đơn.
 
-## L1. Catalog và yêu thích
-
-**File.** App `src/features/catalog/api/catalog-api.ts`, `src/features/catalog/screens/{ExploreScreen,OfferDetailScreen,StoreDetailScreen,FavoritesScreen}.tsx`, `src/features/catalog/__tests__/`. Backend `src/offers/{offers.controller.ts,offer-search.service.ts,favorites.controller.ts}`, `test/integration/offers/offer-search.spec.ts`, `test/e2e/offers/offers.e2e-spec.ts`.
-
-- [ ] Làm danh sách với `GET /offers`, chi tiết bằng `GET /offers/:offerId` và cửa hàng qua `GET /stores`, `GET /stores/:storeId`. Chốt query typed và OpenAPI theo DTO: `query`, `city`, `minPriceVnd`, `maxPriceVnd`, `latitude`, `longitude`, `radiusKm`, `excludeAllergenIds`, `cursor`, `limit` (mặc định 20, tối đa 100). Debounce và tải thêm qua `nextCursor`, có loading/empty/error. Chỉ trả dữ liệu công khai theo chính sách backend; test draft, đã xóa hoặc bị ẩn không xuất hiện ở danh sách hay chi tiết.
-- [ ] Dùng typed route params để giữ bộ lọc khi quay lại và chức năng Share của hệ điều hành để chia sẻ bộ lọc hoặc chi tiết offer qua deep link đã đăng ký. Link chỉ mang bộ lọc công khai, danh sách dị nguyên chọn và ID offer khi cần; vị trí GPS chính xác chỉ dùng khi được cấp quyền và không đưa vào link. Khi từ chối GPS vẫn tìm bằng thành phố/từ khóa. Test mở link phục hồi bộ lọc và loại giá trị sai.
-- [ ] Dùng `GET|POST /me/favorites`, `DELETE /me/favorites/:favoriteId`. Giữ cơ chế chủ tài nguyên và kiểm `BUYER` cho thao tác yêu thích. Target gồm đúng một `offerId` hoặc `storeId`. Catalog gửi `offerId` sang màn của Hiếu và `storeId` sang màn review của Dương.
-- [ ] Test khách xem được chi tiết, nút đặt/yêu thích hướng sang đăng nhập, lọc async, cursor ổn định, favorite thuộc user hiện tại và target không công khai trả 404. Đo danh sách ≥200 offer lúc lọc/cuộn bằng dữ liệu seed hoặc fixture test. Chỉ giữ memoization đã đo được lợi ích.
-
-## L2. Merchant, chi nhánh và nhân viên
+## L1. Merchant, chi nhánh và nhân viên
 
 **File.** App `src/features/merchant/{screens,api}/`. Backend `src/merchants/{merchants.controller.ts,merchants.service.ts,stores.controller.ts,staff.controller.ts,repositories/merchant.repository.ts}`, `test/integration/merchants/multi-branch.spec.ts`, `test/e2e/merchants/merchants.e2e-spec.ts`.
 
 - [ ] `POST /merchants` cho tài khoản đủ điều kiện mở merchant và nhận quyền owner. Dùng `GET /auth/me` qua session của Hưng để nạp lại role sau tạo. Để app tìm lại merchant khi mở lại, bổ sung `GET /merchants` có auth nếu chưa có tương đương. Response danh sách gồm merchant ID/tên và membership đang hoạt động của chính người gọi. Test owner/manager/staff và user ngoài tổ chức.
 - [ ] Hiển thị hồ sơ merchant và thao tác gửi qua `POST /merchants/:merchantId/verifications` theo trạng thái API hiện có. Dùng `GET|POST /merchants/:merchantId/stores`, `PATCH /stores/:storeId`, `POST /stores/:storeId/verifications` cho chi nhánh. Có danh sách, form địa chỉ, giờ mở cửa, logo/cover qua upload của Hưng, trạng thái chờ duyệt và lý do từ server. Việc gửi hồ sơ merchant và việc duyệt chi nhánh là hai nghiệp vụ riêng.
-- [ ] Luồng mở bán gồm tạo merchant → nộp và được duyệt gói → tạo chi nhánh → nộp và được duyệt hồ sơ chi nhánh → đăng offer. Khi chưa đủ điều kiện tạo chi nhánh, hiển thị bước cần hoàn thành và đường dẫn tới màn gói; xử lý thêm `PLAN_LIMIT_REACHED` khi dữ liệu trên máy đã cũ. Chốt `merchantId`, `storeId` và trạng thái hàng đợi chi nhánh với Dương.
+- [ ] Luồng mở bán gồm tạo merchant → nộp và được duyệt gói → tạo chi nhánh → nộp và được duyệt hồ sơ chi nhánh → đăng offer. Khi chưa đủ điều kiện tạo chi nhánh, hiển thị bước cần hoàn thành và đường dẫn tới màn gói; xử lý thêm `PLAN_LIMIT_REACHED` khi dữ liệu trên máy đã cũ. Dùng chung `merchantId`, `storeId` và trạng thái hồ sơ với hàng đợi duyệt trong L4.
 - [ ] Dùng nhóm `/merchants/:merchantId/staff` cho mời, đổi vai trò, gán chi nhánh, thu hồi và chuyển owner. Dùng `POST /staff-invitations/accept` theo DTO và xử lý link mời qua hạ tầng linking của Hưng. Kiểm quyền theo `OWNER/MANAGER/STAFF`, membership và chi nhánh ở cả truy vấn và mutation. Test 401/403/404, tài khoản giữ `BUYER` sau tạo merchant và chủ sở hữu cuối không bị xóa hoặc chuyển quyền sai. Mở màn đơn của Hiếu bằng `storeId`.
 
-## L3. Offer của chi nhánh
+## L2. Offer của chi nhánh
 
 **File.** App `src/features/merchant/screens/{MerchantOffersScreen,EditOfferScreen}.tsx`, client ở `src/features/merchant/api/offers-api.ts`. Backend `src/offers/{merchant-offers.controller.ts,offers.service.ts,repositories/offer.repository.ts}`, `test/unit/offers/offers.service.spec.ts`.
 
 - [ ] Dùng nhóm `/merchants/:merchantId/stores/:storeId/offers` cho tạo, sửa, publish, hủy. Bổ sung GET theo chi nhánh nếu chưa có endpoint phù hợp để liệt kê cả draft/scheduled, trả `items/nextCursor`. Form có ảnh, dị nguyên, giá gốc/giá cứu hộ VND nguyên, tồn, thời điểm bán và khung nhận. Server kiểm quyền với file ảnh và xác thực lại trước publish.
 - [ ] Test chi nhánh chưa duyệt, gói hết hạn, staff ngoài chi nhánh, giá cứu hộ ≥ giá gốc, tồn ≤0, khung nhận sai và ảnh thiếu quyền. Sau publish/hủy, nạp lại danh sách quản lý/công khai. Đo danh sách dài bằng React Native DevTools hoặc React Profiler.
 
-## L4. Gói đăng ký và duyệt thanh toán
+## L3. Gói đăng ký và duyệt thanh toán
 
 **File.** App `src/features/subscriptions/api/subscriptions-api.ts`, `src/features/subscriptions/screens/{SubscriptionScreen,SubmitSubscriptionPaymentScreen,SubscriptionPaymentsScreen}.tsx`. Backend `src/subscriptions/{subscriptions.controller.ts,admin-subscriptions.controller.ts,subscriptions.service.ts,entitlement.service.ts,repositories/subscription.repository.ts}`, `test/e2e/subscriptions/subscriptions.e2e-spec.ts`, `test/integration/subscriptions/subscription-activation.spec.ts`.
 
 - [ ] Merchant đọc `GET /subscription-plans`, `GET /merchants/:merchantId/subscription`, thanh toán thủ công và nộp qua `POST /merchants/:merchantId/subscription-payments`. Minh chứng private phải thuộc quyền nộp và dùng upload/download của Hưng. Hiển thị trạng thái đang chờ, đã duyệt hoặc bị từ chối cùng lý do và ngày hiệu lực.
 - [ ] Tự làm màn admin gọi `GET /admin/subscription-payments` và `POST /admin/subscription-payments/:paymentId/review`. Kiểm tra `ADMIN` và quyền tệp, kích hoạt entitlement trong transaction và cập nhật UI theo kết quả server. Sau duyệt, merchant nạp lại gói và được mở tạo chi nhánh nếu còn hạn mức.
-- [ ] Test màn chặn khi chưa có gói, nộp minh chứng, duyệt/từ chối, sai vai trò, sai tổ chức và duyệt lại trả 409 mà không kích hoạt lặp. Kiểm ngày hiệu lực và giới hạn chi nhánh, nhân viên, offer theo gói. Tối thiểu 4 case app, chạy test module và luồng thật merchant → gói → chi nhánh → offer. Ghi output và commit theo task.
+- [ ] Thêm màn tạo gói dùng `POST /admin/subscription-plans`. Kiểm quyền `ADMIN`, giá VND, thời hạn và giới hạn chi nhánh/nhân viên/offer theo DTO, cùng dữ liệu `SubscriptionPlan` sau tạo. Dùng cùng định nghĩa cho `GET /subscription-plans` và entitlement.
+- [ ] Test chặn khi chưa có gói, nộp minh chứng, duyệt/từ chối, sai tổ chức/sai vai trò và duyệt lại trả 409. Kiểm ngày hiệu lực, hạn mức và việc phát `subscription.activated` theo contract của Hưng. Bảo đảm retry giữ một lần kích hoạt.
+
+## L4. Duyệt chi nhánh và kiểm duyệt nội dung bán
+
+**File.** App `src/features/merchant/{api,screens}/` với `StoreVerificationQueueScreen` và màn quản lý merchant/cửa hàng/offer của admin. Backend `src/admin/{admin.controller.ts,admin.service.ts,admin-query.service.ts,repositories/admin.repository.ts}`, các phần tương ứng trong `src/merchants/` và `src/offers/`. Test `test/e2e/admin/` và `test/integration/admin/`.
+
+- [ ] Hoàn thiện phía admin của hồ sơ nộp trong L1 qua `GET /admin/store-verifications` và `POST /admin/store-verifications/:id/review`. Tải giấy tờ private bằng signed URL của Hưng. Ghi quyết định và lý do từ DTO, cập nhật hồ sơ/chi nhánh và audit trong transaction, phản ánh kết quả sau khi merchant tải lại. Test 401/403, sai hồ sơ 404, hồ sơ đã duyệt trả 409 và merchant đúng chi nhánh mới thấy kết quả.
+- [ ] Dùng `GET /admin/merchants`, `GET /admin/stores`, `PATCH /admin/stores/:id/status` và `PATCH /admin/offers/:id/status`. Bổ sung `GET /admin/offers` nếu thiếu, gồm offer ẩn, filter và cursor. Màn xác nhận target và lý do trước thay đổi, giữ dữ liệu nhập nếu lỗi. Test trạng thái và audit sau thay đổi, đồng thời bảo đảm catalog của Hưng loại tài nguyên bị ẩn.
+
+## Bàn giao
+
+- [ ] Tối thiểu 6 ca app bao phủ tạo merchant, quyền nhân viên/chi nhánh, offer bị chặn, nộp/dịch chuyển trạng thái thanh toán, duyệt chi nhánh và kiểm duyệt. Chạy test backend unit/integration/E2E/database của các luồng này.
+- [ ] Chạy luồng merchant → nộp gói → admin duyệt → tạo/nộp chi nhánh → admin duyệt → đăng offer → catalog thấy offer. Xác minh offer đã ẩn biến mất khỏi catalog và `StoreOrders({ storeId })` mở đúng chi nhánh. Đo danh sách quản lý từ 200 dòng và ghi kết quả theo [cổng nghiệm thu](README.md#4-nghiệm-thu-tích-hợp).

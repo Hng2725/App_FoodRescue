@@ -1,12 +1,12 @@
-# 02. Hiếu — Giỏ và vòng đời đơn hàng
+# 02. Hiếu — Mua hàng, xử lý đơn, đánh giá và báo cáo
 
-> Cho coding agent. Bắt đầu sau commit nền của Hưng. Triển khai màn người mua, màn xử lý đơn của cửa hàng và toàn bộ API đơn trong cùng phạm vi chức năng.
+> Cho coding agent. Bắt đầu sau commit nền của Hưng. Đi theo thứ tự giỏ → checkout → trạng thái đơn → đánh giá và báo cáo, kiểm thử từ màn đến PostgreSQL.
 
-**Mục tiêu.** Người mua hợp lệ đặt và nhận suất ăn. Nhân viên đúng chi nhánh xử lý đơn qua app. Mỗi giao dịch giữ đúng chủ đơn, tồn kho, trạng thái và tính idempotent.
+**Mục tiêu.** Người mua hợp lệ đặt, nhận và đánh giá suất ăn. Nhân viên đúng chi nhánh xử lý đơn. Người dùng gửi báo cáo và admin xử lý kết quả ngay trong app. Giao dịch giữ đúng chủ đơn, tồn kho và tính idempotent.
 
 **Kiến trúc và công nghệ.** React Native + TanStack Query cho UI và cache API. NestJS + Prisma/PostgreSQL cho quyền, checkout, trạng thái và outbox. [Phạm vi và hợp đồng chung](README.md).
 
-**Phạm vi sở hữu.** App `src/features/cart/`, `src/features/orders/`. Backend `src/carts/`, `src/orders/` gồm merchant controller, phần `Order` trong schema, test tương ứng và call site tương thích tối thiểu ở `students`/job. Dương sở hữu review và tiêu thụ event.
+**Phạm vi sở hữu.** App `src/features/{cart,orders,engagement}/` gồm màn xử lý đơn cửa hàng và màn admin xử lý báo cáo. Backend `src/{carts,orders,engagement}/` và các method `/admin/reports` trong module admin. Prisma sở hữu `Cart`, `CartItem`, `Order`, `OrderItem`, `OrderStatusHistory`, `Review`, `Report` cùng migration, fixture, test và call site tương thích ở `students`/job. Hưng tiêu thụ event đơn để thông báo.
 
 ## I1. Giỏ cho người mua
 
@@ -29,10 +29,25 @@
 **File.** App `src/features/orders/screens/{OrderListScreen,OrderDetailScreen,StoreOrdersScreen,StoreOrderDetailScreen}.tsx`. Backend `src/orders/{orders.controller.ts,merchant-orders.controller.ts,order-policy.service.ts}`, `test/integration/orders/order-lifecycle.spec.ts`, `test/e2e/orders/order-lifecycle.e2e-spec.ts`.
 
 - [ ] Làm lịch sử/chi tiết qua `GET /orders`, `GET /orders/:orderId`, hủy qua `POST /orders/:orderId/cancel`. Hiển thị khung nhận theo locale và trạng thái từ server. Server kiểm cutoff từ giờ bắt đầu nhận và cấu hình hiện hành. Test sát mốc cutoff và hủy hợp lệ hoàn tồn đúng một lần. UI lấy mã từ checkout thành công hoặc `POST /orders/:orderId/pickup-code/regenerate`; lịch sử trả phần che và response không lộ hash.
-- [ ] Nhận `storeId` từ navigator merchant. Làm danh sách và thao tác theo `GET /stores/:storeId/orders`, `POST /stores/:storeId/orders/:orderId/status` với action `CONFIRM|READY|COMPLETE|CANCEL`. Xác minh đúng membership và chi nhánh trước mỗi lần đọc/đổi trạng thái. `COMPLETE` kiểm mã tại server. Trạng thái chuẩn gồm `PENDING`, `CONFIRMED`, `READY_FOR_PICKUP`, `COMPLETED`, `CANCELLED`, `EXPIRED`. Mở luồng review của Dương bằng `orderId` khi hoàn tất.
+- [ ] Nhận `storeId` từ navigator merchant. Làm danh sách và thao tác theo `GET /stores/:storeId/orders`, `POST /stores/:storeId/orders/:orderId/status` với action `CONFIRM|READY|COMPLETE|CANCEL`. Xác minh đúng membership và chi nhánh trước mỗi lần đọc/đổi trạng thái. `COMPLETE` kiểm mã tại server. Trạng thái chuẩn gồm `PENDING`, `CONFIRMED`, `READY_FOR_PICKUP`, `COMPLETED`, `CANCELLED`, `EXPIRED`. Mở `ReviewEditor({ orderId })` của I4 sau khi hoàn tất.
 - [ ] Thêm cursor ổn định cho danh sách đơn của buyer và chi nhánh nếu API chưa giới hạn, mặc định 20 và tối đa 100. Giữ `data.items`, bổ sung `data.nextCursor` và dùng `FlatList`. Test mã sai, quá hạn hủy, thao tác sai trạng thái/sai chi nhánh và hoàn tất với mã hợp lệ. Màn cửa hàng hiển thị lỗi 400/401/403/404/409, hỗ trợ nhập lý do hủy theo DTO và tải lại đơn sau thao tác.
+
+## I4. Đánh giá đơn đã nhận
+
+**File.** App `src/features/engagement/{api/engagement-api.ts,screens/}` với `ReviewEditorScreen` và `StoreReviewsScreen`. Backend `src/engagement/{reviews.controller.ts,reviews.service.ts,repositories/engagement.repository.ts}`. Test `test/e2e/engagement/` và case app tương ứng.
+
+- [ ] Dùng `POST /orders/:orderId/review`, `PATCH /reviews/:reviewId` và `GET /stores/:storeId/reviews` có phân trang. Mỗi đơn tối đa một review, rating 1–5. Lấy tác giả từ principal và dùng `Order.buyerId`. Tạo chỉ khi chủ đơn có `BUYER` và đơn đã `COMPLETED`. Sửa chỉ khi là chủ review. Giữ dữ liệu review cũ.
+- [ ] Mở editor từ chi tiết đơn, hỗ trợ sửa qua `reviewId` và xuất `StoreReviews({ storeId })` cho trang cửa hàng của Hưng. Test chưa nhận thì chưa đánh giá được, người ngoài bị chặn, gửi lại hoặc gửi đồng thời giữ một bản ghi và review ẩn không hiện công khai.
+
+## I5. Gửi báo cáo và xử lý từ app admin
+
+**File.** App `src/features/engagement/screens/{ReportFormScreen,MyReportsScreen,ReportQueueScreen}.tsx` và API feature. Backend `src/engagement/{reports.controller.ts,reports.service.ts,repositories/engagement.repository.ts}` và method report ở `src/admin/`. Test `test/e2e/engagement/` và `test/integration/admin/`.
+
+- [ ] Dùng `POST /reports` và `GET /me/reports`. Form nhận đúng một loại đích user/store/offer/order/review, lý do và mô tả theo DTO. Backend lấy reporter từ phiên và kiểm tồn tại/quyền truy cập đích, gồm chủ đơn. Lịch sử có cursor và trạng thái. Chặn bấm gửi lặp khi đang chờ và giữ form để thử lại khi lỗi mạng.
+- [ ] Tự triển khai màn admin gọi `GET /admin/reports` và `POST /admin/reports/:id/moderate`. Kiểm `ADMIN`, yêu cầu quyết định `RESOLVED|DISMISSED` và lý do. Khóa việc quyết định lặp bằng cập nhật có điều kiện trong transaction. Khi dùng `hideTarget`, áp dụng đúng tác động review/offer theo API, phối hợp chính sách hiển thị offer với Lâm và ghi audit chung của Hưng trong transaction.
+- [ ] Test 401/403, báo cáo tài nguyên thiếu hoặc đơn của người khác trả 404, lý do sai 400, quyết định cạnh tranh một thành công và một 409. Kiểm tra lịch sử báo cáo cập nhật đúng trạng thái và nội dung bị ẩn không hiện ở màn công khai.
 
 ## Bàn giao
 
-- [ ] Tối thiểu 6 case app gồm giỏ trống, đổi số lượng, xung đột cửa hàng, retry checkout cùng khóa, mã nhận/replay và xử lý đơn cửa hàng. Chạy `npm test -- --runInBand` theo đường dẫn feature, và backend test unit/integration/E2E tương ứng; ghi output.
-- [ ] Bàn giao route/màn hình cho Hưng, điều hướng từ catalog và merchant cho Lâm, `buyerId` cùng event `order.created`/`order.status.updated` cho Dương. Commit phần app và API của mỗi task đã kiểm tra.
+- [ ] Tối thiểu 6 ca app bao phủ giỏ, checkout retry, mã nhận/xử lý đơn, đánh giá, gửi và xử lý báo cáo. Chạy `npm.cmd test -- --runInBand` theo feature và test backend unit/integration/E2E/database tương ứng. Ghi lệnh cùng kết quả.
+- [ ] Bàn giao điểm mở giỏ/review cho Hưng, `StoreOrders({ storeId })` cho Lâm, và hợp đồng `buyerId`/`order.created`/`order.status.updated` cho Hưng. Kiểm một luồng xuyên suốt từ giỏ đến đánh giá và xử lý báo cáo rồi bàn giao phần app, API và dữ liệu của từng task.
