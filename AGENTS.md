@@ -5,7 +5,7 @@
 - Sản phẩm là app React Native cho Android và iOS trong `FRC_App/`, dùng API NestJS trong `BackEndFRC/`. Các chức năng cho khách, người mua, merchant và admin đều được triển khai trong app.
 - Bắt đầu tại [kế hoạch mobile](FRC_App/docs/plans/README.md) và đọc đúng file phân công trước khi sửa. Hưng bàn giao nền trước, sau đó Hiếu và Lâm triển khai song song theo hợp đồng chung.
 - Dùng [đề bài gốc](reports/DeTai_BTL_CuoiKy_LTWNC_v2.pdf) mục 1, 2 và 4 làm tham chiếu cho nghiệp vụ, kiểm thử và hiệu năng. Với app native, kiểm tra điều hướng, tiêu đề màn, xử lý lỗi và deep link. Giữ phạm vi bàn giao ở mã nguồn và bằng chứng kiểm thử/hiệu năng.
-- Mã sản phẩm nằm trong `FRC_App/` và `BackEndFRC/`. `FRC_App/` có Git riêng, backend dùng Git root của workspace. Commit theo người và tính năng, stage đúng file phụ trách ở mỗi repo. Giữ file môi trường và khóa dịch vụ khỏi Git.
+- Repo Git tại thư mục gốc theo dõi cả `FRC_App/` và `BackEndFRC/`. Commit theo người và tính năng, stage đường dẫn của app và API thuộc phạm vi được giao. Giữ file môi trường và khóa dịch vụ khỏi Git.
 
 ## Sản phẩm và quyền
 
