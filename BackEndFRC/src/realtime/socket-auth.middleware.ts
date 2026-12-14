@@ -13,10 +13,13 @@ export class SocketAuthMiddleware {
     const token = authToken ?? bearer;
     if (token === undefined) throw new Error("UNAUTHORIZED");
     const claims = await this.tokens.verifyAccessToken(token);
-    const session = await this.auth.findRefreshSessionById(claims.sid);
-    if (session === null || session.userId !== claims.sub || session.revokedAt !== null || session.expiresAt <= new Date() || session.user.status !== "ACTIVE") throw new Error("UNAUTHORIZED");
-    socket.data.userId = claims.sub;
-    socket.data.sessionId = claims.sid;
+    if (!await this.hasActiveSession(claims.sub, claims.sid)) throw new Error("UNAUTHORIZED");
     return claims;
+  }
+
+  async hasActiveSession(userId: string, sessionId: string) {
+    const session = await this.auth.findRefreshSessionById(sessionId);
+    return session !== null && session.userId === userId && session.revokedAt === null &&
+      session.expiresAt > new Date() && session.user.status === "ACTIVE" && session.user.emailVerifiedAt !== null;
   }
 }

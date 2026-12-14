@@ -1,5 +1,5 @@
 import {createApiClient} from '../src/shared/api/client';
-import {parseAppLink} from '../src/app/navigation/linking';
+import {catalogShareLink, parseAppLink} from '../src/app/navigation/linking';
 import {validateAuthForm} from '../src/features/auth/validation';
 import {uploadFile} from '../src/shared/files/upload-file';
 
@@ -84,4 +84,19 @@ test('checks avatar size and MIME before handing the file to native storage', as
     .rejects.toMatchObject({code: 'FILE_TOO_LARGE'});
   await expect(uploadFile({...image, mimeType: 'application/pdf', sizeBytes: 100}))
     .rejects.toMatchObject({code: 'FILE_TYPE_NOT_ALLOWED'});
+});
+
+test('shared catalog links restore public filters and exclude device location', () => {
+  expect(parseAppLink('foodrescue://link/offers?q=rice&city=Hue&maxPriceVnd=24999&latitude=10&longitude=106', '')).toEqual({
+    screen: 'Explore', params: {query: 'rice', city: 'Hue', maxPriceVnd: 24999},
+  });
+  expect(parseAppLink('foodrescue://link/offers?minPriceVnd=5&maxPriceVnd=-5', '')).toEqual({
+    screen: 'Explore', params: {minPriceVnd: 5},
+  });
+  const filters = {query: 'bánh mì', city: 'Hà Nội', maxPriceVnd: 25000, latitude: 10, longitude: 106};
+  const link = catalogShareLink('https://go.example.test', filters);
+  expect(link).not.toMatch(/latitude|longitude/);
+  expect(parseAppLink(link, 'https://go.example.test')).toEqual({
+    screen: 'Explore', params: {query: filters.query, city: filters.city, maxPriceVnd: filters.maxPriceVnd},
+  });
 });

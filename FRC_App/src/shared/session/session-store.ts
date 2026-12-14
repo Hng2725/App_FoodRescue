@@ -1,5 +1,6 @@
 import {create} from 'zustand';
 import {authApi, type AuthUser, type MobileSession} from '../../features/auth/api/auth-api';
+import {unregisterNotificationDevice} from '../../features/notifications/device-registration';
 import {bindApiSession} from '../api/client';
 import {ApiError} from '../api/envelope';
 import {queryClient} from '../api/query-client';
@@ -18,6 +19,7 @@ interface SessionState {
 }
 
 let generation = 0;
+let signInAttempt = 0;
 let accessToken: string | undefined;
 let refreshToken: string | undefined;
 let previousAccessToken: string | undefined;
@@ -81,10 +83,13 @@ async function renew(failedToken?: string): Promise<string | undefined> {
 }
 
 async function authenticate(load: () => Promise<MobileSession>) {
-  const owner = ++generation;
+  const attempt = ++signInAttempt;
+  const previousSession = generation;
   const session = await load();
-  if (owner !== generation) return;
+  if (attempt !== signInAttempt || previousSession !== generation) return;
+  const owner = ++generation;
   accessToken = undefined;
+  refreshToken = undefined;
   previousAccessToken = undefined;
   queryClient.clear();
   await applySession(session, owner);
@@ -142,8 +147,15 @@ export const useSession = create<SessionState>((set, get) => ({
   async logout() {
     const token = accessToken;
     const credential = refreshToken;
+    const userId = get().user?.id;
     const clearing = clearSession();
-    const remote = revokeRemote(token, credential).catch(() => undefined);
+    let renewedToken: string | undefined;
+    const remote = unregisterNotificationDevice(userId, token, async signal => {
+      if (!credential) return undefined;
+      renewedToken = (await authApi.refresh(credential, signal)).tokens.accessToken;
+      return renewedToken;
+    }).catch(() => undefined)
+      .then(() => revokeRemote(renewedToken ?? token, renewedToken ? undefined : credential)).catch(() => undefined);
     await Promise.all([clearing, remote]);
   },
 }));

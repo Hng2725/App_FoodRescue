@@ -14,8 +14,8 @@ export const authApi = {
     request<MobileSession>('/auth/login', {method: 'POST', body, auth: false}),
   google: (idToken: string) =>
     request<MobileSession>('/auth/google', {method: 'POST', body: {idToken}, auth: false}),
-  refresh: (refreshToken: string) =>
-    request<MobileSession>('/auth/refresh', {method: 'POST', body: {refreshToken}, auth: false}),
+  refresh: (refreshToken: string, signal?: AbortSignal) =>
+    request<MobileSession>('/auth/refresh', {method: 'POST', body: {refreshToken}, auth: false, signal}),
   verify: (token: string) =>
     request<Schema['VerifiedEmailDto']>('/auth/email/verify', {method: 'POST', body: {token}, auth: false}),
   forgot: (email: string) =>

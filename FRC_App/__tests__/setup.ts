@@ -15,6 +15,9 @@ jest.mock('@react-native-documents/picker', () => ({
   pick: jest.fn(), keepLocalCopy: jest.fn(), types: {images: 'image/*', pdf: 'application/pdf'},
 }));
 jest.mock('react-native-blob-util', () => ({fs: {}}));
+jest.mock('@react-native-community/geolocation', () => ({
+  setRNConfiguration: jest.fn(), getCurrentPosition: jest.fn(),
+}));
 jest.mock('../src/shared/api/native-transport', () => ({
   nativeTransport: (url: string, options: RequestInit) => globalThis.fetch(url, options),
 }));

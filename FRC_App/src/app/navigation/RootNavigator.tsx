@@ -1,4 +1,4 @@
-import {useEffect, useRef} from 'react';
+import {useCallback, useEffect, useRef} from 'react';
 import {Linking, StyleSheet, View} from 'react-native';
 import {DefaultTheme, NavigationContainer, useNavigation, useNavigationContainerRef} from '@react-navigation/native';
 import {createNativeStackNavigator, type NativeStackNavigationProp, type NativeStackScreenProps} from '@react-navigation/native-stack';
@@ -9,10 +9,17 @@ import ReceiptText from '@frc-icons/receipt-text';
 import ShoppingBag from '@frc-icons/shopping-bag';
 import UserRound from '@frc-icons/user-round';
 import {AccountScreen} from '../../features/account/screens/AccountScreen';
+import {AdminScreen} from '../../features/admin/screens/AdminScreen';
 import type {AuthUser} from '../../features/auth/api/auth-api';
 import {AuthScreen} from '../../features/auth/screens/AuthScreen';
 import {ExploreScreen} from '../../features/discovery/ExploreScreen';
 import {OfferDetailScreen} from '../../features/discovery/OfferDetailScreen';
+import {FavoritesScreen} from '../../features/discovery/FavoritesScreen';
+import {StoreDetailScreen} from '../../features/discovery/StoreDetailScreen';
+import {StoresScreen} from '../../features/discovery/StoresScreen';
+import {StoreReviewsScreen} from '../../features/discovery/StoreReviewsScreen';
+import {useNotificationDeviceSync} from '../../features/notifications/hooks/useNotificationDeviceSync';
+import {NotificationInboxScreen} from '../../features/notifications/screens/NotificationInboxScreen';
 import {env} from '../../shared/config/env';
 import {useSession} from '../../shared/session/session-store';
 import {useTheme} from '../../shared/theme/ThemeProvider';
@@ -50,7 +57,6 @@ function PendingFeature({title, roles, message}: {
 const CartScreen = () => <PendingFeature title="Giỏ phần ăn" roles={['BUYER']} message="Tính năng giỏ hàng đang được triển khai." />;
 const OrdersScreen = () => <PendingFeature title="Đơn của bạn" roles={['BUYER']} message="Tính năng theo dõi đơn đang được triển khai." />;
 const MerchantScreen = () => <PendingFeature title="Quản lý cửa hàng" roles={['MERCHANT']} message="Khu vực quản lý cửa hàng đang được triển khai." />;
-const AdminScreen = () => <PendingFeature title="Quản trị" roles={['ADMIN']} message="Khu vực quản trị đang được triển khai." />;
 const OnboardingScreen = () => <PendingFeature title="Đăng ký cửa hàng" roles={['BUYER']} message="Luồng đăng ký cửa hàng đang được triển khai." />;
 const StoreOrdersScreen = () => <PendingFeature title="Đơn của chi nhánh" roles={['MERCHANT']} message="Luồng xử lý đơn đang được triển khai." />;
 const StaffInvitationScreen = () => <PendingFeature title="Lời mời nhân viên" message="Luồng chấp nhận lời mời đang được triển khai." />;
@@ -94,11 +100,19 @@ const Verify = ({navigation, route}: NativeStackScreenProps<RootParamList, 'Veri
   <AuthScreen key={route.params?.token} mode="verify" token={route.params?.token} navigation={navigation} />;
 const Reset = ({navigation, route}: NativeStackScreenProps<RootParamList, 'ResetPassword'>) =>
   <AuthScreen key={route.params?.token} mode="reset" token={route.params?.token} navigation={navigation} />;
+const Admin = ({navigation}: NativeStackScreenProps<RootParamList, 'Admin'>) =>
+  <AdminScreen onLogin={() => navigation.navigate('Login')} />;
+const Inbox = ({navigation}: NativeStackScreenProps<RootParamList, 'Notifications'>) =>
+  <NotificationInboxScreen onOpenOrder={orderId => navigation.navigate('OrderDetail', {orderId})} />;
 
 export function RootNavigator() {
   const {colors} = useTheme();
   const nav = useNavigationContainerRef<RootParamList>();
   const pending = useRef<string | undefined>(undefined);
+  const openInbox = useCallback(() => {
+    if (nav.isReady()) nav.navigate('Notifications');
+  }, [nav]);
+  useNotificationDeviceSync(openInbox);
 
   useEffect(() => {
     let active = true;
@@ -142,12 +156,17 @@ export function RootNavigator() {
       <Root.Screen name="Verification" component={Verify} options={{title: ''}} />
       <Root.Screen name="ResetPassword" component={Reset} options={{title: ''}} />
       <Root.Screen name="OfferDetail" component={OfferDetailScreen} options={{title: 'Chi tiết phần ăn'}} />
+      <Root.Screen name="Stores" component={StoresScreen} options={{title: 'Cửa hàng'}} />
+      <Root.Screen name="StoreDetail" component={StoreDetailScreen} options={{title: 'Chi tiết cửa hàng'}} />
+      <Root.Screen name="StoreReviews" component={StoreReviewsScreen} options={{title: 'Đánh giá cửa hàng'}} />
+      <Root.Screen name="Favorites" component={FavoritesScreen} options={{title: 'Yêu thích'}} />
+      <Root.Screen name="Notifications" component={Inbox} options={{title: 'Thông báo'}} />
       <Root.Screen name="OrderDetail" component={OrdersScreen} options={{title: 'Chi tiết đơn'}} />
       <Root.Screen name="Merchant" component={MerchantScreen} options={{title: 'Cửa hàng'}} />
       <Root.Screen name="MerchantOnboarding" component={OnboardingScreen} options={{title: 'Đăng ký cửa hàng'}} />
       <Root.Screen name="StoreOrders" component={StoreOrdersScreen} options={{title: 'Đơn chi nhánh'}} />
       <Root.Screen name="StaffInvitation" component={StaffInvitationScreen} options={{title: 'Lời mời nhân viên'}} />
-      <Root.Screen name="Admin" component={AdminScreen} options={{title: 'Quản trị'}} />
+      <Root.Screen name="Admin" component={Admin} options={{title: 'Quản trị'}} />
       <Root.Screen name="NotFound" component={MissingScreen} options={{title: 'Không tìm thấy'}} />
     </Root.Navigator>
   </NavigationContainer>;

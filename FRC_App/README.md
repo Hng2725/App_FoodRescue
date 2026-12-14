@@ -1,6 +1,6 @@
 # FoodRescue Campus Mobile
 
-Ứng dụng React Native CLI cho Android và iOS. Phần nền đọc danh mục từ NestJS, điều hướng theo vai trò và triển khai xác thực, hồ sơ và luồng tải tệp. Xem [phân công và hợp đồng chung](docs/plans/README.md).
+Ứng dụng React Native CLI cho Android và iOS. App dùng NestJS cho danh mục, yêu thích, xác thực, hồ sơ, thông báo và quản trị hệ thống. Xem [phân công và hợp đồng chung](docs/plans/README.md).
 
 ## Chạy Android
 
@@ -18,6 +18,8 @@ Có thể mở Metro trước bằng `npm start` trong terminal riêng. Với m�
 Bản debug mặc định gọi `http://10.0.2.2:3000` trên Android Emulator và `http://localhost:3000` trên iOS Simulator. Khi dùng máy thật hoặc backend khác, tạo `.env` từ `.env.example`, đặt `API_BASE_URL` bằng URL gốc và khởi động lại Metro. JS bundle chỉ nhận các biến cấu hình công khai đã liệt kê trong script. Bản phát hành cần URL HTTPS.
 
 Nếu máy ảo Windows gặp lỗi với `10.0.2.2`, chạy `adb reverse tcp:3000 tcp:3000` rồi đặt `API_BASE_URL=http://127.0.0.1:3000` trong `.env` của app và khởi động lại Metro.
+
+Nếu cổng `3000` trên máy chủ đã được dùng, khởi động NestJS với `PORT=3100` và dùng `adb reverse tcp:3000 tcp:3100` với cùng `API_BASE_URL` ở trên.
 
 ## Tài khoản demo
 
@@ -38,6 +40,12 @@ Các tài khoản này dành cho backend local đã seed. Tìm phần ăn demo t
 - Google native. Đặt `GOOGLE_WEB_CLIENT_ID` cho ID token audience, cấu hình OAuth Android với package và chữ ký, thêm audience vào danh sách ID được backend chấp nhận. iOS cần `GOOGLE_IOS_CLIENT_ID` và URL scheme đảo ngược của client ID trong Xcode. Nút Google xuất hiện khi app có cấu hình phù hợp.
 - Tệp. Backend cần Supabase Storage cùng bucket public/private. App gửi SHA-256 và metadata qua upload intent, chuyển tệp qua URL ký và nhận `fileId` sau khi hoàn tất. App chỉ nhận URL ký khi đọc tệp riêng tư. Khóa dịch vụ đặt ở backend.
 
+## Khám phá, thông báo và quản trị
+
+- **Khám phá** hỗ trợ tìm món, lọc theo giá, thành phố, dị nguyên và vị trí khi được cấp quyền. Liên kết chia sẻ giữ bộ lọc công khai. Người mua có thể lưu món và cửa hàng.
+- **Thông báo** có hộp thư, số chưa đọc và thao tác đánh dấu đã đọc qua REST. Để thử push trên Android, thêm `android/app/google-services.json` từ Firebase vào máy local, chạy `.\gradlew.bat clean` trong thư mục `android/` rồi build lại. Trên iOS, thêm `ios/FRC/GoogleService-Info.plist` vào target FRC, bật Push Notifications, cấu hình APNs và cài lại Pods. Backend dùng `FIREBASE_SERVICE_ACCOUNT_JSON` của cùng dự án Firebase. Các tệp cấu hình này được bỏ qua bởi Git.
+- **Quản trị** nằm trong tab Tài khoản của người có quyền admin. Có tổng quan từ dữ liệu thật, quản lý tài khoản, cấu hình và nhật ký thao tác.
+
 ## Dùng nền cho các chức năng tiếp theo
 
 - Dùng `src/app/navigation/route-types.ts` cho route params và đăng ký màn trong `RootNavigator.tsx`. Các màn giữ chỗ thể hiện tiến độ của từng chức năng.
@@ -56,3 +64,5 @@ npm.cmd test -- --runInBand --coverage
 ```
 
 Build iOS cần macOS và Xcode. Cài Pods theo Gemfile/Podfile của repo rồi chạy `npx react-native run-ios`. Các thao tác Google và upload cho môi trường thật cần cấu hình tương ứng trước khi chạy kiểm thử thiết bị.
+
+Xem [kết quả kiểm thử trên Medium Phone 2](docs/verification/hung/README.md).

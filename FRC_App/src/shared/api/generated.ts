@@ -662,6 +662,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/offers/allergens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["OffersController_allergens_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/offers/{offerId}": {
         parameters: {
             query?: never;
@@ -1206,6 +1222,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminController_settings_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/settings/{key}": {
         parameters: {
             query?: never;
@@ -1246,6 +1278,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["NotificationsController_list_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/notifications/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NotificationsController_unreadCount_v1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1481,21 +1529,240 @@ export interface components {
         AcceptInvitationDto: Record<string, never>;
         SubmitPaymentDto: Record<string, never>;
         ReviewPaymentDto: Record<string, never>;
+        SearchOffersDto: {
+            cursor?: string;
+            /** @default 20 */
+            limit: number;
+            query?: string;
+            city?: string;
+            /** Format: uuid */
+            storeId?: string;
+            minPriceVnd?: number;
+            maxPriceVnd?: number;
+            latitude?: number;
+            longitude?: number;
+            radiusKm?: number;
+            excludeAllergenIds?: string[];
+        };
+        OfferStoreDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            city: string;
+            addressLine: string;
+        };
+        OfferImageDto: {
+            /** Format: uuid */
+            fileId: string;
+        };
+        CatalogAllergenDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        OfferAllergenDto: {
+            allergen: components["schemas"]["CatalogAllergenDto"];
+        };
+        CatalogOfferDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            description: string | null;
+            originalPriceVnd: number;
+            rescuePriceVnd: number;
+            availableQuantity: number;
+            /** Format: date-time */
+            pickupStartAt: string;
+            /** Format: date-time */
+            pickupEndAt: string;
+            store: components["schemas"]["OfferStoreDto"];
+            images: components["schemas"]["OfferImageDto"][];
+            allergens: components["schemas"]["OfferAllergenDto"][];
+            distanceKm?: number | null;
+        };
+        CatalogOfferPageDto: {
+            items: components["schemas"]["CatalogOfferDto"][];
+            nextCursor: string | null;
+        };
+        CatalogAllergensDto: {
+            items: components["schemas"]["CatalogAllergenDto"][];
+        };
+        CursorPageDto: {
+            cursor?: string;
+            /** @default 20 */
+            limit: number;
+        };
+        CatalogStoreDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            city: string;
+            addressLine: string;
+            description: string | null;
+            phone: string | null;
+            /** Format: uuid */
+            coverFileId: string | null;
+        };
+        CatalogStorePageDto: {
+            items: components["schemas"]["CatalogStoreDto"][];
+            nextCursor: string | null;
+        };
         CreateOfferDto: Record<string, never>;
         UpdateOfferDto: Record<string, never>;
-        FavoriteTargetDto: Record<string, never>;
+        CatalogFavoriteDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            offerId: string | null;
+            /** Format: uuid */
+            storeId: string | null;
+            offer: components["schemas"]["CatalogOfferDto"] | null;
+            store: components["schemas"]["CatalogStoreDto"] | null;
+        };
+        CatalogFavoritesDto: {
+            items: components["schemas"]["CatalogFavoriteDto"][];
+        };
+        FavoriteIdDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            offerId: string | null;
+            /** Format: uuid */
+            storeId: string | null;
+        };
+        FavoriteTargetDto: {
+            /** Format: uuid */
+            offerId?: string;
+            /** Format: uuid */
+            storeId?: string;
+        };
+        RemovedFavoriteDto: {
+            count: number;
+        };
         SetCartItemDto: Record<string, never>;
         PlaceOrderDto: Record<string, never>;
         CancelOrderDto: Record<string, never>;
         ChangeOrderStatusDto: Record<string, never>;
         CreateReviewDto: Record<string, never>;
         CreateReportDto: Record<string, never>;
+        AdminDashboardDto: {
+            users: number;
+            merchants: number;
+            stores: number;
+            orders: number;
+            openReports: number;
+        };
         ReviewVerificationDto: Record<string, never>;
         ModerateReportDto: Record<string, never>;
-        ModerateResourceDto: Record<string, never>;
+        AdminUserRoleDto: {
+            /** Format: uuid */
+            userId: string;
+            role: components["schemas"]["GlobalRole"];
+            /** Format: date-time */
+            assignedAt: string;
+        };
+        AdminUserDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+            displayName: string;
+            status: components["schemas"]["AccountStatus"];
+            roles: components["schemas"]["AdminUserRoleDto"][];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminUsersDto: {
+            items: components["schemas"]["AdminUserDto"][];
+            /** Format: uuid */
+            nextCursor: string | null;
+        };
+        ModerateResourceDto: {
+            /** @enum {string} */
+            action: "SUSPEND" | "REACTIVATE";
+            reason?: string;
+        };
         UpsertPlanDto: Record<string, never>;
-        UpdateSystemSettingDto: Record<string, never>;
-        DeviceTokenDto: Record<string, never>;
+        /** @enum {string} */
+        EditableSettingKey: "order.cancellation_cutoff_minutes" | "private_file.retention_days";
+        AdminSettingDto: {
+            key: components["schemas"]["EditableSettingKey"];
+            value: number;
+            minimum: number;
+            maximum: number;
+            description: string | null;
+            /** Format: date-time */
+            updatedAt: string | null;
+        };
+        AdminSettingsDto: {
+            items: components["schemas"]["AdminSettingDto"][];
+        };
+        UpdateSystemSettingDto: {
+            value: number;
+            description?: string;
+        };
+        AdminAuditLogDto: {
+            id: string;
+            /** Format: uuid */
+            actorUserId: string | null;
+            /** Format: uuid */
+            merchantId: string | null;
+            /** Format: uuid */
+            storeId: string | null;
+            action: string;
+            entityType: string;
+            entityId: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            before: ({
+                [key: string]: unknown;
+            } | unknown[] | string | number | boolean) | null;
+            after: ({
+                [key: string]: unknown;
+            } | unknown[] | string | number | boolean) | null;
+        };
+        AdminAuditLogsDto: {
+            items: components["schemas"]["AdminAuditLogDto"][];
+            nextCursor: string | null;
+        };
+        NotificationItemDto: {
+            /** Format: uuid */
+            id: string;
+            type: string;
+            title: string;
+            body: string;
+            data: {
+                [key: string]: unknown;
+            } | null;
+            /** Format: date-time */
+            readAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        NotificationPageDto: {
+            unreadCount: number;
+            items: components["schemas"]["NotificationItemDto"][];
+            /** Format: uuid */
+            nextCursor: string | null;
+        };
+        NotificationUnreadCountDto: {
+            unreadCount: number;
+        };
+        NotificationUpdateDto: {
+            count: number;
+        };
+        RegisteredDeviceDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            platform: "IOS" | "ANDROID" | "WEB";
+            isActive: boolean;
+        };
+        DeviceTokenDto: {
+            token: string;
+            /** @enum {string} */
+            platform: "IOS" | "ANDROID" | "WEB";
+        };
     };
     responses: never;
     parameters: never;
@@ -2217,7 +2484,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogStoreDto"] | null;
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -2537,6 +2812,43 @@ export interface operations {
     };
     OffersController_list_v1: {
         parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                query?: string;
+                city?: string;
+                storeId?: string;
+                minPriceVnd?: number;
+                maxPriceVnd?: number;
+                latitude?: number;
+                longitude?: number;
+                radiusKm?: number;
+                excludeAllergenIds?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogOfferPageDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    OffersController_allergens_v1: {
+        parameters: {
             query?: never;
             header?: never;
             path?: never;
@@ -2548,7 +2860,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogAllergensDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -2567,13 +2887,24 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogOfferDto"] | null;
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
     PublicStoresController_list_v1: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2584,7 +2915,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogStorePageDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -2692,7 +3031,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogFavoritesDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -2713,7 +3060,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FavoriteIdDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -2732,7 +3087,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RemovedFavoriteDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -3072,7 +3435,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminDashboardDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -3198,7 +3569,10 @@ export interface operations {
     };
     AdminController_users_v1: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3209,7 +3583,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminUsersDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -3232,7 +3614,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminUserDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -3337,6 +3727,31 @@ export interface operations {
             };
         };
     };
+    AdminController_settings_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSettingsDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
     AdminController_setting_v1: {
         parameters: {
             query?: never;
@@ -3356,11 +3771,75 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSettingDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
     AdminController_auditLogs_v1: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminAuditLogsDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    NotificationsController_list_v1: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationPageDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    NotificationsController_unreadCount_v1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3373,27 +3852,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
-            };
-        };
-    };
-    NotificationsController_list_v1: {
-        parameters: {
-            query: {
-                cursor: string;
-                limit: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationUnreadCountDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
                 };
-                content?: never;
             };
         };
     };
@@ -3410,7 +3877,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationUpdateDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -3429,7 +3904,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationUpdateDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -3450,7 +3933,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RegisteredDeviceDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -3469,7 +3960,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationUpdateDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };

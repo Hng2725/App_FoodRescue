@@ -1,5 +1,8 @@
 import {useState} from 'react';
-import {Image, StyleSheet, Text, View} from 'react-native';
+import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
+import Bell from '@frc-icons/bell';
+import ChevronRight from '@frc-icons/chevron-right';
+import Heart from '@frc-icons/heart';
 import ShieldCheck from '@frc-icons/shield-check';
 import Store from '@frc-icons/store';
 import UserRound from '@frc-icons/user-round';
@@ -14,7 +17,8 @@ import {getDownloadUrl} from '../../../shared/files/download-file';
 import {useApiResource} from '../../../shared/hooks/useApiResource';
 import {useSession} from '../../../shared/session/session-store';
 import {colors} from '../../../shared/theme/tokens';
-import {Button, Card, EmptyState, ErrorState, LoadingState, Screen, StatusBadge, typography} from '../../../shared/ui/components';
+import type {ReactNode} from 'react';
+import {Button, EmptyState, ErrorState, LoadingState, Screen, typography} from '../../../shared/ui/components';
 import {FormField} from '../../../shared/ui/FormField';
 import {UploadField} from '../../../shared/ui/UploadField';
 import {updateProfile, type Profile, type ProfileResponse} from '../api/account-api';
@@ -61,7 +65,7 @@ function ProfileForm({profile}: {profile: Profile}) {
       setSaving(false);
     }
   }
-  return <Card style={styles.form}>
+  return <View style={styles.form}>
     <View style={styles.profile}>
       {avatar.data ? <Image accessibilityLabel="Ảnh đại diện" source={{uri: avatar.data.url}} style={styles.avatar} />
         : <View style={styles.avatar}><UserRound color={colors.primary} size={27} /></View>}
@@ -77,7 +81,14 @@ function ProfileForm({profile}: {profile: Profile}) {
     <UploadField label="Chọn ảnh đại diện" category="AVATAR" onUploaded={file => setAvatar(file.id)} />
     {notice ? <Text accessibilityLiveRegion="polite" style={notice.error ? styles.error : styles.success}>{notice.text}</Text> : null}
     <Button label="Lưu hồ sơ" onPress={save} busy={saving} />
-  </Card>;
+  </View>;
+}
+
+function AccountLink({label, icon, onPress}: {label: string; icon: ReactNode; onPress(): void}) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+    style={({pressed}) => [styles.link, pressed && styles.linkPressed]}>
+    {icon}<Text style={styles.linkLabel}>{label}</Text><ChevronRight color={colors.muted} size={16} />
+  </Pressable>;
 }
 
 export function AccountScreen() {
@@ -91,18 +102,20 @@ export function AccountScreen() {
   </Screen>;
 
   return <Screen keyboard style={styles.content}>
-    {user.roles.includes('BUYER') ? <StatusBadge label="Người mua" /> : null}
+    <View style={styles.links}>
+      <AccountLink label="Thông báo" icon={<Bell size={19} color={colors.primary} />}
+        onPress={() => navigation.navigate('Notifications')} />
+      {user.roles.includes('BUYER') ? <AccountLink label="Yêu thích" icon={<Heart size={19} color={colors.primary} />}
+        onPress={() => navigation.navigate('Favorites')} /> : null}
+      {user.roles.includes('MERCHANT') ? <AccountLink label="Quản lý cửa hàng" icon={<Store size={19} color={colors.primary} />}
+        onPress={() => navigation.navigate('Merchant')} /> : user.roles.includes('BUYER') && !user.roles.includes('ADMIN') ? <AccountLink label="Đăng ký cửa hàng"
+        icon={<Store size={19} color={colors.primary} />} onPress={() => navigation.navigate('MerchantOnboarding')} /> : null}
+      {user.roles.includes('ADMIN') ? <AccountLink label="Mở quản trị" icon={<ShieldCheck size={19} color={colors.primary} />}
+        onPress={() => navigation.navigate('Admin')} /> : null}
+    </View>
     {profile.isPending ? <LoadingState label="Đang tải hồ sơ…" />
       : profile.isError ? <ErrorState title="Chưa tải được hồ sơ" message={errorMessage(profile.error)} actionLabel="Thử lại" onAction={() => {profile.refetch();}} />
         : <ProfileForm key={user.id} profile={profile.data.user} />}
-    <Card style={styles.form}>
-      <Text style={typography.section}>Cửa hàng và quản trị</Text>
-      {user.roles.includes('MERCHANT') ? <Button label="Quản lý cửa hàng" icon={<Store size={17} color={colors.primary} />} variant="secondary"
-        onPress={() => navigation.navigate('Merchant')} /> : user.roles.includes('BUYER') ? <Button label="Đăng ký cửa hàng"
-        icon={<Store size={17} color={colors.primary} />} variant="secondary" onPress={() => navigation.navigate('MerchantOnboarding')} /> : null}
-      {user.roles.includes('ADMIN') ? <Button label="Mở quản trị" variant="secondary"
-        icon={<ShieldCheck size={17} color={colors.primary} />} onPress={() => navigation.navigate('Admin')} /> : null}
-    </Card>
     <Button label="Đăng xuất" variant="plain" onPress={() => {logout().catch(() => undefined);}} />
   </Screen>;
 }
@@ -110,8 +123,13 @@ export function AccountScreen() {
 const styles = StyleSheet.create({
   content: {gap: 15},
   form: {gap: 13},
+  links: {marginBottom: 6},
+  link: {minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border},
+  linkPressed: {backgroundColor: colors.tint},
+  linkLabel: {flex: 1, color: colors.text, fontSize: 15, fontWeight: '600'},
   profile: {flexDirection: 'row', alignItems: 'center', gap: 12},
-  avatar: {width: 54, height: 54, borderRadius: 18, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center'},
+  avatar: {width: 54, height: 54, borderRadius: 27, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center'},
   person: {flex: 1},
   error: {color: colors.danger}, success: {color: colors.primary},
 });

@@ -4,188 +4,174 @@ import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import type {BottomTabScreenProps} from '@react-navigation/bottom-tabs';
 import {useInfiniteQuery} from '@tanstack/react-query';
-import ChevronRight from '@frc-icons/chevron-right';
-import Clock3 from '@frc-icons/clock-3';
-import Leaf from '@frc-icons/leaf';
-import MapPin from '@frc-icons/map-pin';
+import Bell from '@frc-icons/bell';
+import Heart from '@frc-icons/heart';
 import Search from '@frc-icons/search';
+import SlidersHorizontal from '@frc-icons/sliders-horizontal';
 import UserRound from '@frc-icons/user-round';
 import X from '@frc-icons/x';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import type {MainTabsParamList, RootParamList} from '../../app/navigation/route-types';
+import {useNotificationUnreadCount} from '../notifications/hooks/useNotificationUnreadCount';
 import {errorMessage} from '../../shared/api/envelope';
 import {useDebouncedValue} from '../../shared/hooks/useDebouncedValue';
 import {useSession} from '../../shared/session/session-store';
 import {colors} from '../../shared/theme/tokens';
 import {Button, EmptyState, ErrorState, LoadingState, Screen, typography} from '../../shared/ui/components';
-import {OfferPhoto} from './OfferPhoto';
-import {formatPrice, getOffers, pickupHours, type PublicOffer} from './discovery-api';
+import {CatalogIcon, ShareCatalogButton} from './CatalogActions';
+import {CatalogFiltersPanel} from './CatalogFiltersPanel';
+import {OfferRow} from './OfferRow';
+import {getOffers, type CatalogFilters, type DeviceLocation} from './discovery-api';
 
 const priceFilters = [
-  {label: 'Tất cả', maxPrice: undefined},
-  {label: 'Dưới 25.000 đ', maxPrice: 24_999},
-  {label: 'Dưới 40.000 đ', maxPrice: 39_999},
-] as const;
-
-function ExploreHeader({query, setQuery, city, onAccount}: {
-  query: string; setQuery(value: string): void; city?: string; onAccount(): void;
-}) {
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={[styles.header, {paddingTop: insets.top + 10}]}>
-      <View style={styles.topBar}>
-        <View style={styles.brand}>
-          <View style={styles.brandMark}><Leaf size={20} color={colors.surface} /></View>
-          <View style={styles.brandCopy}>
-            <Text accessibilityRole="header" style={styles.brandName}>FoodRescue</Text>
-            <View style={styles.pickupLabel}>
-              <MapPin size={12} color={colors.primary} />
-              <Text style={styles.pickupText} numberOfLines={1}>{city ?? 'Nhận tại cửa hàng'}</Text>
-            </View>
-          </View>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Mở tài khoản" onPress={onAccount} style={styles.account}>
-          <UserRound size={21} color={colors.primary} />
-        </Pressable>
-      </View>
-      <View style={styles.search}>
-        <Search size={20} color={colors.primary} />
-        <TextInput accessibilityLabel="Tìm phần ăn" value={query} onChangeText={setQuery}
-          placeholder="Tìm món ăn" placeholderTextColor={colors.muted} returnKeyType="search" style={styles.searchInput} />
-        {query.length > 0 ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Xóa từ khóa" onPress={() => setQuery('')} style={styles.clear}>
-            <X size={17} color={colors.muted} />
-          </Pressable>
-        ) : null}
-      </View>
-    </View>
-  );
-}
-
-function OfferRow({offer, onPress}: {offer: PublicOffer; onPress(): void}) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={offer.title} onPress={onPress}
-      style={({pressed}) => [styles.row, pressed && styles.pressedRow]}>
-      <OfferPhoto offer={offer} style={styles.thumbnail} />
-      <View style={styles.offerCopy}>
-        <Text style={styles.offerName} numberOfLines={2}>{offer.title}</Text>
-        <Text style={styles.storeName} numberOfLines={1}>{offer.store.name}</Text>
-        <View style={styles.meta}>
-          <Clock3 size={13} color={colors.muted} />
-          <Text style={styles.caption}>{pickupHours(offer)}</Text>
-        </View>
-        <View style={styles.prices}>
-          <Text style={styles.price}>{formatPrice(offer.rescuePriceVnd)}</Text>
-          {offer.originalPriceVnd > offer.rescuePriceVnd ? (
-            <Text style={styles.oldPrice}>{formatPrice(offer.originalPriceVnd)}</Text>
-          ) : null}
-        </View>
-      </View>
-      <ChevronRight size={17} color={colors.muted} style={styles.rowArrow} />
-    </Pressable>
-  );
-}
+  {label: 'Tất cả', maxPriceVnd: undefined},
+  {label: 'Dưới 25.000 đ', maxPriceVnd: 24_999},
+  {label: 'Dưới 40.000 đ', maxPriceVnd: 39_999},
+];
 
 export function ExploreScreen({route, navigation}: BottomTabScreenProps<MainTabsParamList, 'Explore'>) {
   const root = useNavigation<NativeStackNavigationProp<RootParamList>>();
   const user = useSession(state => state.user);
-  const [query, setQuery] = useState(route.params?.query ?? '');
-  const [maxPrice, setMaxPrice] = useState<number>();
-  const city = route.params?.city;
-  useEffect(() => {setQuery(route.params?.query ?? '');}, [route.params?.query]);
-  const debounced = useDebouncedValue(query.trim());
+  const unread = useNotificationUnreadCount();
+  const insets = useSafeAreaInsets();
+  const [filters, setFilters] = useState<CatalogFilters>(route.params ?? {});
+  const [location, setLocation] = useState<DeviceLocation>();
+  const [showFilters, setShowFilters] = useState(false);
+  const search = useDebouncedValue(filters.query?.trim() ?? '');
 
+  useEffect(() => {
+    if (route.params) {
+      setFilters(route.params);
+      setLocation(undefined);
+    }
+  }, [route.params]);
+
+  const searchFilters = {...filters, query: search};
   const result = useInfiniteQuery({
-    queryKey: ['public-offers', debounced, city, maxPrice],
+    queryKey: ['public-offers', searchFilters, location],
     initialPageParam: undefined as string | undefined,
-    queryFn: ({pageParam, signal}) => getOffers({query: debounced, city, maxPrice, cursor: pageParam}, signal),
+    queryFn: ({pageParam, signal}) => getOffers({...searchFilters, location, cursor: pageParam}, signal),
     getNextPageParam: last => last.nextCursor ?? undefined,
   });
   const offers = result.data?.pages.flatMap(page => page.items) ?? [];
+  const loadMore = () => {
+    if (result.hasNextPage && !result.isFetching) result.fetchNextPage({cancelRefetch: false});
+  };
+  const hasFilters = Boolean(filters.city || filters.minPriceVnd !== undefined || filters.excludeAllergenIds?.length || location);
 
   return (
     <Screen scroll={false} padding={false}>
-      <ExploreHeader query={query} setQuery={setQuery} city={city}
-        onAccount={() => user ? navigation.navigate('Account') : root.navigate('Login')} />
+      <View style={[styles.header, {paddingTop: insets.top + 8}]}>
+        <View style={styles.topBar}>
+          <Text accessibilityRole="header" style={styles.brand}>FoodRescue</Text>
+          <CatalogIcon label="Yêu thích" onPress={() => root.navigate(user ? 'Favorites' : 'Login')}>
+            <Heart size={21} color={colors.primary} />
+          </CatalogIcon>
+          <CatalogIcon label={unread.data ? 'Thông báo, ' + unread.data + ' chưa đọc' : 'Thông báo'}
+            onPress={() => root.navigate(user ? 'Notifications' : 'Login')}>
+            <Bell size={21} color={colors.primary} />
+            {unread.data ? <View style={styles.unreadDot} /> : null}
+          </CatalogIcon>
+          <CatalogIcon label="Mở tài khoản" onPress={() => user ? navigation.navigate('Account') : root.navigate('Login')}>
+            <UserRound size={21} color={colors.primary} />
+          </CatalogIcon>
+        </View>
+        <View style={styles.searchRow}>
+          <View style={styles.search}>
+            <Search size={19} color={colors.muted} />
+            <TextInput accessibilityLabel="Tìm phần ăn" value={filters.query ?? ''}
+              onChangeText={query => setFilters(current => ({...current, query}))}
+              placeholder="Tìm món hoặc phần ăn" placeholderTextColor={colors.muted}
+              maxLength={160} returnKeyType="search" style={styles.searchInput} />
+            {filters.query ? <CatalogIcon label="Xóa từ khóa" onPress={() => setFilters(current => ({...current, query: ''}))}>
+              <X size={17} color={colors.muted} />
+            </CatalogIcon> : null}
+          </View>
+          <View style={[styles.filterButton, hasFilters && styles.selectedFilter]}>
+            <CatalogIcon label="Bộ lọc" selected={hasFilters} onPress={() => setShowFilters(true)}>
+              <SlidersHorizontal size={20} color={colors.primary} />
+            </CatalogIcon>
+          </View>
+        </View>
+      </View>
       <FlatList
         data={offers}
         keyExtractor={offer => offer.id}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={styles.list}
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.3}
+        refreshing={result.isRefetching && !result.isFetchingNextPage}
+        onRefresh={() => {result.refetch();}}
         ListHeaderComponent={
           <View style={styles.listHeader}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled" contentContainerStyle={styles.filters}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
               {priceFilters.map(filter => {
-                const selected = maxPrice === filter.maxPrice;
-                return (
-                  <Pressable key={filter.label} accessibilityRole="button"
-                    accessibilityState={{selected}} onPress={() => setMaxPrice(filter.maxPrice)}
-                    style={[styles.filter, selected && styles.selectedFilter]}>
-                    <Text style={[styles.filterText, selected && styles.selectedFilterText]}>{filter.label}</Text>
-                  </Pressable>
-                );
+                const selected = filters.maxPriceVnd === filter.maxPriceVnd && filters.minPriceVnd === undefined;
+                return <Pressable key={filter.label} accessibilityRole="button" accessibilityState={{selected}}
+                  onPress={() => setFilters(current => ({...current, minPriceVnd: undefined, maxPriceVnd: filter.maxPriceVnd}))}
+                  style={[styles.filter, selected && styles.selectedFilter]}>
+                  <Text style={[styles.filterText, selected && styles.selectedFilterText]}>{filter.label}</Text>
+                </Pressable>;
               })}
             </ScrollView>
-            <Text accessibilityRole="header" style={typography.section}>Phần ăn hôm nay</Text>
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionCopy}>
+                <Text accessibilityRole="header" style={typography.section}>{search ? 'Kết quả tìm kiếm' : 'Phần ăn hôm nay'}</Text>
+                {location || filters.city ? <Text style={styles.location}>{location ? 'Trong bán kính 5 km' : filters.city}</Text> : null}
+              </View>
+              <Pressable accessibilityRole="button" onPress={() => root.navigate('Stores')} style={styles.storeLink}>
+                <Text style={styles.selectedFilterText}>Cửa hàng</Text>
+              </Pressable>
+              <ShareCatalogButton filters={searchFilters} />
+            </View>
           </View>
         }
         ListEmptyComponent={result.isPending ? <LoadingState label="Đang tìm phần ăn…" />
           : result.isError ? <ErrorState title="Chưa tải được phần ăn" message={errorMessage(result.error)}
             actionLabel="Thử lại" onAction={() => {result.refetch();}} />
-            : <EmptyState title="Chưa có phần ăn phù hợp" message="Thử từ khóa hoặc mức giá khác." />}
-        ListFooterComponent={result.hasNextPage ? (
-          <View style={styles.footer}>
-            <Button label="Xem thêm" variant="secondary" busy={result.isFetchingNextPage}
-              onPress={() => {result.fetchNextPage();}} />
-          </View>
-        ) : undefined}
+            : <EmptyState title="Chưa có phần ăn phù hợp" message="Thử từ khóa hoặc bộ lọc khác." />}
+        ListFooterComponent={result.isFetchingNextPage ? <LoadingState />
+          : result.isFetchNextPageError ? <Button label="Thử tải thêm" variant="secondary"
+            onPress={() => {result.fetchNextPage({cancelRefetch: false});}} /> : undefined}
         ItemSeparatorComponent={RowSeparator}
         renderItem={({item}) => <OfferRow offer={item} onPress={() => root.navigate('OfferDetail', {offerId: item.id})} />}
       />
+      {showFilters ? <CatalogFiltersPanel current={filters} location={location}
+        onClose={() => setShowFilters(false)}
+        onApply={(next, coords) => {setFilters(next); setLocation(coords); setShowFilters(false);}} /> : null}
     </Screen>
   );
 }
 
-function RowSeparator() {return <View style={styles.separator} />;}
+function RowSeparator() {
+  return <View style={styles.separator} />;
+}
 
 const styles = StyleSheet.create({
-  header: {backgroundColor: colors.sky, paddingHorizontal: 18, paddingBottom: 16, gap: 14,
-    borderBottomLeftRadius: 22, borderBottomRightRadius: 22},
-  topBar: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10},
-  brand: {flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10},
-  brandMark: {width: 40, height: 40, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center'},
-  brandCopy: {flexShrink: 1, gap: 1},
-  brandName: {color: colors.brand, fontSize: 23, fontWeight: '800', letterSpacing: -0.8},
-  pickupLabel: {flexDirection: 'row', alignItems: 'center', gap: 3},
-  pickupText: {flexShrink: 1, color: colors.muted, fontSize: 12},
-  account: {height: 44, width: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderRadius: 22},
-  search: {minHeight: 48, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 9,
-    paddingLeft: 13, borderRadius: 12},
-  searchInput: {flex: 1, fontSize: 15, color: colors.text, paddingVertical: 10, paddingRight: 10},
-  clear: {width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center'},
-  list: {paddingHorizontal: 18, paddingTop: 14, paddingBottom: 24},
-  listHeader: {gap: 18, marginBottom: 12},
-  filters: {gap: 7, alignItems: 'center'},
-  filter: {minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 16,
+  header: {backgroundColor: colors.surface, paddingHorizontal: 18, paddingBottom: 14, gap: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border},
+  topBar: {flexDirection: 'row', alignItems: 'center'},
+  brand: {flex: 1, color: colors.brand, fontSize: 25, fontWeight: '800', letterSpacing: -0.9},
+  searchRow: {flexDirection: 'row', gap: 8, alignItems: 'center'},
+  search: {flex: 1, minHeight: 48, backgroundColor: colors.background, flexDirection: 'row', alignItems: 'center',
+    gap: 8, paddingLeft: 12, borderRadius: 9},
+  searchInput: {flex: 1, fontSize: 15, color: colors.text, paddingVertical: 10},
+  filterButton: {borderRadius: 9, borderWidth: 1, borderColor: colors.border},
+  list: {paddingHorizontal: 18, paddingBottom: 24},
+  listHeader: {gap: 10, paddingTop: 12},
+  filters: {gap: 8},
+  filter: {minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 9,
     borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface},
-  selectedFilter: {borderColor: colors.primary, backgroundColor: colors.tint},
-  filterText: {fontSize: 13, fontWeight: '600', color: colors.muted},
-  selectedFilterText: {color: colors.primary, fontWeight: '800'},
-  separator: {height: 10},
-  footer: {marginTop: 12},
-  row: {flexDirection: 'row', alignItems: 'center', gap: 10, padding: 9, borderRadius: 16,
-    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border},
-  pressedRow: {backgroundColor: colors.tint},
-  thumbnail: {width: 96, height: 96, borderRadius: 11},
-  offerCopy: {flex: 1, gap: 3, paddingVertical: 1},
-  offerName: {color: colors.text, fontSize: 16, fontWeight: '800', letterSpacing: -0.2},
-  storeName: {color: colors.muted, fontSize: 12},
-  meta: {flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2},
-  caption: {color: colors.muted, fontSize: 12, flexShrink: 1},
-  prices: {flexDirection: 'row', gap: 7, alignItems: 'baseline', flexWrap: 'wrap', marginTop: 2},
-  price: {color: colors.primary, fontWeight: '800', fontSize: 16},
-  oldPrice: {color: colors.muted, textDecorationLine: 'line-through', fontSize: 12},
-  rowArrow: {marginRight: 1},
+  selectedFilter: {borderColor: colors.tint, backgroundColor: colors.tint},
+  filterText: {fontSize: 13, fontWeight: '500', color: colors.muted},
+  selectedFilterText: {color: colors.primary, fontWeight: '700'},
+  sectionHeader: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'},
+  sectionCopy: {flex: 1, gap: 3},
+  storeLink: {minHeight: 44, justifyContent: 'center', paddingHorizontal: 7},
+  location: {fontSize: 13, color: colors.muted},
+  separator: {height: StyleSheet.hairlineWidth, backgroundColor: colors.border},
+  unreadDot: {position: 'absolute', top: 9, right: 10, width: 8, height: 8, borderRadius: 4,
+    backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.surface},
 });

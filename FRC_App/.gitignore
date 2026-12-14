@@ -76,3 +76,5 @@ yarn-error.log
 /.npm-cache/
 /.env
 /src/shared/config/runtime.generated.json
+/android/app/google-services.json
+/ios/FRC/GoogleService-Info.plist

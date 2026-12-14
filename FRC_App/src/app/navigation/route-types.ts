@@ -1,8 +1,9 @@
 import type {NavigatorScreenParams} from '@react-navigation/native';
+import type {CatalogFilters} from '../../features/discovery/discovery-api';
 
 export type MainTabsParamList = {
-  Explore: {query?: string; city?: string} | undefined;
-  Cart: undefined;
+  Explore: CatalogFilters | undefined;
+  Cart: {offerId?: string} | undefined;
   Orders: undefined;
   Account: undefined;
 };
@@ -15,6 +16,11 @@ export type RootParamList = {
   Verification: {token?: string} | undefined;
   ResetPassword: {token?: string} | undefined;
   OfferDetail: {offerId: string};
+  StoreDetail: {storeId: string};
+  StoreReviews: {storeId: string};
+  Stores: undefined;
+  Favorites: undefined;
+  Notifications: undefined;
   OrderDetail: {orderId: string};
   StoreOrders: {storeId: string};
   Merchant: undefined;

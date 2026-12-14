@@ -11,8 +11,23 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
   constructor(@Inject(SocketAuthMiddleware) private readonly auth: SocketAuthMiddleware, @Inject(SocketRoomService) private readonly rooms: SocketRoomService, @Inject(SocketRealtimeAdapter) private readonly realtime: SocketRealtimeAdapter) {}
   afterInit(server: Server) { this.realtime.attach(server); }
   async handleConnection(client: Socket) {
-    try { const claims = await this.auth.authenticate(client); const rooms = await this.rooms.forUser(claims.sub); await client.join(rooms); this.realtime.connected(claims.sub); client.emit("realtime.ready", { rooms, resync: "Use REST after reconnect" }); }
-    catch { client.emit("realtime.error", { code: "UNAUTHORIZED" }); client.disconnect(true); }
+    try {
+      const claims = await this.auth.authenticate(client);
+      const rooms = await this.rooms.forUser(claims.sub);
+      if (!client.connected) return;
+      client.data.userId = claims.sub;
+      client.data.sessionId = claims.sid;
+      client.data.expiresAt = claims.exp * 1_000;
+      await client.join(rooms);
+      if (client.connected) client.emit("realtime.ready", { rooms, resync: "Use REST after reconnect" });
+    } catch {
+      client.emit("realtime.error", { code: "UNAUTHORIZED" });
+      client.disconnect(true);
+    }
   }
-  handleDisconnect(@ConnectedSocket() client: Socket) { if (typeof client.data.userId === "string") this.realtime.disconnected(client.data.userId); }
+  handleDisconnect(@ConnectedSocket() client: Socket) {
+    delete client.data.userId;
+    delete client.data.sessionId;
+    delete client.data.expiresAt;
+  }
 }
