@@ -1,4 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { AppError } from "../common/errors/app-error";
+import type { AdminAuditPageDto, AdminUsersPageDto } from "./dto/admin-page.dto";
 import { AdminRepository } from "./repositories/admin.repository";
 
 @Injectable()
@@ -8,8 +10,15 @@ export class AdminQueryService {
   studentQueue() { return this.admin.studentQueue().then((items) => ({ items })); }
   storeQueue() { return this.admin.storeQueue().then((items) => ({ items })); }
   reportQueue() { return this.admin.reportQueue().then((items) => ({ items })); }
-  users() { return this.admin.users().then((items) => ({ items })); }
+  users({ cursor, limit }: AdminUsersPageDto) { return this.admin.users(cursor, limit); }
   merchants() { return this.admin.merchants().then((items) => ({ items })); }
   stores() { return this.admin.stores().then((items) => ({ items })); }
-  auditLogs() { return this.admin.auditLogs().then((items) => ({ items })); }
+  settings() { return this.admin.settings().then((items) => ({ items })); }
+  auditLogs({ cursor, limit }: AdminAuditPageDto) {
+    const after = cursor === undefined ? undefined : BigInt(cursor);
+    if (after !== undefined && after > 9_223_372_036_854_775_807n) {
+      throw new AppError("VALIDATION_ERROR", 400, "Audit cursor is outside the supported range");
+    }
+    return this.admin.auditLogs(after, limit);
+  }
 }

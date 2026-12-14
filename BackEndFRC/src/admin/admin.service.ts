@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { AppError } from "../common/errors/app-error";
+import { editableSettings, isEditableSettingKey, isEditableSettingValue } from "../common/settings/system-settings";
 import type { ModerateReportDto, ModerateResourceDto } from "./dto/moderate-report.dto";
 import type { ReviewVerificationDto } from "./dto/review-verification.dto";
 import type { UpdateSystemSettingDto, UpsertPlanDto } from "./dto/update-system-setting.dto";
@@ -16,9 +17,11 @@ export class AdminService {
   moderateOffer(actor: string, id: string, input: ModerateResourceDto) { return this.admin.moderateOffer(actor, id, input.action === "SUSPEND", input.reason?.trim()); }
   createPlan(actor: string, input: UpsertPlanDto) { return this.admin.createPlan(actor, input); }
   async updateSetting(actor: string, key: string, input: UpdateSystemSettingDto) {
-    if (key === "order.cancellation_cutoff_minutes" && (!Number.isInteger(input.value) || (input.value as number) < 0 || (input.value as number) > 1440)) throw new AppError("VALIDATION_ERROR", 400, "Cancellation cutoff must be an integer from 0 to 1440");
-    if (key === "private_file.retention_days" && (!Number.isInteger(input.value) || (input.value as number) < 1 || (input.value as number) > 3650)) throw new AppError("VALIDATION_ERROR", 400, "Retention days must be an integer from 1 to 3650");
-    if (!["order.cancellation_cutoff_minutes", "private_file.retention_days"].includes(key)) throw new AppError("VALIDATION_ERROR", 400, "Setting key is not editable");
+    if (!isEditableSettingKey(key)) throw new AppError("VALIDATION_ERROR", 400, "Setting key is not editable");
+    if (!isEditableSettingValue(key, input.value)) {
+      const { minimum, maximum } = editableSettings[key];
+      throw new AppError("VALIDATION_ERROR", 400, `Setting value must be an integer from ${minimum} to ${maximum}`);
+    }
     return this.admin.updateSetting(actor, key, input.value, input.description?.trim());
   }
   private requireReason(input: ReviewVerificationDto) { if (input.decision === "REJECTED" && !input.rejectionReason?.trim()) throw new AppError("VALIDATION_ERROR", 400, "Rejection reason is required"); }

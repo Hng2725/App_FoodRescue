@@ -9,6 +9,16 @@ const offerInclude = {
   allergens: { include: { allergen: true } },
 };
 
+const publicStore = { status: "ACTIVE", deletedAt: null } satisfies Prisma.StoreWhereInput;
+const storeSelect = {
+  id: true, name: true, description: true, city: true, district: true, ward: true,
+  addressLine: true, latitude: true, longitude: true, coverFileId: true, phone: true,
+} satisfies Prisma.StoreSelect;
+
+function publicOffer(at: Date): Prisma.OfferWhereInput {
+  return { status: "PUBLISHED", deletedAt: null, pickupEndAt: { gt: at }, store: publicStore };
+}
+
 @Injectable()
 export class OfferRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
@@ -71,24 +81,37 @@ export class OfferRepository {
   }
 
   findPublic(id: string, at: Date) {
-    return this.prisma.offer.findFirst({ where: { id, status: "PUBLISHED", deletedAt: null, pickupEndAt: { gt: at }, store: { status: "ACTIVE", deletedAt: null } }, include: offerInclude });
+    return this.prisma.offer.findFirst({ where: { id, ...publicOffer(at) }, include: offerInclude });
   }
 
-  listPublic(at: Date, where: Prisma.OfferWhereInput, take = 100) {
+  async listPublic(at: Date, where: Prisma.OfferWhereInput, take?: number, cursor?: string) {
+    const pivot = cursor === undefined ? null : await this.prisma.offer.findUnique({
+      where: { id: cursor }, select: { id: true, pickupStartAt: true },
+    });
+    if (cursor !== undefined && pivot === null) return [];
+    const after: Prisma.OfferWhereInput = pivot ? { OR: [
+      { pickupStartAt: { gt: pivot.pickupStartAt } },
+      { pickupStartAt: pivot.pickupStartAt, id: { gt: pivot.id } },
+    ] } : {};
     return this.prisma.offer.findMany({
-      where: { ...where, status: "PUBLISHED", deletedAt: null, pickupEndAt: { gt: at }, availableQuantity: { gt: 0 }, store: { status: "ACTIVE", deletedAt: null, ...(where.store as object | undefined) } },
+      where: { AND: [where, publicOffer(at), after], availableQuantity: { gt: 0 } },
       include: offerInclude,
       orderBy: [{ pickupStartAt: "asc" }, { id: "asc" }],
       take,
     });
   }
 
-  listStores() {
-    return this.prisma.store.findMany({ where: { status: "ACTIVE", deletedAt: null }, include: { coverFile: { select: { id: true, originalName: true } } }, orderBy: [{ name: "asc" }, { id: "asc" }] });
+  listStores(take: number, cursor?: string) {
+    return this.prisma.store.findMany({ where: publicStore, select: storeSelect, orderBy: [{ name: "asc" }, { id: "asc" }], take,
+      ...(cursor === undefined ? {} : { cursor: { id: cursor }, skip: 1 }) });
   }
 
   findStore(id: string) {
-    return this.prisma.store.findFirst({ where: { id, status: "ACTIVE", deletedAt: null }, include: { coverFile: { select: { id: true, originalName: true } }, merchant: { select: { id: true, displayName: true } } } });
+    return this.prisma.store.findFirst({ where: { id, ...publicStore }, select: storeSelect });
+  }
+
+  listAllergens() {
+    return this.prisma.allergen.findMany({ orderBy: [{ name: "asc" }, { id: "asc" }], select: { id: true, name: true } });
   }
 
   async ensureAllergensExist(ids: string[]) {
@@ -109,6 +132,10 @@ export class OfferRepository {
   }
 
   listFavorites(userId: string) {
-    return this.prisma.favorite.findMany({ where: { userId }, include: { offer: { include: offerInclude }, store: true }, orderBy: { createdAt: "desc" } });
+    return this.prisma.favorite.findMany({
+      where: { userId, OR: [{ offer: publicOffer(new Date()) }, { store: publicStore }] },
+      select: { id: true, offerId: true, storeId: true, offer: { include: offerInclude }, store: { select: storeSelect } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    });
   }
 }

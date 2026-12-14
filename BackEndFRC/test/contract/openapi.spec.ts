@@ -24,4 +24,18 @@ describe("exported API contract", () => {
     expect(openapi.paths["/api/v1/auth/web/login"].post.responses["200"].content["application/json"].schema)
       .toMatchObject({ required: ["data", "meta"], properties: { data: { $ref: "#/components/schemas/WebSessionDto" } } });
   });
+  it("documents mobile catalog filters, paging and favorite targets", () => {
+    const offers = openapi.paths["/api/v1/offers"].get;
+    const filters = offers.parameters.map(({name}: {name: string}) => name) as string[];
+    expect(filters).toHaveLength(new Set(filters).size);
+    expect(filters).toEqual(expect.arrayContaining([
+      "query", "city", "storeId", "minPriceVnd", "maxPriceVnd", "latitude", "longitude",
+      "radiusKm", "excludeAllergenIds", "cursor", "limit",
+    ]));
+    expect(offers.responses["200"].content["application/json"].schema.properties.data.$ref)
+      .toBe("#/components/schemas/CatalogOfferPageDto");
+    expect(openapi.components.schemas.FavoriteTargetDto.properties).toHaveProperty("storeId");
+    expect(openapi.paths["/api/v1/stores"].get.parameters.map(({name}: {name: string}) => name))
+      .toEqual(expect.arrayContaining(["cursor", "limit"]));
+  });
 });

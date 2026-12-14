@@ -11,8 +11,12 @@ export class OutboxWorkerService {
     let processed = 0;
     let failed = 0;
     for (const event of events) {
-      try { await this.registry.dispatch(event); await this.repository.markProcessed(event.id, new Date()); processed += 1; }
-      catch (error) { await this.repository.reschedule(event, error instanceof Error ? error.message : "Unknown delivery error"); failed += 1; }
+      try {
+        await this.registry.dispatch(event);
+        processed += (await this.repository.markProcessed(event, new Date())).count;
+      } catch (error) {
+        failed += (await this.repository.reschedule(event, error instanceof Error ? error.message : "Unknown delivery error")).count;
+      }
     }
     return { claimed: events.length, processed, failed };
   }

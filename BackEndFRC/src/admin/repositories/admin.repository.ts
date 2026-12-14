@@ -1,8 +1,28 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { lockUserSessions } from "../../auth/repositories/user-session-lock";
 import { AppError } from "../../common/errors/app-error";
 import { AuditService } from "../../common/audit/audit.service";
+import { sanitizeAuditValue } from "../../common/audit/audit-sanitizer";
+import { editableSettingKeys, editableSettings, effectiveSettingValue, type EditableSettingKey } from "../../common/settings/system-settings";
 import { PrismaService } from "../../database/prisma.service";
+import type { Prisma } from "../../generated/prisma/client";
 import type { UpsertPlanDto } from "../dto/update-system-setting.dto";
+
+const adminUserSelect = {
+  id: true, email: true, displayName: true, status: true, roles: true, createdAt: true,
+} satisfies Prisma.UserSelect;
+
+function describeSetting(key: EditableSettingKey, setting?: { value: unknown; description: string | null; updatedAt: Date }) {
+  const { minimum, maximum } = editableSettings[key];
+  return {
+    key,
+    value: effectiveSettingValue(key, setting?.value),
+    minimum,
+    maximum,
+    description: setting?.description ?? null,
+    updatedAt: setting?.updatedAt ?? null,
+  };
+}
 
 @Injectable()
 export class AdminRepository {
@@ -11,17 +31,104 @@ export class AdminRepository {
   studentQueue() { return this.prisma.studentVerification.findMany({ where: { status: "PENDING" }, include: { student: { include: { user: { select: { id: true, email: true, displayName: true } } } }, documentFile: { select: { id: true, originalName: true, mimeType: true } } }, orderBy: { submittedAt: "asc" } }); }
   storeQueue() { return this.prisma.storeVerification.findMany({ where: { status: "PENDING" }, include: { store: true }, orderBy: { submittedAt: "asc" } }); }
   reportQueue() { return this.prisma.report.findMany({ where: { status: { in: ["OPEN", "IN_REVIEW"] } }, orderBy: { createdAt: "asc" } }); }
-  users() { return this.prisma.user.findMany({ select: { id: true, email: true, displayName: true, status: true, roles: true, createdAt: true }, orderBy: { createdAt: "desc" }, take: 100 }); }
+  async users(cursor?: string, limit = 20) {
+    const records = await this.prisma.user.findMany({
+      select: adminUserSelect,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: limit + 1,
+      ...(cursor === undefined ? {} : { cursor: { id: cursor }, skip: 1 }),
+    });
+    const items = records.slice(0, limit);
+    return { items, nextCursor: records.length > limit ? items.at(-1)!.id : null };
+  }
   merchants() { return this.prisma.merchant.findMany({ where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 100 }); }
   stores() { return this.prisma.store.findMany({ where: { deletedAt: null }, include: { merchant: { select: { id: true, displayName: true } } }, orderBy: { createdAt: "desc" }, take: 100 }); }
-  auditLogs() { return this.prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 100 }).then((items) => items.map(({ id, ...item }) => ({ ...item, id: id.toString() }))); }
+  async settings() {
+    const records = await this.prisma.systemSetting.findMany({
+      where: { key: { in: [...editableSettingKeys] } },
+      select: { key: true, value: true, description: true, updatedAt: true },
+    });
+    return editableSettingKeys.map((key) => describeSetting(key, records.find((record) => record.key === key)));
+  }
+
+  async auditLogs(cursor?: bigint, limit = 20) {
+    const records = await this.prisma.auditLog.findMany({
+      where: cursor === undefined ? undefined : { id: { lt: cursor } },
+      orderBy: { id: "desc" },
+      take: limit + 1,
+      select: {
+        id: true, actorUserId: true, merchantId: true, storeId: true,
+        action: true, entityType: true, entityId: true, before: true, after: true, createdAt: true,
+      },
+    });
+    const items = records.slice(0, limit).map(({ id, before, after, ...item }) => ({
+      ...item,
+      id: id.toString(),
+      before: sanitizeAuditValue(before),
+      after: sanitizeAuditValue(after),
+    }));
+    return { items, nextCursor: records.length > limit ? items.at(-1)!.id : null };
+  }
 
   reviewStudent(actorUserId: string, id: string, decision: "APPROVED" | "REJECTED", reason?: string) { return this.prisma.$transaction(async (tx) => { const item = await tx.studentVerification.findUnique({ where: { id } }); if (item === null) throw new AppError("NOT_FOUND", 404, "Resource not found"); if (item.status !== "PENDING") throw new AppError("VALIDATION_ERROR", 409, "Verification was already reviewed"); await tx.studentVerification.update({ where: { id }, data: { status: decision, rejectionReason: reason, reviewedAt: new Date(), reviewerId: actorUserId } }); await tx.studentProfile.update({ where: { userId: item.studentId }, data: { verification: decision } }); await this.audit.record(tx, { actorUserId }, { action: "student.verification.reviewed", entityType: "StudentVerification", entityId: id, before: { status: item.status }, after: { status: decision, reason } }); return tx.studentVerification.findUniqueOrThrow({ where: { id } }); }); }
   reviewStore(actorUserId: string, id: string, decision: "APPROVED" | "REJECTED", reason?: string) { return this.prisma.$transaction(async (tx) => { const item = await tx.storeVerification.findUnique({ where: { id }, include: { store: true } }); if (item === null) throw new AppError("NOT_FOUND", 404, "Resource not found"); if (item.status !== "PENDING") throw new AppError("VALIDATION_ERROR", 409, "Verification was already reviewed"); await tx.storeVerification.update({ where: { id }, data: { status: decision, notes: reason, reviewedAt: new Date(), reviewerId: actorUserId } }); const status = decision === "APPROVED" ? "ACTIVE" : "DRAFT"; await tx.store.update({ where: { id: item.storeId }, data: { status } }); await this.audit.record(tx, { actorUserId, merchantId: item.store.merchantId, storeId: item.storeId }, { action: "store.verification.reviewed", entityType: "StoreVerification", entityId: id, before: { status: item.status }, after: { status: decision, reason } }); return tx.storeVerification.findUniqueOrThrow({ where: { id } }); }); }
   moderateReport(actorUserId: string, id: string, decision: "RESOLVED" | "DISMISSED", note: string, hideTarget: boolean) { return this.prisma.$transaction(async (tx) => { const report = await tx.report.findUnique({ where: { id } }); if (report === null) throw new AppError("NOT_FOUND", 404, "Resource not found"); if (!["OPEN", "IN_REVIEW"].includes(report.status)) throw new AppError("VALIDATION_ERROR", 409, "Report was already moderated"); if (hideTarget && report.reviewId !== null) await tx.review.update({ where: { id: report.reviewId }, data: { isHidden: true } }); if (hideTarget && report.offerId !== null) await tx.offer.update({ where: { id: report.offerId }, data: { status: "CANCELLED" } }); const updated = await tx.report.update({ where: { id }, data: { status: decision, resolutionNote: note, resolvedAt: new Date() } }); await this.audit.record(tx, { actorUserId }, { action: "report.moderated", entityType: "Report", entityId: id, before: { status: report.status }, after: { status: decision, hideTarget } }); return updated; }); }
-  moderateUser(actorUserId: string, id: string, suspended: boolean, reason?: string) { return this.prisma.$transaction(async (tx) => { const user = await tx.user.findUnique({ where: { id } }); if (user === null) throw new AppError("NOT_FOUND", 404, "Resource not found"); const status = suspended ? "SUSPENDED" : "ACTIVE"; const updated = await tx.user.update({ where: { id }, data: { status } }); if (suspended) await tx.refreshSession.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } }); await this.audit.record(tx, { actorUserId }, { action: "user.status.changed", entityType: "User", entityId: id, before: { status: user.status }, after: { status, reason } }); return updated; }); }
+  moderateUser(actorUserId: string, id: string, suspended: boolean, reason?: string) {
+    return this.prisma.$transaction(async (tx) => {
+      await lockUserSessions(tx, id);
+      const user = await tx.user.findUnique({
+        where: { id },
+        select: { ...adminUserSelect, deletedAt: true, emailVerifiedAt: true },
+      });
+      if (user === null || user.deletedAt !== null || user.status === "DELETED") {
+        throw new AppError("NOT_FOUND", 404, "Resource not found");
+      }
+      const { deletedAt, emailVerifiedAt, ...listedUser } = user;
+      if (!suspended && user.status !== "SUSPENDED") return listedUser;
+
+      const status = suspended ? "SUSPENDED" : emailVerifiedAt === null ? "PENDING" : "ACTIVE";
+      if (user.status === status) return listedUser;
+      const changed = await tx.user.updateMany({
+        where: { id, status: user.status, deletedAt },
+        data: { status },
+      });
+      if (changed.count !== 1) throw new AppError("VALIDATION_ERROR", 409, "Account status has changed");
+      await tx.refreshSession.updateMany({
+        where: { userId: id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      await this.audit.record(tx, { actorUserId }, {
+        action: "user.status.changed",
+        entityType: "User",
+        entityId: id,
+        before: { status: user.status },
+        after: { status, ...(reason ? { reason } : {}) },
+      });
+      return { ...listedUser, status };
+    });
+  }
   moderateStore(actorUserId: string, id: string, suspended: boolean, reason?: string) { return this.prisma.$transaction(async (tx) => { const store = await tx.store.findUnique({ where: { id } }); if (store === null) throw new AppError("NOT_FOUND", 404, "Resource not found"); const status = suspended ? "SUSPENDED" : "ACTIVE"; const updated = await tx.store.update({ where: { id }, data: { status } }); await this.audit.record(tx, { actorUserId, merchantId: store.merchantId, storeId: id }, { action: "store.status.changed", entityType: "Store", entityId: id, before: { status: store.status }, after: { status, reason } }); return updated; }); }
   moderateOffer(actorUserId: string, id: string, suspended: boolean, reason?: string) { return this.prisma.$transaction(async (tx) => { const offer = await tx.offer.findUnique({ where: { id }, include: { store: true } }); if (offer === null) throw new AppError("NOT_FOUND", 404, "Resource not found"); const status = suspended ? "CANCELLED" : "DRAFT"; const updated = await tx.offer.update({ where: { id }, data: { status } }); await this.audit.record(tx, { actorUserId, merchantId: offer.store.merchantId, storeId: offer.storeId }, { action: "offer.status.changed", entityType: "Offer", entityId: id, before: { status: offer.status }, after: { status, reason } }); return updated; }); }
   async createPlan(actorUserId: string, input: UpsertPlanDto) { try { return await this.prisma.$transaction(async (tx) => { const plan = await tx.subscriptionPlan.create({ data: input }); await this.audit.record(tx, { actorUserId }, { action: "subscription.plan.created", entityType: "SubscriptionPlan", entityId: plan.id, after: plan }); return plan; }); } catch (error) { if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") throw new AppError("VALIDATION_ERROR", 409, "Plan code already exists"); throw error; } }
-  updateSetting(actorUserId: string, key: string, value: unknown, description?: string) { return this.prisma.$transaction(async (tx) => { const before = await tx.systemSetting.findUnique({ where: { key } }); const setting = await tx.systemSetting.upsert({ where: { key }, update: { value: value as never, description, updatedByUserId: actorUserId }, create: { key, value: value as never, description, updatedByUserId: actorUserId } }); await this.audit.record(tx, { actorUserId }, { action: "system.setting.updated", entityType: "SystemSetting", entityId: key, before, after: setting }); return setting; }); }
+  updateSetting(actorUserId: string, key: EditableSettingKey, value: number, description?: string) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}::text, 1))::text`;
+      const previous = await tx.systemSetting.findUnique({ where: { key } });
+      const before = describeSetting(key, previous ?? undefined);
+      if (previous?.value === value && (description === undefined || description === previous.description)) {
+        return before;
+      }
+      const data = { value, description, updatedByUserId: actorUserId };
+      const saved = await tx.systemSetting.upsert({ where: { key }, update: data, create: { key, ...data } });
+      const after = describeSetting(key, saved);
+      await this.audit.record(tx, { actorUserId }, {
+        action: "system.setting.updated",
+        entityType: "SystemSetting",
+        entityId: key,
+        before: { value: before.value, description: before.description },
+        after: { value: after.value, description: after.description },
+      });
+      return after;
+    });
+  }
 }

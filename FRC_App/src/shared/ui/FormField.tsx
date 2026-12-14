@@ -25,7 +25,7 @@ export const FormField = Object.assign(FormFieldRoot, {Label, Control, Error: Er
 const styles = StyleSheet.create({
   field: {gap: 6},
   label: {color: colors.text, fontSize: 14, fontWeight: '700'},
-  control: {color: colors.text, backgroundColor: colors.surface, minHeight: 52, borderWidth: 1, borderColor: colors.border, borderRadius: 13, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16},
+  control: {color: colors.text, backgroundColor: colors.surface, minHeight: 50, borderWidth: 1, borderColor: colors.border, borderRadius: 9, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16},
   invalid: {borderColor: colors.danger},
   error: {color: colors.danger, fontSize: 13},
 });

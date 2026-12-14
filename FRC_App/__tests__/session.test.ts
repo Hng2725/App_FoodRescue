@@ -78,6 +78,30 @@ test('revokes the refreshed session when logging out after the access token expi
   expect(useSession.getState().phase).toBe('guest');
 });
 
+test('keeps the newly signed-in account when an earlier account refresh finishes later', async () => {
+  const oldRefresh: {finish?: (value: MobileSession) => void} = {};
+  const nextLogin: {finish?: (value: MobileSession) => void} = {};
+  const started = new Promise<void>(resolve => {
+    jest.mocked(authApi.refresh).mockImplementationOnce(() => {
+      resolve();
+      return new Promise(done => {oldRefresh.finish = done;});
+    });
+  });
+  jest.mocked(authApi.login)
+    .mockResolvedValueOnce(session('buyer-1', 'first', 'first-refresh'))
+    .mockImplementationOnce(() => new Promise(done => {nextLogin.finish = done;}));
+  globalThis.fetch = jest.fn().mockResolvedValue(unauthorized);
+  await useSession.getState().signIn({email: 'buyer@example.com', password: 'Example@123'});
+  const signingIn = useSession.getState().signIn({email: 'another@example.com', password: 'Example@123'});
+  const requestResult = request('/me/favorites').catch(error => error);
+  await started;
+  nextLogin.finish?.(session('buyer-2', 'next', 'next-refresh'));
+  await signingIn;
+  oldRefresh.finish?.(session('buyer-1', 'late', 'late-refresh'));
+  await expect(requestResult).resolves.toMatchObject({code: 'SESSION_CHANGED'});
+  expect(useSession.getState().user?.id).toBe('buyer-2');
+});
+
 test('restores a cold session from the secure refresh credential', async () => {
   jest.spyOn(secureStorage, 'read').mockResolvedValue('persisted-refresh');
   jest.mocked(authApi.refresh).mockResolvedValue(session('buyer-1', 'new', 'rotated'));

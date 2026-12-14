@@ -1,22 +1,20 @@
 import {useState} from 'react';
 import {ActivityIndicator, Pressable, StyleSheet, Text, View} from 'react-native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import ArrowRight from '@frc-icons/arrow-right';
-import Leaf from '@frc-icons/leaf';
 import MailCheck from '@frc-icons/mail-check';
 import type {RootParamList} from '../../../app/navigation/route-types';
 import {errorMessage, validationFields} from '../../../shared/api/envelope';
 import {useSession} from '../../../shared/session/session-store';
 import {colors} from '../../../shared/theme/tokens';
-import {Button, Card, Screen, typography} from '../../../shared/ui/components';
+import {Button, Screen, typography} from '../../../shared/ui/components';
 import {FormField} from '../../../shared/ui/FormField';
 import {authApi} from '../api/auth-api';
 import {getGoogleIdToken, googleConfigured} from '../api/google-native';
 import {validateAuthForm, type AuthMode, type AuthValues} from '../validation';
 
 const copy: Record<AuthMode, {title: string; subtitle: string; submit: string}> = {
-  login: {title: 'Đăng nhập', subtitle: 'Đặt phần ăn và theo dõi đơn của bạn.', submit: 'Đăng nhập'},
-  register: {title: 'Tạo tài khoản', subtitle: 'Bạn có thể đăng ký bằng email cá nhân hoặc email trường.', submit: 'Tạo tài khoản'},
+  login: {title: 'Đăng nhập', subtitle: '', submit: 'Đăng nhập'},
+  register: {title: 'Tạo tài khoản', subtitle: 'Dùng email cá nhân hoặc email trường.', submit: 'Tạo tài khoản'},
   forgot: {title: 'Quên mật khẩu?', subtitle: 'Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu.', submit: 'Gửi liên kết'},
   verify: {title: 'Xác minh email', subtitle: 'Mở liên kết trong email hoặc nhập mã xác minh để kích hoạt tài khoản.', submit: 'Xác minh email'},
   reset: {title: 'Đặt lại mật khẩu', subtitle: 'Nhập mã từ liên kết email và chọn mật khẩu mới.', submit: 'Lưu mật khẩu mới'},
@@ -120,35 +118,17 @@ export function AuthScreen({mode, token, navigation}: {
 
   return <Screen keyboard style={styles.screen}>
     <View style={styles.heading}>
-      <View style={styles.mark}><Leaf size={24} color={colors.tint} /></View>
       <Text accessibilityRole="header" style={typography.heading}>{current.title}</Text>
-      <Text style={typography.body}>{current.subtitle}</Text>
+      {current.subtitle ? <Text style={typography.body}>{current.subtitle}</Text> : null}
     </View>
-    {done ? <Card style={styles.form}>
+    {done ? <View style={styles.form}>
       <MailCheck size={25} color={colors.primary} />
       <Text accessibilityLiveRegion="polite" style={typography.body}>{success[mode]}</Text>
       <Button label="Về đăng nhập" onPress={() => navigation.navigate('Login')} />
       {mode === 'register' ? <Button label="Nhập mã xác minh" variant="secondary" onPress={() => navigation.navigate('Verification')} /> : null}
-    </Card> : <>
-      {__DEV__ && mode === 'login' ? (
-        <Card style={styles.demo}>
-          <Text style={styles.demoTitle}>Tài khoản demo</Text>
-          <View style={styles.demoChoices}>
-            {demoAccounts.map(account => (
-              <Pressable key={account.email} accessibilityRole="button" accessibilityLabel={account.label}
-                accessibilityState={{busy: pending === account.email, disabled: Boolean(pending)}}
-                disabled={Boolean(pending)}
-                onPress={() => submit({...values, email: account.email, password: 'Demo@123'}, account.email)}
-                style={({pressed}) => [styles.demoChoice, pressed && styles.demoChoicePressed]}>
-                <Text style={styles.demoLabel}>{account.label}</Text>
-                {pending === account.email ? <ActivityIndicator size="small" color={colors.primary} /> : null}
-              </Pressable>
-            ))}
-          </View>
-        </Card>
-      ) : null}
+    </View> : <>
       {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
-      <Card style={styles.form}>
+      <View style={styles.form}>
         {mode === 'register' && <FormField label="Tên hiển thị" error={errors.displayName}>
           <FormField.Label /><FormField.Control autoCapitalize="words" autoComplete="name" value={values.displayName}
             onChangeText={value => setValue('displayName', value)} /><FormField.Error />
@@ -168,28 +148,40 @@ export function AuthScreen({mode, token, navigation}: {
             value={values.password} onChangeText={value => setValue('password', value)}
             onSubmitEditing={submitForm} /><FormField.Error />
         </FormField>}
-        <Button label={current.submit} icon={<ArrowRight color={colors.surface} size={17} />} onPress={submitForm}
+        <Button label={current.submit} onPress={submitForm}
           busy={pending === 'form'} disabled={Boolean(pending && pending !== 'form')} />
-      </Card>
+      </View>
       {mode === 'login' && <View style={styles.links}>
         {googleConfigured ? <Button label="Đăng nhập bằng Google" variant="secondary" onPress={google}
           busy={pending === 'google'} disabled={Boolean(pending && pending !== 'google')} /> : null}
         <Button label="Quên mật khẩu" variant="plain" disabled={Boolean(pending)} onPress={() => navigation.navigate('ForgotPassword')} />
         <Button label="Tạo tài khoản" variant="secondary" disabled={Boolean(pending)} onPress={() => navigation.navigate('Register')} />
       </View>}
+      {__DEV__ && mode === 'login' ? <View style={styles.demo}>
+        <Text style={styles.demoTitle}>Tài khoản demo</Text>
+        <View style={styles.demoChoices}>
+          {demoAccounts.map(account => <Pressable key={account.email} accessibilityRole="button" accessibilityLabel={account.label}
+            accessibilityState={{busy: pending === account.email, disabled: Boolean(pending)}}
+            disabled={Boolean(pending)}
+            onPress={() => submit({...values, email: account.email, password: 'Demo@123'}, account.email)}
+            style={({pressed}) => [styles.demoChoice, pressed && styles.demoChoicePressed]}>
+            <Text style={styles.demoLabel}>{account.label}</Text>
+            {pending === account.email ? <ActivityIndicator size="small" color={colors.primary} /> : null}
+          </Pressable>)}
+        </View>
+      </View> : null}
     </>}
   </Screen>;
 }
 const styles = StyleSheet.create({
   screen: {gap: 18},
-  heading: {gap: 8, padding: 18, borderRadius: 16, backgroundColor: colors.sky},
-  mark: {width: 48, height: 48, borderRadius: 17, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center', marginBottom: 4},
-  form: {gap: 13},
-  demo: {gap: 8},
+  heading: {gap: 8, marginTop: 8},
+  form: {gap: 15},
+  demo: {gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: 16},
   demoTitle: {color: colors.text, fontSize: 14, fontWeight: '700'},
   demoChoices: {flexDirection: 'row', flexWrap: 'wrap', gap: 7},
   demoChoice: {flexGrow: 1, minHeight: 44, paddingHorizontal: 9, paddingVertical: 8,
-    alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 11, backgroundColor: colors.tint},
+    alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 8, backgroundColor: colors.tint},
   demoChoicePressed: {opacity: 0.74},
   demoLabel: {color: colors.primary, fontSize: 13, fontWeight: '700', textAlign: 'center'},
   links: {gap: 7},
