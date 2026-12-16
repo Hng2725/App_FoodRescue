@@ -9,6 +9,39 @@ import type { CreateStoreDto } from "../dto/create-store.dto";
 export class MerchantRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
+  async listUserMerchants(userId: string) {
+    const memberships = await this.prisma.merchantMembership.findMany({
+      where: {
+        userId,
+        status: "ACTIVE",
+        merchant: { deletedAt: null },
+      },
+      include: {
+        merchant: true,
+        storeAccess: { select: { storeId: true } },
+      },
+      orderBy: { joinedAt: "asc" },
+    });
+    return memberships.map(({ merchant, storeAccess, id, role, status, joinedAt }) => ({
+      ...merchant,
+      membership: {
+        id,
+        role,
+        status,
+        joinedAt,
+        storeIds: storeAccess.map((entry) => entry.storeId),
+      },
+    }));
+  }
+
+  async listAssignedStoreIds(membershipId: string): Promise<string[]> {
+    const rows = await this.prisma.membershipStore.findMany({
+      where: { membershipId },
+      select: { storeId: true },
+    });
+    return rows.map((row) => row.storeId);
+  }
+
   createMerchantWithOwner(ownerId: string, input: CreateMerchantDto) {
     return this.prisma.$transaction(async (transaction) => {
       const merchant = await transaction.merchant.create({ data: input });
@@ -85,10 +118,17 @@ export class MerchantRepository {
     });
   }
 
-  listStores(merchantId: string) {
+  listStores(merchantId: string, storeIds?: string[]) {
     return this.prisma.store.findMany({
-      where: { merchantId, deletedAt: null },
-      include: { businessHours: true },
+      where: {
+        merchantId,
+        deletedAt: null,
+        ...(storeIds !== undefined ? { id: { in: storeIds } } : {}),
+      },
+      include: {
+        businessHours: true,
+        verifications: { orderBy: { submittedAt: "desc" }, take: 1 },
+      },
       orderBy: { createdAt: "asc" },
     });
   }
@@ -170,7 +210,18 @@ export class MerchantRepository {
   listStaff(merchantId: string) {
     return this.prisma.merchantMembership.findMany({
       where: { merchantId, status: "ACTIVE" },
-      include: { user: true, storeAccess: true },
+      include: {
+        user: {
+          select: {
+            id: true,
+            email: true,
+            displayName: true,
+            phone: true,
+            status: true,
+          },
+        },
+        storeAccess: true,
+      },
       orderBy: { joinedAt: "asc" },
     });
   }

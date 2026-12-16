@@ -16,6 +16,11 @@ export class MerchantsController {
     @Inject(MerchantsService) private readonly merchants: MerchantsService,
   ) {}
 
+  @Get()
+  listMyMerchants(@CurrentUser() principal: AuthenticatedPrincipal) {
+    return this.merchants.listMyMerchants(principal.userId);
+  }
+
   @Post()
   @ApiBody({ type: CreateMerchantDto })
   create(

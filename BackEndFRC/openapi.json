@@ -1067,6 +1067,23 @@
       }
     },
     "/api/v1/merchants": {
+      "get": {
+        "operationId": "MerchantsController_listMyMerchants_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "merchants"
+        ]
+      },
       "post": {
         "operationId": "MerchantsController_create_v1",
         "parameters": [],
@@ -2054,6 +2071,59 @@
       }
     },
     "/api/v1/merchants/{merchantId}/stores/{storeId}/offers": {
+      "get": {
+        "operationId": "MerchantOffersController_list_v1",
+        "parameters": [
+          {
+            "name": "merchantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "storeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "merchant-offers"
+        ]
+      },
       "post": {
         "operationId": "MerchantOffersController_create_v1",
         "parameters": [

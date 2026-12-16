@@ -18,6 +18,11 @@ import {FavoritesScreen} from '../../features/discovery/FavoritesScreen';
 import {StoreDetailScreen} from '../../features/discovery/StoreDetailScreen';
 import {StoresScreen} from '../../features/discovery/StoresScreen';
 import {StoreReviewsScreen} from '../../features/discovery/StoreReviewsScreen';
+import {EditOfferScreen} from '../../features/merchant/screens/EditOfferScreen';
+import {MerchantDashboardScreen} from '../../features/merchant/screens/MerchantDashboardScreen';
+import {MerchantOffersScreen} from '../../features/merchant/screens/MerchantOffersScreen';
+import {MerchantOnboardingScreen} from '../../features/merchant/screens/MerchantOnboardingScreen';
+import {StaffInvitationScreen} from '../../features/merchant/screens/StaffInvitationScreen';
 import {useNotificationDeviceSync} from '../../features/notifications/hooks/useNotificationDeviceSync';
 import {NotificationInboxScreen} from '../../features/notifications/screens/NotificationInboxScreen';
 import {env} from '../../shared/config/env';
@@ -56,10 +61,7 @@ function PendingFeature({title, roles, message}: {
 
 const CartScreen = () => <PendingFeature title="Giỏ phần ăn" roles={['BUYER']} message="Tính năng giỏ hàng đang được triển khai." />;
 const OrdersScreen = () => <PendingFeature title="Đơn của bạn" roles={['BUYER']} message="Tính năng theo dõi đơn đang được triển khai." />;
-const MerchantScreen = () => <PendingFeature title="Quản lý cửa hàng" roles={['MERCHANT']} message="Khu vực quản lý cửa hàng đang được triển khai." />;
-const OnboardingScreen = () => <PendingFeature title="Đăng ký cửa hàng" roles={['BUYER']} message="Luồng đăng ký cửa hàng đang được triển khai." />;
 const StoreOrdersScreen = () => <PendingFeature title="Đơn của chi nhánh" roles={['MERCHANT']} message="Luồng xử lý đơn đang được triển khai." />;
-const StaffInvitationScreen = () => <PendingFeature title="Lời mời nhân viên" message="Luồng chấp nhận lời mời đang được triển khai." />;
 
 function MissingScreen({navigation}: NativeStackScreenProps<RootParamList, 'NotFound'>) {
   return <Screen><ErrorState title="Không tìm thấy màn hình" message="Liên kết này không có đích trong app."
@@ -162,8 +164,10 @@ export function RootNavigator() {
       <Root.Screen name="Favorites" component={FavoritesScreen} options={{title: 'Yêu thích'}} />
       <Root.Screen name="Notifications" component={Inbox} options={{title: 'Thông báo'}} />
       <Root.Screen name="OrderDetail" component={OrdersScreen} options={{title: 'Chi tiết đơn'}} />
-      <Root.Screen name="Merchant" component={MerchantScreen} options={{title: 'Cửa hàng'}} />
-      <Root.Screen name="MerchantOnboarding" component={OnboardingScreen} options={{title: 'Đăng ký cửa hàng'}} />
+      <Root.Screen name="Merchant" component={MerchantDashboardScreen} options={{title: 'Cửa hàng'}} />
+      <Root.Screen name="MerchantOnboarding" component={MerchantOnboardingScreen} options={{title: 'Đăng ký cửa hàng'}} />
+      <Root.Screen name="MerchantOffers" component={MerchantOffersScreen} options={{title: 'Suất ăn chi nhánh'}} />
+      <Root.Screen name="EditOffer" component={EditOfferScreen} options={{title: 'Thông tin suất ăn'}} />
       <Root.Screen name="StoreOrders" component={StoreOrdersScreen} options={{title: 'Đơn chi nhánh'}} />
       <Root.Screen name="StaffInvitation" component={StaffInvitationScreen} options={{title: 'Lời mời nhân viên'}} />
       <Root.Screen name="Admin" component={Admin} options={{title: 'Quản trị'}} />

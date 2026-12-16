@@ -47,6 +47,16 @@ export class OfferRepository {
     return this.prisma.offer.findUnique({ where: { id }, include: { store: true, images: true, allergens: true } });
   }
 
+  listManaged(storeId: string, take: number, cursor?: string) {
+    return this.prisma.offer.findMany({
+      where: { storeId, deletedAt: null },
+      include: offerInclude,
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+      take,
+      ...(cursor === undefined ? {} : { cursor: { id: cursor }, skip: 1 }),
+    });
+  }
+
   async update(id: string, input: Partial<CreateOfferDto>) {
     const scalar: Prisma.OfferUpdateInput = {};
     if (input.title !== undefined) scalar.title = input.title.trim();
