@@ -1,9 +1,18 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { AppError } from "../../common/errors/app-error";
 import { PrismaService } from "../../database/prisma.service";
 
 const cartInclude = {
+  store: { select: { id: true, name: true } },
   items: {
-    include: { offer: { include: { store: { select: { id: true, name: true } } } } },
+    include: {
+      offer: {
+        include: {
+          store: { select: { id: true, name: true } },
+          images: { orderBy: { sortOrder: "asc" as const }, take: 1, select: { fileId: true } },
+        },
+      },
+    },
     orderBy: { createdAt: "asc" as const },
   },
 };
@@ -24,6 +33,9 @@ export class CartRepository {
     return this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}))`;
       let cart = await tx.cart.findFirst({ where: { userId, status: "ACTIVE" } });
+      if (cart !== null && cart.storeId !== null && cart.storeId !== storeId) {
+        throw new AppError("CART_STORE_CONFLICT", 409, "Clear the cart before choosing another store");
+      }
       cart ??= await tx.cart.create({ data: { userId, storeId } });
       if (cart.storeId === null) cart = await tx.cart.update({ where: { id: cart.id }, data: { storeId } });
       await tx.cartItem.upsert({ where: { cartId_offerId: { cartId: cart.id, offerId } }, create: { cartId: cart.id, offerId, quantity }, update: { quantity } });

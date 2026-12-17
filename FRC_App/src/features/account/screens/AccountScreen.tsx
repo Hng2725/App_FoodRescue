@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
 import Bell from '@frc-icons/bell';
 import ChevronRight from '@frc-icons/chevron-right';
+import Flag from '@frc-icons/flag';
 import Heart from '@frc-icons/heart';
 import ShieldCheck from '@frc-icons/shield-check';
 import Store from '@frc-icons/store';
@@ -105,6 +106,8 @@ export function AccountScreen() {
     <View style={styles.links}>
       <AccountLink label="Thông báo" icon={<Bell size={19} color={colors.primary} />}
         onPress={() => navigation.navigate('Notifications')} />
+      <AccountLink label="Báo cáo của tôi" icon={<Flag size={19} color={colors.primary} />}
+        onPress={() => navigation.navigate('MyReports')} />
       {user.roles.includes('BUYER') ? <AccountLink label="Yêu thích" icon={<Heart size={19} color={colors.primary} />}
         onPress={() => navigation.navigate('Favorites')} /> : null}
       {user.roles.includes('MERCHANT') ? <AccountLink label="Quản lý cửa hàng" icon={<Store size={19} color={colors.primary} />}

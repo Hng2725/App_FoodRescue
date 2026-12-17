@@ -14,3 +14,9 @@ export class AdminAuditPageDto extends CursorPageDto {
   @MaxLength(19)
   declare cursor?: string;
 }
+
+export class AdminReportsPageDto extends CursorPageDto {
+  @ApiPropertyOptional({ type: String, format: "uuid" })
+  @IsUUID()
+  declare cursor?: string;
+}

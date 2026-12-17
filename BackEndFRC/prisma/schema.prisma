@@ -642,7 +642,7 @@ model CartItem {
 model Order {
   id                  String               @id @default(uuid()) @db.Uuid
   orderNumber         String               @unique @db.VarChar(30)
-  studentId           String               @db.Uuid
+  buyerId             String               @map("studentId") @db.Uuid
   storeId             String               @db.Uuid
   idempotencyKey      String               @db.VarChar(100)
   requestFingerprint  String               @db.Char(64)
@@ -660,15 +660,15 @@ model Order {
   completedAt         DateTime?            @db.Timestamptz(3)
   createdAt           DateTime             @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime             @updatedAt @db.Timestamptz(3)
-  student             User                 @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  buyer               User                 @relation(fields: [buyerId], references: [id], onDelete: Restrict, map: "orders_studentId_fkey")
   store               Store                @relation(fields: [storeId], references: [id], onDelete: Restrict)
   items               OrderItem[]
   statusHistory       OrderStatusHistory[]
   review              Review?
   reports             Report[]
 
-  @@unique([studentId, idempotencyKey])
-  @@index([studentId, status, createdAt])
+  @@unique([buyerId, idempotencyKey], map: "orders_studentId_idempotencyKey_key")
+  @@index([buyerId, status, createdAt], map: "orders_studentId_status_createdAt_idx")
   @@index([storeId, status, pickupWindowStartAt])
   @@index([status, expiresAt])
   @@map("orders")
