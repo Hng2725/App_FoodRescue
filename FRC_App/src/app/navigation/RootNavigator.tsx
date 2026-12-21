@@ -6,9 +6,12 @@ import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import type {LucideIcon} from 'lucide-react-native';
 import Compass from '@frc-icons/compass';
 import ReceiptText from '@frc-icons/receipt-text';
+import Settings from '@frc-icons/settings';
 import ShoppingBag from '@frc-icons/shopping-bag';
 import UserRound from '@frc-icons/user-round';
 import {AccountScreen} from '../../features/account/screens/AccountScreen';
+import {EditProfileScreen} from '../../features/account/screens/EditProfileScreen';
+import {SettingsScreen} from '../../features/account/screens/SettingsScreen';
 import {AdminScreen} from '../../features/admin/screens/AdminScreen';
 import type {AuthUser} from '../../features/auth/api/auth-api';
 import {AuthScreen} from '../../features/auth/screens/AuthScreen';
@@ -18,6 +21,7 @@ import {FavoritesScreen} from '../../features/discovery/FavoritesScreen';
 import {StoreDetailScreen} from '../../features/discovery/StoreDetailScreen';
 import {StoresScreen} from '../../features/discovery/StoresScreen';
 import {StoreReviewsScreen} from '../../features/discovery/StoreReviewsScreen';
+import {MerchantCancellationPoliciesScreen} from '../../features/merchant/screens/MerchantCancellationPoliciesScreen';
 import {useNotificationDeviceSync} from '../../features/notifications/hooks/useNotificationDeviceSync';
 import {NotificationInboxScreen} from '../../features/notifications/screens/NotificationInboxScreen';
 import {env} from '../../shared/config/env';
@@ -38,9 +42,10 @@ function tabIcon(Icon: LucideIcon) {
   );
 }
 const tabIcons = {
-  Explore: tabIcon(Compass), Cart: tabIcon(ShoppingBag), Orders: tabIcon(ReceiptText), Account: tabIcon(UserRound),
+  Explore: tabIcon(Compass), Cart: tabIcon(ShoppingBag), Orders: tabIcon(ReceiptText),
+  Account: tabIcon(UserRound), Settings: tabIcon(Settings),
 };
-const tabNames = {Explore: 'Khám phá', Cart: 'Giỏ', Orders: 'Đơn', Account: 'Tài khoản'};
+const tabNames = {Explore: 'Khám phá', Cart: 'Giỏ', Orders: 'Đơn', Account: 'Tài khoản', Settings: 'Cài đặt'};
 
 function PendingFeature({title, roles, message}: {
   title: string; roles?: AuthUser['roles']; message: string;
@@ -56,7 +61,6 @@ function PendingFeature({title, roles, message}: {
 
 const CartScreen = () => <PendingFeature title="Giỏ phần ăn" roles={['BUYER']} message="Tính năng giỏ hàng đang được triển khai." />;
 const OrdersScreen = () => <PendingFeature title="Đơn của bạn" roles={['BUYER']} message="Tính năng theo dõi đơn đang được triển khai." />;
-const MerchantScreen = () => <PendingFeature title="Quản lý cửa hàng" roles={['MERCHANT']} message="Khu vực quản lý cửa hàng đang được triển khai." />;
 const OnboardingScreen = () => <PendingFeature title="Đăng ký cửa hàng" roles={['BUYER']} message="Luồng đăng ký cửa hàng đang được triển khai." />;
 const StoreOrdersScreen = () => <PendingFeature title="Đơn của chi nhánh" roles={['MERCHANT']} message="Luồng xử lý đơn đang được triển khai." />;
 const StaffInvitationScreen = () => <PendingFeature title="Lời mời nhân viên" message="Luồng chấp nhận lời mời đang được triển khai." />;
@@ -85,6 +89,7 @@ function MainTabs() {
     <Tabs.Screen name="Cart" component={CartScreen} />
     <Tabs.Screen name="Orders" component={OrdersScreen} />
     <Tabs.Screen name="Account" component={AccountScreen} />
+    <Tabs.Screen name="Settings" component={SettingsScreen} />
   </Tabs.Navigator>;
 }
 
@@ -102,6 +107,8 @@ const Reset = ({navigation, route}: NativeStackScreenProps<RootParamList, 'Reset
   <AuthScreen key={route.params?.token} mode="reset" token={route.params?.token} navigation={navigation} />;
 const Admin = ({navigation}: NativeStackScreenProps<RootParamList, 'Admin'>) =>
   <AdminScreen onLogin={() => navigation.navigate('Login')} />;
+const Merchant = ({navigation}: NativeStackScreenProps<RootParamList, 'Merchant'>) =>
+  <MerchantCancellationPoliciesScreen onLogin={() => navigation.navigate('Login')} />;
 const Inbox = ({navigation}: NativeStackScreenProps<RootParamList, 'Notifications'>) =>
   <NotificationInboxScreen onOpenOrder={orderId => navigation.navigate('OrderDetail', {orderId})} />;
 
@@ -155,6 +162,7 @@ export function RootNavigator() {
       <Root.Screen name="ForgotPassword" component={Forgot} options={{title: ''}} />
       <Root.Screen name="Verification" component={Verify} options={{title: ''}} />
       <Root.Screen name="ResetPassword" component={Reset} options={{title: ''}} />
+      <Root.Screen name="EditProfile" component={EditProfileScreen} options={{title: 'Chỉnh sửa hồ sơ'}} />
       <Root.Screen name="OfferDetail" component={OfferDetailScreen} options={{title: 'Chi tiết phần ăn'}} />
       <Root.Screen name="Stores" component={StoresScreen} options={{title: 'Cửa hàng'}} />
       <Root.Screen name="StoreDetail" component={StoreDetailScreen} options={{title: 'Chi tiết cửa hàng'}} />
@@ -162,7 +170,7 @@ export function RootNavigator() {
       <Root.Screen name="Favorites" component={FavoritesScreen} options={{title: 'Yêu thích'}} />
       <Root.Screen name="Notifications" component={Inbox} options={{title: 'Thông báo'}} />
       <Root.Screen name="OrderDetail" component={OrdersScreen} options={{title: 'Chi tiết đơn'}} />
-      <Root.Screen name="Merchant" component={MerchantScreen} options={{title: 'Cửa hàng'}} />
+      <Root.Screen name="Merchant" component={Merchant} options={{title: 'Hạn hủy đơn'}} />
       <Root.Screen name="MerchantOnboarding" component={OnboardingScreen} options={{title: 'Đăng ký cửa hàng'}} />
       <Root.Screen name="StoreOrders" component={StoreOrdersScreen} options={{title: 'Đơn chi nhánh'}} />
       <Root.Screen name="StaffInvitation" component={StaffInvitationScreen} options={{title: 'Lời mời nhân viên'}} />

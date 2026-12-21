@@ -43,7 +43,7 @@ export function FavoriteButton({target, onLogin}: {target: FavoriteTarget; onLog
         Alert.alert('Chưa cập nhật được yêu thích', errorMessage(error));
       }});
     }}>
-    <Heart size={22} color={colors.primary} fill={favorite ? colors.primary : 'transparent'} />
+    <Heart size={22} color={colors.rose} fill={favorite ? colors.rose : 'transparent'} />
   </CatalogIcon>;
 }
 

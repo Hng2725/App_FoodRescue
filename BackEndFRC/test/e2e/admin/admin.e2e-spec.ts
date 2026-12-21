@@ -60,16 +60,15 @@ describe("Admin HTTP API", () => {
     const url = "/api/v1/admin/settings";
     const config = await request(app.getHttpServer()).get(url).set("Authorization", admin).expect(200);
     expect(config.body.data.items.map(({ key, value }: { key: string; value: number }) => ({ key, value }))).toEqual([
-      { key: "order.cancellation_cutoff_minutes", value: 30 },
       { key: "private_file.retention_days", value: 365 },
     ]);
-    await request(app.getHttpServer()).put(`${url}/order.cancellation_cutoff_minutes`).set("Authorization", admin).send({ value: -1 }).expect(400);
+    await request(app.getHttpServer()).put(`${url}/order.cancellation_cutoff_minutes`).set("Authorization", admin).send({ value: 30 }).expect(400);
     await request(app.getHttpServer()).put(`${url}/private_file.retention_days`).set("Authorization", admin).send({ value: "30" }).expect(400);
     await request(app.getHttpServer()).put(`${url}/internal.other`).set("Authorization", admin).send({ value: 20 }).expect(400);
-    const saved = await request(app.getHttpServer()).put(`${url}/order.cancellation_cutoff_minutes`).set("Authorization", admin).send({ value: 45 }).expect(200);
-    expect(saved.body.data).toMatchObject({ key: "order.cancellation_cutoff_minutes", value: 45, updatedAt: expect.any(String) });
+    const saved = await request(app.getHttpServer()).put(`${url}/private_file.retention_days`).set("Authorization", admin).send({ value: 45 }).expect(200);
+    expect(saved.body.data).toMatchObject({ key: "private_file.retention_days", value: 45, updatedAt: expect.any(String) });
     const audit = await prisma.auditLog.findFirst({ where: { action: "system.setting.updated" } });
-    expect(audit).toMatchObject({ actorUserId: adminId, before: { value: 30 }, after: { value: 45 } });
+    expect(audit).toMatchObject({ actorUserId: adminId, before: { value: 365 }, after: { value: 45 } });
   });
 
   it("audits status changes, returns 404 for unknown users and revokes existing sessions permanently", async () => {

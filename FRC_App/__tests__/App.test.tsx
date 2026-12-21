@@ -5,6 +5,8 @@
 import {fireEvent, render, screen, waitFor} from '@testing-library/react-native';
 import App from '../App';
 import {queryClient} from '../src/shared/api/query-client';
+import {useSession} from '../src/shared/session/session-store';
+import type {AuthUser} from '../src/features/auth/api/auth-api';
 
 test('opens the public catalog and lets a guest enter the sign-in form', async () => {
   const fetchBeforeTest = globalThis.fetch;
@@ -45,6 +47,51 @@ test('the price filter requests matching offers from the catalog API', async () 
     expect(screen.getByRole('button', {name: 'Dưới 25.000 đ'})).toBeSelected();
   } finally {
     view.unmount();
+    queryClient.clear();
+    globalThis.fetch = fetchBeforeTest;
+  }
+});
+
+test.each([
+  ['quản trị viên', ['BUYER', 'ADMIN'], 'Mở quản trị'],
+  ['chủ cửa hàng', ['BUYER', 'MERCHANT'], 'Quản lý cửa hàng'],
+  ['người mua', ['BUYER'], 'Đăng ký cửa hàng'],
+] as [string, AuthUser['roles'], string][])('opens the separate settings tab as %s', async (_role, roles, managementLink) => {
+  const fetchBeforeTest = globalThis.fetch;
+  const user: AuthUser = {
+    id: 'settings-user', email: 'settings@example.com', displayName: 'Người thử cài đặt',
+    roles, status: 'ACTIVE', emailVerifiedAt: '2026-12-01T00:00:00Z',
+  };
+  useSession.setState({phase: 'ready', user});
+  globalThis.fetch = jest.fn().mockImplementation(async (input: RequestInfo) => {
+    const url = typeof input === 'string' ? input : input.url;
+    return {ok: true, status: 200, json: async () => ({
+      data: url.endsWith('/admin/dashboard')
+        ? {users: 1, merchants: 0, stores: 0, orders: 0, openReports: 0}
+        : {items: [], nextCursor: null, unreadCount: 0},
+      meta: {requestId: 'settings'},
+    })};
+  });
+  const view = render(<App />);
+  try {
+    fireEvent.press(screen.getByText('Cài đặt'));
+    expect(await screen.findByRole('button', {name: 'Thông báo'})).toBeOnTheScreen();
+    expect(screen.getByRole('button', {name: 'Yêu thích'})).toBeOnTheScreen();
+    const link = screen.getByRole('button', {name: managementLink});
+    if (roles.includes('ADMIN')) {
+      fireEvent.press(link);
+      expect(await screen.findByText('Tổng quan hoạt động')).toBeOnTheScreen();
+      expect(screen.getByRole('tab', {name: 'Tổng quan'})).toBeSelected();
+    } else {
+      expect(screen.queryByRole('button', {name: 'Mở quản trị'})).not.toBeOnTheScreen();
+      if (roles.includes('MERCHANT')) {
+        fireEvent.press(link);
+        expect(await screen.findByText('Hạn người mua được hủy đơn')).toBeOnTheScreen();
+      }
+    }
+  } finally {
+    view.unmount();
+    useSession.setState({phase: 'guest', user: null});
     queryClient.clear();
     globalThis.fetch = fetchBeforeTest;
   }

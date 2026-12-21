@@ -11,5 +11,6 @@ export interface OrderView {
   pickupCode?: string;
   pickupWindowStartAt: Date;
   pickupWindowEndAt: Date;
+  buyerCancellationDeadlineAt: Date | null;
   createdAt: Date;
 }

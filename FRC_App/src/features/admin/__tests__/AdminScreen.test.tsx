@@ -23,7 +23,7 @@ const buyer: AdminUser = {
   status: 'ACTIVE', createdAt: '2026-12-10T00:00:00.000Z',
 };
 const setting: AdminSetting = {
-  key: 'order.cancellation_cutoff_minutes', value: 30, minimum: 0, maximum: 1440, description: null, updatedAt: null,
+  key: 'private_file.retention_days', value: 365, minimum: 1, maximum: 3650, description: null, updatedAt: null,
 };
 const log: AdminAuditLog = {
   id: '42', action: 'user.status.changed', entityType: 'User', entityId: buyer.id,
@@ -103,22 +103,25 @@ test('requires a reason and confirmation before suspending an account', async ()
   });
 });
 
-test('validates setting bounds then saves a numeric value', async () => {
+test('only edits file retention and validates its bounds before saving', async () => {
   api.mockImplementation(async (path, options) => {
     if (options?.method === 'PUT') return {...setting, value: 45} as never;
-    if (path === '/admin/settings') return {items: [setting]} as never;
+    if (path === '/admin/settings') return {
+      items: [{...setting, key: 'order.cancellation_cutoff_minutes', value: 30, minimum: 0, maximum: 1440}, setting],
+    } as never;
     return {users: 1, merchants: 0, stores: 0, orders: 0, openReports: 0} as never;
   });
   showAdmin();
   openSection('Cấu hình');
-  fireEvent.changeText(await screen.findByLabelText('Số phút'), '1441');
+  fireEvent.changeText(await screen.findByLabelText('Số ngày'), '3651');
+  expect(screen.queryByLabelText('Số phút')).not.toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', {name: 'Lưu thay đổi'}));
-  expect(screen.getByText('Nhập số nguyên từ 0 đến 1440.')).toBeOnTheScreen();
+  expect(screen.getByText('Nhập số nguyên từ 1 đến 3650.')).toBeOnTheScreen();
   expect(api.mock.calls.some(([, options]) => options?.method === 'PUT')).toBe(false);
-  fireEvent.changeText(screen.getByLabelText('Số phút'), '45');
+  fireEvent.changeText(screen.getByLabelText('Số ngày'), '45');
   fireEvent.press(screen.getByRole('button', {name: 'Lưu thay đổi'}));
   expect(await screen.findByText('Đã lưu cấu hình.')).toBeOnTheScreen();
-  expect(api).toHaveBeenCalledWith('/admin/settings/order.cancellation_cutoff_minutes', {method: 'PUT', body: {value: 45}});
+  expect(api).toHaveBeenCalledWith('/admin/settings/private_file.retention_days', {method: 'PUT', body: {value: 45}});
 });
 
 test('shows the audit reason and follows the server cursor for the next page', async () => {

@@ -28,6 +28,8 @@ Backend mặc định chạy cổng `3000`, REST ở `/api/v1`, Swagger ở `/do
 
 ## Chạy app cục bộ
 
+Trên Windows, xem [các lệnh PowerShell để chạy backend và mở app trên máy ảo Android](FRC_App/README.md#chạy-android).
+
 Android cần Android Studio, Android SDK, JDK và máy ảo hoặc thiết bị có ADB. Build iOS cần macOS, Xcode và CocoaPods. Xem [hướng dẫn React Native CLI của app](FRC_App/README.md).
 
 Ở terminal thứ hai, từ thư mục gốc, cài thư viện và chạy Metro.

@@ -1,9 +1,11 @@
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
 import { AccessPolicyService } from "../access/access-policy.service";
 import { AppError } from "../common/errors/app-error";
+import { DEFAULT_BUYER_CANCELLATION_CUTOFF_MINUTES } from "../common/settings/buyer-cancellation";
 import type { CreateMerchantDto } from "./dto/create-merchant.dto";
 import type { BusinessHourDto, CreateStoreDto } from "./dto/create-store.dto";
-import { MerchantRepository } from "./repositories/merchant.repository";
+import type { StoreCancellationPoliciesDto, StoreCancellationPolicyDto } from "./dto/store-cancellation-policy.dto";
+import { MerchantRepository, type StoreCancellationPolicyRow } from "./repositories/merchant.repository";
 import { EntitlementService } from "../subscriptions/entitlement.service";
 
 @Injectable()
@@ -41,6 +43,21 @@ export class MerchantsService {
     return { items: await this.merchants.listStores(merchantId) };
   }
 
+  async listCancellationPolicies(userId: string): Promise<StoreCancellationPoliciesDto> {
+    await this.requireActiveOwner(userId);
+    const stores = await this.merchants.listOwnedStoreCancellationPolicies(userId);
+    return { items: stores.map(toCancellationPolicy) };
+  }
+
+  async updateCancellationPolicy(userId: string, storeId: string, cutoffMinutes: number): Promise<StoreCancellationPolicyDto> {
+    const store = await this.merchants.updateOwnedStoreCancellationPolicy(userId, storeId, cutoffMinutes);
+    if (!store) {
+      await this.requireActiveOwner(userId);
+      throw new AppError("NOT_FOUND", HttpStatus.NOT_FOUND, "Resource not found");
+    }
+    return toCancellationPolicy(store);
+  }
+
   async submitMerchantVerification(userId: string, merchantId: string) {
     await this.policy.requireMerchantAccess(userId, merchantId, "OWNER");
     return this.merchants.submitMerchantVerification(merchantId);
@@ -65,6 +82,12 @@ export class MerchantsService {
     }
   }
 
+  private async requireActiveOwner(userId: string): Promise<void> {
+    if (!await this.merchants.hasActiveOwnerMembership(userId)) {
+      throw new AppError("FORBIDDEN", HttpStatus.FORBIDDEN, "This action requires an active store owner membership");
+    }
+  }
+
   private validationError(): AppError {
     return new AppError(
       "VALIDATION_ERROR",
@@ -72,4 +95,13 @@ export class MerchantsService {
       "Store business hours are invalid",
     );
   }
+}
+
+function toCancellationPolicy(store: StoreCancellationPolicyRow): StoreCancellationPolicyDto {
+  return {
+    storeId: store.id,
+    storeName: store.name,
+    merchantName: store.merchant.displayName,
+    cutoffMinutes: store.buyerCancellationCutoffMinutes ?? DEFAULT_BUYER_CANCELLATION_CUTOFF_MINUTES,
+  };
 }

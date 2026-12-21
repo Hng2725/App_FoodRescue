@@ -1187,6 +1187,123 @@
         ]
       }
     },
+    "/api/v1/me/store-cancellation-policies": {
+      "get": {
+        "operationId": "StoresController_listCancellationPolicies_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StoreCancellationPoliciesDto"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "requestId"
+                      ],
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "cursor": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "stores"
+        ]
+      }
+    },
+    "/api/v1/stores/{storeId}/cancellation-policy": {
+      "put": {
+        "operationId": "StoresController_updateCancellationPolicy_v1",
+        "parameters": [
+          {
+            "name": "storeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStoreCancellationPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StoreCancellationPolicyDto"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "requestId"
+                      ],
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "cursor": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "stores"
+        ]
+      }
+    },
     "/api/v1/stores/{storeId}": {
       "patch": {
         "operationId": "StoresController_update_v1",
@@ -4520,6 +4637,59 @@
         "type": "object",
         "properties": {}
       },
+      "StoreCancellationPolicyDto": {
+        "type": "object",
+        "properties": {
+          "storeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "storeName": {
+            "type": "string"
+          },
+          "merchantName": {
+            "type": "string"
+          },
+          "cutoffMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1440
+          }
+        },
+        "required": [
+          "storeId",
+          "storeName",
+          "merchantName",
+          "cutoffMinutes"
+        ]
+      },
+      "StoreCancellationPoliciesDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreCancellationPolicyDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "UpdateStoreCancellationPolicyDto": {
+        "type": "object",
+        "properties": {
+          "cutoffMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1440
+          }
+        },
+        "required": [
+          "cutoffMinutes"
+        ]
+      },
       "InviteStaffDto": {
         "type": "object",
         "properties": {}
@@ -5124,7 +5294,6 @@
       "EditableSettingKey": {
         "type": "string",
         "enum": [
-          "order.cancellation_cutoff_minutes",
           "private_file.retention_days"
         ]
       },

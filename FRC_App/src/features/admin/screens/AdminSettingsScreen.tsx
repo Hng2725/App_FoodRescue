@@ -11,18 +11,20 @@ import {
   AdminLoadError, AdminSectionTitle, adminDate, adminStyles, settingLabels, useAdminListPadding,
 } from '../components/admin-shared';
 
+const retentionKey = 'private_file.retention_days';
+
 function SettingForm({setting, userId}: {setting: AdminSetting; userId: string}) {
   const [draft, setDraft] = useState<string>();
   const [attempted, setAttempted] = useState(false);
   const client = useQueryClient();
   const keys = adminKeys(userId);
-  const {title, unit, help} = settingLabels[setting.key];
+  const {title, unit, help} = settingLabels[retentionKey];
   const text = draft ?? String(setting.value);
   const numeric = Number(text);
   const valid = /^\d+$/.test(text.trim()) && Number.isInteger(numeric) &&
     numeric >= setting.minimum && numeric <= setting.maximum;
   const mutation = useMutation({
-    mutationFn: (value: number) => adminApi.updateSetting(setting.key, value),
+    mutationFn: (value: number) => adminApi.updateSetting(retentionKey, value),
     onSuccess: async saved => {
       client.setQueryData<AdminSettings>(keys.settings, previous => previous && ({
         items: previous.items.map(current => current.key === saved.key ? saved : current),
@@ -65,6 +67,7 @@ function SettingForm({setting, userId}: {setting: AdminSetting; userId: string})
 
 export function AdminSettingsScreen({userId}: {userId: string}) {
   const settings = useApiResource<AdminSettings>(adminKeys(userId).settings, adminSettingsPath);
+  const retention = settings.data?.items.find(setting => setting.key === retentionKey);
   const padding = useAdminListPadding();
   return (
     <ScrollView contentContainerStyle={[adminStyles.section, padding]} keyboardShouldPersistTaps="handled" refreshControl={
@@ -73,8 +76,8 @@ export function AdminSettingsScreen({userId}: {userId: string}) {
       <AdminSectionTitle>Cấu hình hệ thống</AdminSectionTitle>
       {settings.isPending ? <LoadingState />
         : !settings.data ? <AdminLoadError title="Chưa tải được cấu hình" error={settings.error} onRetry={() => {settings.refetch();}} />
-          : settings.data.items.length === 0 ? <EmptyState title="Chưa có cấu hình" />
-            : settings.data.items.map(setting => <SettingForm key={setting.key} setting={setting} userId={userId} />)}
+          : retention ? <SettingForm setting={retention} userId={userId} />
+            : <EmptyState title="Chưa có cấu hình" />}
       {settings.isRefetchError ? (
         <AdminLoadError title="Chưa cập nhật được cấu hình" error={settings.error} onRetry={() => {settings.refetch();}} />
       ) : null}

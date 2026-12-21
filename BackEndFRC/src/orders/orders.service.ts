@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import { AppError } from "../common/errors/app-error";
+import { buyerCancellationDeadline } from "../common/settings/buyer-cancellation";
 import type { AuthenticatedPrincipal } from "../access/contracts/authenticated-principal";
 import { OrderNumberService } from "./order-number.service";
 import { AccessPolicyService } from "../access/access-policy.service";
@@ -39,8 +40,10 @@ export class OrdersService {
     const order = await this.orders.getForStudent(studentId, orderId);
     if (order === null) throw new AppError("NOT_FOUND", 404, "Resource not found");
     this.policy.assertTransition(order.status, "CANCELLED");
-    this.policy.assertStudentCanCancel(new Date(), order.pickupWindowStartAt, await this.orders.cancellationCutoffMinutes());
-    return this.safe(await this.orders.transition({ orderId, from: [order.status], to: "CANCELLED", actorUserId: studentId, reason: reason?.trim() || "Cancelled by student", now: new Date(), releaseInventory: true }));
+    const now = new Date();
+    const deadline = order.buyerCancellationDeadlineAt ?? buyerCancellationDeadline(order.pickupWindowStartAt, null);
+    this.policy.assertBuyerCanCancel(now, deadline);
+    return this.safe(await this.orders.transition({ orderId, from: [order.status], to: "CANCELLED", actorUserId: studentId, reason: reason?.trim() || "Cancelled by student", now, releaseInventory: true }));
   }
 
   async regeneratePickupCode(studentId: string, orderId: string) {

@@ -29,12 +29,13 @@ interface ButtonProps {
   label: string;
   icon?: ReactNode;
   onPress(): void;
-  variant?: 'primary' | 'secondary' | 'plain';
+  variant?: 'primary' | 'secondary' | 'plain' | 'destructive';
   busy?: boolean;
   disabled?: boolean;
 }
 
 export function Button({label, icon, onPress, variant = 'primary', busy, disabled}: ButtonProps) {
+  const color = variant === 'primary' ? colors.surface : variant === 'destructive' ? colors.danger : colors.primary;
   return (
     <Pressable
       accessibilityRole="button"
@@ -44,8 +45,8 @@ export function Button({label, icon, onPress, variant = 'primary', busy, disable
       onPress={onPress}
       style={({pressed}) => [styles.button, variant === 'primary' ? styles.primary : variant === 'secondary' ? styles.secondary : styles.plain,
         (disabled || pressed) && styles.dimmed]}>
-      {busy ? <ActivityIndicator color={variant === 'primary' ? colors.surface : colors.primary} /> : icon}
-      <Text style={[styles.buttonText, variant === 'primary' && styles.primaryText]}>{label}</Text>
+      {busy ? <ActivityIndicator color={color} /> : icon}
+      <Text style={[styles.buttonText, {color}]}>{label}</Text>
     </Pressable>
   );
 }
@@ -96,8 +97,7 @@ const styles = StyleSheet.create({
   secondary: {backgroundColor: colors.tint, borderWidth: 1, borderColor: colors.border},
   plain: {backgroundColor: 'transparent'},
   dimmed: {opacity: 0.67},
-  buttonText: {fontSize: 15, fontWeight: '700', textAlign: 'center', color: colors.primary, flexShrink: 1},
-  primaryText: {color: colors.surface},
+  buttonText: {fontSize: 15, fontWeight: '700', textAlign: 'center', flexShrink: 1},
   card: {backgroundColor: colors.surface, borderRadius: radii.medium, borderWidth: 1, borderColor: colors.border, padding: 16},
   badge: {alignSelf: 'flex-start', borderRadius: radii.pill, backgroundColor: colors.tint, paddingHorizontal: 10, paddingVertical: 5},
   badgeText: {color: colors.primary, fontWeight: '700', fontSize: 12},

@@ -9,9 +9,9 @@ describe("OrderPolicyService", () => {
     expect(() => policy.assertTransition("READY_FOR_PICKUP", "COMPLETED")).not.toThrow();
     expect(() => policy.assertTransition("COMPLETED", "CANCELLED")).toThrow();
   });
-  it("uses the exact student cancellation cutoff boundary", () => {
-    const pickup = new Date("2026-10-27T10:00:00Z");
-    expect(() => policy.assertStudentCanCancel(new Date("2026-10-27T09:30:00Z"), pickup, 30)).not.toThrow();
-    expect(() => policy.assertStudentCanCancel(new Date("2026-10-27T09:30:00.001Z"), pickup, 30)).toThrow();
+  it("allows customer cancellation up to the recorded deadline", () => {
+    const deadline = new Date("2026-10-27T09:30:00Z");
+    expect(() => policy.assertBuyerCanCancel(new Date("2026-10-27T09:30:00Z"), deadline)).not.toThrow();
+    expect(() => policy.assertBuyerCanCancel(new Date("2026-10-27T09:30:00.001Z"), deadline)).toThrow();
   });
 });

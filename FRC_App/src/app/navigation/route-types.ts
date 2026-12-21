@@ -6,12 +6,14 @@ export type MainTabsParamList = {
   Cart: {offerId?: string} | undefined;
   Orders: undefined;
   Account: undefined;
+  Settings: undefined;
 };
 
 export type RootParamList = {
   Main: NavigatorScreenParams<MainTabsParamList> | undefined;
   Login: undefined;
   Register: undefined;
+  EditProfile: undefined;
   ForgotPassword: undefined;
   Verification: {token?: string} | undefined;
   ResetPassword: {token?: string} | undefined;

@@ -89,7 +89,7 @@ function UserRow({account, onChange}: {account: AdminUser; onChange(change: Stat
         ) : null}
       </View>
       <View style={styles.userActions}>
-        <Text style={[styles.status, account.status === 'SUSPENDED' && styles.suspended]}>{statusLabels[account.status]}</Text>
+        <Text style={[styles.status, styles[account.status]]}>{statusLabels[account.status]}</Text>
         {account.status === 'DELETED' ? null : (
           <Button label={suspend ? 'Đình chỉ' : 'Kích hoạt lại'} variant="plain" onPress={() => onChange({account, action})} />
         )}
@@ -139,8 +139,11 @@ const styles = StyleSheet.create({
   },
   account: {gap: spacing.xs},
   userActions: {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between'},
-  status: {backgroundColor: colors.tint, color: colors.primary, fontSize: 13, fontWeight: '700', padding: spacing.sm, borderRadius: radii.small},
-  suspended: {color: colors.danger, backgroundColor: colors.dangerSurface},
+  status: {fontSize: 13, fontWeight: '700', padding: spacing.sm, borderRadius: radii.small},
+  ACTIVE: {color: colors.success, backgroundColor: colors.successSurface},
+  PENDING: {color: colors.warning, backgroundColor: colors.warningSurface},
+  SUSPENDED: {color: colors.danger, backgroundColor: colors.dangerSurface},
+  DELETED: {color: colors.muted, backgroundColor: colors.background},
   overlay: {
     flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(21, 45, 66, 0.48)', padding: spacing.lg,
   },
