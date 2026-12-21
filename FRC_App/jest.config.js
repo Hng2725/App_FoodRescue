@@ -15,5 +15,9 @@ module.exports = {
     'src/shared/session/session-store.ts',
     'src/features/auth/validation.ts',
     'src/app/navigation/linking.ts',
+    'src/features/cart/api/cart-api.ts',
+    'src/features/orders/checkout-attempt.ts',
+    'src/features/orders/api/orders-api.ts',
+    'src/features/engagement/api/engagement-api.ts',
   ],
 };

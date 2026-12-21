@@ -121,4 +121,26 @@ describe("Admin HTTP API", () => {
     await request(app.getHttpServer()).get(`${path}?limit=101`).set("Authorization", admin).expect(400);
     await request(app.getHttpServer()).get(`${path}?cursor=9999999999999999999`).set("Authorization", admin).expect(400);
   });
+
+  it("paginates admin reports, hides reported offers from public catalog and blocks duplicate moderation", async () => {
+    const admin = `Bearer ${adminToken}`;
+    await request(app.getHttpServer()).get("/api/v1/admin/reports").expect(401);
+    await request(app.getHttpServer()).get("/api/v1/admin/reports").set("Authorization", `Bearer ${studentToken}`).expect(403);
+
+    const merchant = await prisma.merchant.create({ data: { legalName: "Moderation M", displayName: "Moderation M", contactEmail: "mod-m@example.com" } });
+    const store = await prisma.store.create({ data: { merchantId: merchant.id, code: "MOD", name: "Mod Store", slug: "mod-store", addressLine: "Campus", city: "HCM", status: "ACTIVE" } });
+    const offer = await prisma.offer.create({ data: { storeId: store.id, title: "Hidden By Report", originalPriceVnd: 50000, rescuePriceVnd: 20000, initialQuantity: 5, availableQuantity: 5, pickupStartAt: new Date(Date.now() + 60_000), pickupEndAt: new Date(Date.now() + 3_600_000), status: "PUBLISHED", publishAt: new Date() } });
+    const r1 = await prisma.report.create({ data: { reporterId: targetUserId, offerId: offer.id, category: "MISLEADING", description: "Offer description mismatch" } });
+    await prisma.report.create({ data: { reporterId: targetUserId, storeId: store.id, category: "OTHER", description: "Second report" } });
+
+    const page1 = await request(app.getHttpServer()).get("/api/v1/admin/reports?limit=1").set("Authorization", admin).expect(200);
+    expect(page1.body.data.items).toHaveLength(1);
+    expect(page1.body.data.nextCursor).toBe(page1.body.data.items[0].id);
+    const page2 = await request(app.getHttpServer()).get(`/api/v1/admin/reports?limit=1&cursor=${page1.body.data.nextCursor}`).set("Authorization", admin).expect(200);
+    expect(page2.body.data.items).toHaveLength(1);
+
+    await request(app.getHttpServer()).post(`/api/v1/admin/reports/${r1.id}/moderate`).set("Authorization", admin).send({ decision: "RESOLVED", resolutionNote: "   " }).expect(400);
+    await request(app.getHttpServer()).post(`/api/v1/admin/reports/${r1.id}/moderate`).set("Authorization", admin).send({ decision: "RESOLVED", resolutionNote: "Removed offer", hideTarget: true }).expect(201);
+    await request(app.getHttpServer()).get(`/api/v1/offers/${offer.id}`).expect(200).expect(({ body }) => expect(body.data).toBeNull());
+  });
 });

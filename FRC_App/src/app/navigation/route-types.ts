@@ -9,6 +9,13 @@ export type MainTabsParamList = {
   Settings: undefined;
 };
 
+export type ReportTargetParams =
+  | {reportedUserId: string; storeId?: never; offerId?: never; orderId?: never; reviewId?: never; targetLabel?: string}
+  | {storeId: string; reportedUserId?: never; offerId?: never; orderId?: never; reviewId?: never; targetLabel?: string}
+  | {offerId: string; reportedUserId?: never; storeId?: never; orderId?: never; reviewId?: never; targetLabel?: string}
+  | {orderId: string; reportedUserId?: never; storeId?: never; offerId?: never; reviewId?: never; targetLabel?: string}
+  | {reviewId: string; reportedUserId?: never; storeId?: never; offerId?: never; orderId?: never; targetLabel?: string};
+
 export type RootParamList = {
   Main: NavigatorScreenParams<MainTabsParamList> | undefined;
   Login: undefined;
@@ -23,8 +30,13 @@ export type RootParamList = {
   Stores: undefined;
   Favorites: undefined;
   Notifications: undefined;
-  OrderDetail: {orderId: string};
+  Checkout: undefined;
+  OrderDetail: {orderId: string; initialPickupCode?: string};
   StoreOrders: {storeId: string};
+  StoreOrderDetail: {storeId: string; orderId: string};
+  ReviewEditor: {orderId: string; storeId?: string; reviewId?: string; initialRating?: number; initialComment?: string | null};
+  ReportForm: ReportTargetParams;
+  MyReports: undefined;
   Merchant: undefined;
   MerchantOnboarding: undefined;
   Admin: undefined;

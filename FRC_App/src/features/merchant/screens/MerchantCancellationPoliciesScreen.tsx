@@ -79,7 +79,7 @@ function EditPolicy({store, userId, onClose, onSaved}: {
   );
 }
 
-function PolicyList({userId}: {userId: string}) {
+function PolicyList({userId, onOpenOrders}: {userId: string; onOpenOrders?(storeId: string): void}) {
   const query = useApiResource<StoreCancellationPolicies>(policiesKey(userId), cancellationPoliciesPath);
   const [selectedId, setSelectedId] = useState<string>();
   const [notice, setNotice] = useState('');
@@ -124,6 +124,7 @@ function PolicyList({userId}: {userId: string}) {
               <Text style={styles.minutes}>{item.cutoffMinutes} phút trước giờ nhận</Text>
               <Button label="Chỉnh sửa" variant="secondary" onPress={() => {setNotice(''); setSelectedId(item.storeId);}} />
             </View>
+            {onOpenOrders ? <Button label="Xem đơn chi nhánh" variant="plain" onPress={() => onOpenOrders(item.storeId)} /> : null}
           </Card>
         )} />
       {selected ? (
@@ -134,13 +135,13 @@ function PolicyList({userId}: {userId: string}) {
   );
 }
 
-export function MerchantCancellationPoliciesScreen({onLogin}: {onLogin(): void}) {
+export function MerchantCancellationPoliciesScreen({onLogin, onOpenOrders}: {onLogin(): void; onOpenOrders?(storeId: string): void}) {
   const user = useSession(state => state.user);
   if (!user) return <Screen><EmptyState title="Đăng nhập để quản lý chi nhánh" actionLabel="Đăng nhập" onAction={onLogin} /></Screen>;
   if (!user.roles.includes('MERCHANT')) {
     return <Screen><ErrorState title="Bạn chưa có quyền chỉnh hạn hủy đơn" message={ownerRequired} /></Screen>;
   }
-  return <PolicyList key={user.id} userId={user.id} />;
+  return <PolicyList key={user.id} userId={user.id} onOpenOrders={onOpenOrders} />;
 }
 
 const styles = StyleSheet.create({

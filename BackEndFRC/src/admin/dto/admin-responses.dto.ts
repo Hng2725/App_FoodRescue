@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { editableSettingKeys, type EditableSettingKey } from "../../common/settings/system-settings";
-import { AccountStatus, GlobalRole } from "../../generated/prisma/enums";
+import { AccountStatus, GlobalRole, ReportStatus } from "../../generated/prisma/enums";
 
 export class AdminDashboardDto {
   @ApiProperty({ type: Number }) users!: number;
@@ -59,4 +59,26 @@ class AdminAuditLogDto {
 export class AdminAuditLogsDto {
   @ApiProperty({ type: AdminAuditLogDto, isArray: true }) items!: AdminAuditLogDto[];
   @ApiProperty({ type: String, nullable: true }) nextCursor!: string | null;
+}
+
+export class AdminReportDto {
+  @ApiProperty({ type: String, format: "uuid" }) id!: string;
+  @ApiProperty({ type: String, format: "uuid" }) reporterId!: string;
+  @ApiProperty({ type: String, format: "uuid", nullable: true }) reportedUserId!: string | null;
+  @ApiProperty({ type: String, format: "uuid", nullable: true }) storeId!: string | null;
+  @ApiProperty({ type: String, format: "uuid", nullable: true }) offerId!: string | null;
+  @ApiProperty({ type: String, format: "uuid", nullable: true }) orderId!: string | null;
+  @ApiProperty({ type: String, format: "uuid", nullable: true }) reviewId!: string | null;
+  @ApiProperty({ type: String }) category!: string;
+  @ApiProperty({ type: String }) description!: string;
+  @ApiProperty({ enum: ReportStatus, enumName: "ReportStatus" }) status!: ReportStatus;
+  @ApiProperty({ type: String, nullable: true }) resolutionNote!: string | null;
+  @ApiProperty({ type: String, format: "date-time", nullable: true }) resolvedAt!: Date | null;
+  @ApiProperty({ type: String, format: "date-time" }) createdAt!: Date;
+  @ApiProperty({ type: String, format: "date-time" }) updatedAt!: Date;
+}
+
+export class AdminReportsDto {
+  @ApiProperty({ type: AdminReportDto, isArray: true }) items!: AdminReportDto[];
+  @ApiProperty({ type: String, format: "uuid", nullable: true }) nextCursor!: string | null;
 }

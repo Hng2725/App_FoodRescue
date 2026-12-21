@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { AppError } from "../common/errors/app-error";
-import type { AdminAuditPageDto, AdminUsersPageDto } from "./dto/admin-page.dto";
+import type { AdminAuditPageDto, AdminReportsPageDto, AdminUsersPageDto } from "./dto/admin-page.dto";
 import { AdminRepository } from "./repositories/admin.repository";
 
 @Injectable()
@@ -9,7 +9,7 @@ export class AdminQueryService {
   dashboard() { return this.admin.dashboard(); }
   studentQueue() { return this.admin.studentQueue().then((items) => ({ items })); }
   storeQueue() { return this.admin.storeQueue().then((items) => ({ items })); }
-  reportQueue() { return this.admin.reportQueue().then((items) => ({ items })); }
+  reportQueue({ cursor, limit }: AdminReportsPageDto = { limit: 20 } as AdminReportsPageDto) { return this.admin.reportQueue(cursor, limit); }
   users({ cursor, limit }: AdminUsersPageDto) { return this.admin.users(cursor, limit); }
   merchants() { return this.admin.merchants().then((items) => ({ items })); }
   stores() { return this.admin.stores().then((items) => ({ items })); }
