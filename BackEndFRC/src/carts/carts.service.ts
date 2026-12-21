@@ -15,8 +15,7 @@ export class CartsService {
     if (!Number.isInteger(quantity) || quantity <= 0) throw new AppError("VALIDATION_ERROR", 400, "Quantity must be a positive integer");
     const offer = await this.carts.findOfferForCart(offerId);
     const now = new Date();
-    const storeClosed = offer?.store !== undefined && (offer.store.deletedAt !== null || offer.store.status !== "ACTIVE");
-    if (offer === null || offer.status !== "PUBLISHED" || offer.pickupEndAt <= now || offer.deletedAt !== null || storeClosed) throw new AppError("NOT_FOUND", 404, "Offer is not available");
+    if (offer === null || offer.status !== "PUBLISHED" || offer.pickupEndAt <= now || offer.deletedAt !== null) throw new AppError("NOT_FOUND", 404, "Offer is not available");
     const current = await this.carts.getActiveRecord(userId);
     if (current !== null && current.storeId !== null && current.storeId !== offer.storeId) throw new AppError("CART_STORE_CONFLICT", 409, "Clear the cart before choosing another store");
     return this.toView(await this.carts.setItem(userId, offerId, offer.storeId, quantity));
@@ -26,24 +25,14 @@ export class CartsService {
   async clear(userId: string) { return this.toView(await this.carts.clear(userId)); }
 
   private toView(cart: CartRecord | null): CartView {
-    if (cart === null) return { id: null, storeId: null, storeName: null, items: [], previewTotalVnd: 0, authoritative: false };
+    if (cart === null) return { id: null, storeId: null, items: [], previewTotalVnd: 0, authoritative: false };
     const now = new Date();
     const items = cart.items.map(({ offer, quantity }) => {
       const warnings: string[] = [];
       if (offer.deletedAt !== null || offer.status !== "PUBLISHED" || offer.pickupEndAt <= now) warnings.push("UNAVAILABLE");
       if (quantity > offer.availableQuantity) warnings.push("INSUFFICIENT_STOCK");
-      return {
-        offerId: offer.id,
-        title: offer.title,
-        quantity,
-        unitPriceVnd: offer.rescuePriceVnd,
-        lineTotalVnd: offer.rescuePriceVnd * quantity,
-        availableQuantity: offer.availableQuantity,
-        imageFileId: offer.images?.[0]?.fileId ?? null,
-        warnings,
-      };
+      return { offerId: offer.id, title: offer.title, quantity, unitPriceVnd: offer.rescuePriceVnd, lineTotalVnd: offer.rescuePriceVnd * quantity, availableQuantity: offer.availableQuantity, warnings };
     });
-    const storeName = cart.store?.name ?? cart.items[0]?.offer.store.name ?? null;
-    return { id: cart.id, storeId: cart.storeId, storeName, items, previewTotalVnd: items.reduce((sum, item) => sum + item.lineTotalVnd, 0), authoritative: false };
+    return { id: cart.id, storeId: cart.storeId, items, previewTotalVnd: items.reduce((sum, item) => sum + item.lineTotalVnd, 0), authoritative: false };
   }
 }

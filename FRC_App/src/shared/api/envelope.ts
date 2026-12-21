@@ -42,12 +42,6 @@ const messages: Record<string, string> = {
   SESSION_CHANGED: 'Phiên đã thay đổi. Vui lòng thực hiện lại thao tác.',
   INVALID_API_PATH: 'Đường dẫn API không hợp lệ.',
   MISSING_API_URL: 'Ứng dụng chưa có địa chỉ máy chủ.',
-  CART_STORE_CONFLICT: 'Giỏ hiện có món từ cửa hàng khác. Xóa giỏ hiện tại để đổi cửa hàng.',
-  CART_EMPTY: 'Giỏ hàng đang trống hoặc đã thay đổi.',
-  OFFER_OUT_OF_STOCK: 'Một số phần ăn đã hết suất hoặc không còn mở bán.',
-  IDEMPOTENCY_CONFLICT: 'Yêu cầu đặt đơn không khớp với giỏ hiện tại. Vui lòng kiểm tra lại.',
-  IDEMPOTENCY_KEY_REQUIRED: 'Thiếu mã chống trùng yêu cầu đặt đơn.',
-  REVIEW_ALREADY_EXISTS: 'Đơn hàng này đã được đánh giá.',
 };
 
 export function errorMessage(error: unknown) {

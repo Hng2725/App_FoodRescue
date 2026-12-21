@@ -30,23 +30,7 @@ export class AdminRepository {
   dashboard() { return Promise.all([this.prisma.user.count(), this.prisma.merchant.count({ where: { deletedAt: null } }), this.prisma.store.count({ where: { deletedAt: null } }), this.prisma.order.count(), this.prisma.report.count({ where: { status: { in: ["OPEN", "IN_REVIEW"] } } })]).then(([users, merchants, stores, orders, openReports]) => ({ users, merchants, stores, orders, openReports })); }
   studentQueue() { return this.prisma.studentVerification.findMany({ where: { status: "PENDING" }, include: { student: { include: { user: { select: { id: true, email: true, displayName: true } } } }, documentFile: { select: { id: true, originalName: true, mimeType: true } } }, orderBy: { submittedAt: "asc" } }); }
   storeQueue() { return this.prisma.storeVerification.findMany({ where: { status: "PENDING" }, include: { store: true }, orderBy: { submittedAt: "asc" } }); }
-  async reportQueue(cursor?: string, limit = 20) {
-    let pivot: { id: string; createdAt: Date } | null = null;
-    if (cursor !== undefined) {
-      pivot = await this.prisma.report.findFirst({ where: { id: cursor, status: { in: ["OPEN", "IN_REVIEW"] } }, select: { id: true, createdAt: true } });
-      if (pivot === null) return { items: [], nextCursor: null };
-    }
-    const records = await this.prisma.report.findMany({
-      where: {
-        status: { in: ["OPEN", "IN_REVIEW"] },
-        ...(pivot === null ? {} : { OR: [{ createdAt: { gt: pivot.createdAt } }, { createdAt: pivot.createdAt, id: { gt: pivot.id } }] }),
-      },
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      take: limit + 1,
-    });
-    const items = records.slice(0, limit);
-    return { items, nextCursor: records.length > limit ? items.at(-1)!.id : null };
-  }
+  reportQueue() { return this.prisma.report.findMany({ where: { status: { in: ["OPEN", "IN_REVIEW"] } }, orderBy: { createdAt: "asc" } }); }
   async users(cursor?: string, limit = 20) {
     const records = await this.prisma.user.findMany({
       select: adminUserSelect,
@@ -88,31 +72,7 @@ export class AdminRepository {
 
   reviewStudent(actorUserId: string, id: string, decision: "APPROVED" | "REJECTED", reason?: string) { return this.prisma.$transaction(async (tx) => { const item = await tx.studentVerification.findUnique({ where: { id } }); if (item === null) throw new AppError("NOT_FOUND", 404, "Resource not found"); if (item.status !== "PENDING") throw new AppError("VALIDATION_ERROR", 409, "Verification was already reviewed"); await tx.studentVerification.update({ where: { id }, data: { status: decision, rejectionReason: reason, reviewedAt: new Date(), reviewerId: actorUserId } }); await tx.studentProfile.update({ where: { userId: item.studentId }, data: { verification: decision } }); await this.audit.record(tx, { actorUserId }, { action: "student.verification.reviewed", entityType: "StudentVerification", entityId: id, before: { status: item.status }, after: { status: decision, reason } }); return tx.studentVerification.findUniqueOrThrow({ where: { id } }); }); }
   reviewStore(actorUserId: string, id: string, decision: "APPROVED" | "REJECTED", reason?: string) { return this.prisma.$transaction(async (tx) => { const item = await tx.storeVerification.findUnique({ where: { id }, include: { store: true } }); if (item === null) throw new AppError("NOT_FOUND", 404, "Resource not found"); if (item.status !== "PENDING") throw new AppError("VALIDATION_ERROR", 409, "Verification was already reviewed"); await tx.storeVerification.update({ where: { id }, data: { status: decision, notes: reason, reviewedAt: new Date(), reviewerId: actorUserId } }); const status = decision === "APPROVED" ? "ACTIVE" : "DRAFT"; await tx.store.update({ where: { id: item.storeId }, data: { status } }); await this.audit.record(tx, { actorUserId, merchantId: item.store.merchantId, storeId: item.storeId }, { action: "store.verification.reviewed", entityType: "StoreVerification", entityId: id, before: { status: item.status }, after: { status: decision, reason } }); return tx.storeVerification.findUniqueOrThrow({ where: { id } }); }); }
-  moderateReport(actorUserId: string, id: string, decision: "RESOLVED" | "DISMISSED", note: string, hideTarget: boolean) {
-    return this.prisma.$transaction(async (tx) => {
-      const report = await tx.report.findUnique({ where: { id } });
-      if (report === null) throw new AppError("NOT_FOUND", 404, "Resource not found");
-      const changed = await tx.report.updateMany({
-        where: { id, status: { in: ["OPEN", "IN_REVIEW"] } },
-        data: { status: decision, resolutionNote: note, resolvedAt: new Date() },
-      });
-      if (changed.count !== 1) throw new AppError("VALIDATION_ERROR", 409, "Report was already moderated");
-      if (hideTarget && report.reviewId !== null) {
-        await tx.review.updateMany({ where: { id: report.reviewId }, data: { isHidden: true } });
-      }
-      if (hideTarget && report.offerId !== null) {
-        await tx.offer.updateMany({ where: { id: report.offerId, deletedAt: null }, data: { status: "CANCELLED" } });
-      }
-      await this.audit.record(tx, { actorUserId, storeId: report.storeId ?? undefined }, {
-        action: "report.moderated",
-        entityType: "Report",
-        entityId: id,
-        before: { status: report.status },
-        after: { status: decision, resolutionNote: note, hideTarget },
-      });
-      return tx.report.findUniqueOrThrow({ where: { id } });
-    });
-  }
+  moderateReport(actorUserId: string, id: string, decision: "RESOLVED" | "DISMISSED", note: string, hideTarget: boolean) { return this.prisma.$transaction(async (tx) => { const report = await tx.report.findUnique({ where: { id } }); if (report === null) throw new AppError("NOT_FOUND", 404, "Resource not found"); if (!["OPEN", "IN_REVIEW"].includes(report.status)) throw new AppError("VALIDATION_ERROR", 409, "Report was already moderated"); if (hideTarget && report.reviewId !== null) await tx.review.update({ where: { id: report.reviewId }, data: { isHidden: true } }); if (hideTarget && report.offerId !== null) await tx.offer.update({ where: { id: report.offerId }, data: { status: "CANCELLED" } }); const updated = await tx.report.update({ where: { id }, data: { status: decision, resolutionNote: note, resolvedAt: new Date() } }); await this.audit.record(tx, { actorUserId }, { action: "report.moderated", entityType: "Report", entityId: id, before: { status: report.status }, after: { status: decision, hideTarget } }); return updated; }); }
   moderateUser(actorUserId: string, id: string, suspended: boolean, reason?: string) {
     return this.prisma.$transaction(async (tx) => {
       await lockUserSessions(tx, id);
