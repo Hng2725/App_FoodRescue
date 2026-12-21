@@ -12,14 +12,23 @@ import {AccountScreen} from '../../features/account/screens/AccountScreen';
 import {AdminScreen} from '../../features/admin/screens/AdminScreen';
 import type {AuthUser} from '../../features/auth/api/auth-api';
 import {AuthScreen} from '../../features/auth/screens/AuthScreen';
+import {CartScreen} from '../../features/cart/screens/CartScreen';
 import {ExploreScreen} from '../../features/discovery/ExploreScreen';
 import {OfferDetailScreen} from '../../features/discovery/OfferDetailScreen';
 import {FavoritesScreen} from '../../features/discovery/FavoritesScreen';
 import {StoreDetailScreen} from '../../features/discovery/StoreDetailScreen';
 import {StoresScreen} from '../../features/discovery/StoresScreen';
-import {StoreReviewsScreen} from '../../features/discovery/StoreReviewsScreen';
+import {MyReportsScreen} from '../../features/engagement/screens/MyReportsScreen';
+import {ReportFormScreen} from '../../features/engagement/screens/ReportFormScreen';
+import {ReviewEditorScreen} from '../../features/engagement/screens/ReviewEditorScreen';
+import {StoreReviewsScreen} from '../../features/engagement/screens/StoreReviewsScreen';
 import {useNotificationDeviceSync} from '../../features/notifications/hooks/useNotificationDeviceSync';
 import {NotificationInboxScreen} from '../../features/notifications/screens/NotificationInboxScreen';
+import {CheckoutScreen} from '../../features/orders/screens/CheckoutScreen';
+import {OrderDetailScreen} from '../../features/orders/screens/OrderDetailScreen';
+import {OrderListScreen} from '../../features/orders/screens/OrderListScreen';
+import {StoreOrderDetailScreen} from '../../features/orders/screens/StoreOrderDetailScreen';
+import {StoreOrdersScreen} from '../../features/orders/screens/StoreOrdersScreen';
 import {env} from '../../shared/config/env';
 import {useSession} from '../../shared/session/session-store';
 import {useTheme} from '../../shared/theme/ThemeProvider';
@@ -54,11 +63,8 @@ function PendingFeature({title, roles, message}: {
   </Screen>;
 }
 
-const CartScreen = () => <PendingFeature title="Giỏ phần ăn" roles={['BUYER']} message="Tính năng giỏ hàng đang được triển khai." />;
-const OrdersScreen = () => <PendingFeature title="Đơn của bạn" roles={['BUYER']} message="Tính năng theo dõi đơn đang được triển khai." />;
 const MerchantScreen = () => <PendingFeature title="Quản lý cửa hàng" roles={['MERCHANT']} message="Khu vực quản lý cửa hàng đang được triển khai." />;
 const OnboardingScreen = () => <PendingFeature title="Đăng ký cửa hàng" roles={['BUYER']} message="Luồng đăng ký cửa hàng đang được triển khai." />;
-const StoreOrdersScreen = () => <PendingFeature title="Đơn của chi nhánh" roles={['MERCHANT']} message="Luồng xử lý đơn đang được triển khai." />;
 const StaffInvitationScreen = () => <PendingFeature title="Lời mời nhân viên" message="Luồng chấp nhận lời mời đang được triển khai." />;
 
 function MissingScreen({navigation}: NativeStackScreenProps<RootParamList, 'NotFound'>) {
@@ -83,7 +89,7 @@ function MainTabs() {
   })}>
     <Tabs.Screen name="Explore" component={ExploreScreen} />
     <Tabs.Screen name="Cart" component={CartScreen} />
-    <Tabs.Screen name="Orders" component={OrdersScreen} />
+    <Tabs.Screen name="Orders" component={OrderListScreen} />
     <Tabs.Screen name="Account" component={AccountScreen} />
   </Tabs.Navigator>;
 }
@@ -161,10 +167,15 @@ export function RootNavigator() {
       <Root.Screen name="StoreReviews" component={StoreReviewsScreen} options={{title: 'Đánh giá cửa hàng'}} />
       <Root.Screen name="Favorites" component={FavoritesScreen} options={{title: 'Yêu thích'}} />
       <Root.Screen name="Notifications" component={Inbox} options={{title: 'Thông báo'}} />
-      <Root.Screen name="OrderDetail" component={OrdersScreen} options={{title: 'Chi tiết đơn'}} />
+      <Root.Screen name="Checkout" component={CheckoutScreen} options={{title: 'Xác nhận đặt món'}} />
+      <Root.Screen name="OrderDetail" component={OrderDetailScreen} options={{title: 'Chi tiết đơn'}} />
+      <Root.Screen name="ReviewEditor" component={ReviewEditorScreen} options={{title: 'Đánh giá đơn'}} />
+      <Root.Screen name="ReportForm" component={ReportFormScreen} options={{title: 'Gửi báo cáo'}} />
+      <Root.Screen name="MyReports" component={MyReportsScreen} options={{title: 'Báo cáo của tôi'}} />
       <Root.Screen name="Merchant" component={MerchantScreen} options={{title: 'Cửa hàng'}} />
       <Root.Screen name="MerchantOnboarding" component={OnboardingScreen} options={{title: 'Đăng ký cửa hàng'}} />
       <Root.Screen name="StoreOrders" component={StoreOrdersScreen} options={{title: 'Đơn chi nhánh'}} />
+      <Root.Screen name="StoreOrderDetail" component={StoreOrderDetailScreen} options={{title: 'Xử lý đơn'}} />
       <Root.Screen name="StaffInvitation" component={StaffInvitationScreen} options={{title: 'Lời mời nhân viên'}} />
       <Root.Screen name="Admin" component={Admin} options={{title: 'Quản trị'}} />
       <Root.Screen name="NotFound" component={MissingScreen} options={{title: 'Không tìm thấy'}} />
