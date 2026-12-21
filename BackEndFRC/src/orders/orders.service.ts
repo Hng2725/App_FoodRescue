@@ -2,8 +2,8 @@ import { Inject, Injectable } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import { AppError } from "../common/errors/app-error";
 import type { AuthenticatedPrincipal } from "../access/contracts/authenticated-principal";
-import { AccessPolicyService } from "../access/access-policy.service";
 import { OrderNumberService } from "./order-number.service";
+import { AccessPolicyService } from "../access/access-policy.service";
 import { OrderPolicyService } from "./order-policy.service";
 import { PickupCodeService } from "./pickup-code.service";
 import { OrderRepository } from "./repositories/order.repository";
@@ -27,47 +27,31 @@ export class OrdersService {
       return this.safe(prior);
     }
     const code = await this.pickupCodes.generate();
-    const result = await this.orders.checkout({ buyerId: principal.userId, cartId, idempotencyKey, requestFingerprint, orderNumber: this.numbers.generate(), pickupCodeHash: code.hash, pickupCodeLast4: code.last4, now: new Date() });
+    const result = await this.orders.checkout({ studentId: principal.userId, cartId, idempotencyKey, requestFingerprint, orderNumber: this.numbers.generate(), pickupCodeHash: code.hash, pickupCodeLast4: code.last4, now: new Date() });
     const order = this.safe(result.order);
     return result.replayed ? order : { ...order, pickupCode: code.raw };
   }
 
-  async list(buyerId: string, cursor?: string, limit = 20) {
-    const page = await this.orders.listForBuyer(buyerId, cursor, limit);
-    return { items: page.items.map((item) => this.safe(item)), nextCursor: page.nextCursor };
-  }
+  list(studentId: string) { return this.orders.listForStudent(studentId).then((items) => ({ items: items.map((item) => this.safe(item)) })); }
+  async get(studentId: string, orderId: string) { const order = await this.orders.getForStudent(studentId, orderId); if (order === null) throw new AppError("NOT_FOUND", 404, "Resource not found"); return this.safe(order); }
 
-  async get(buyerId: string, orderId: string) {
-    const order = await this.orders.getForBuyer(buyerId, orderId);
-    if (order === null) throw new AppError("NOT_FOUND", 404, "Resource not found");
-    return this.safe(order);
-  }
-
-  async cancelByBuyer(buyerId: string, orderId: string, reason?: string) {
-    const order = await this.orders.getForBuyer(buyerId, orderId);
+  async cancelByStudent(studentId: string, orderId: string, reason?: string) {
+    const order = await this.orders.getForStudent(studentId, orderId);
     if (order === null) throw new AppError("NOT_FOUND", 404, "Resource not found");
     this.policy.assertTransition(order.status, "CANCELLED");
-    this.policy.assertBuyerCanCancel(new Date(), order.pickupWindowStartAt, await this.orders.cancellationCutoffMinutes());
-    return this.safe(await this.orders.transition({ orderId, from: [order.status], to: "CANCELLED", actorUserId: buyerId, reason: reason?.trim() || "Cancelled by buyer", now: new Date(), releaseInventory: true }));
+    this.policy.assertStudentCanCancel(new Date(), order.pickupWindowStartAt, await this.orders.cancellationCutoffMinutes());
+    return this.safe(await this.orders.transition({ orderId, from: [order.status], to: "CANCELLED", actorUserId: studentId, reason: reason?.trim() || "Cancelled by student", now: new Date(), releaseInventory: true }));
   }
 
-  async regeneratePickupCode(buyerId: string, orderId: string) {
+  async regeneratePickupCode(studentId: string, orderId: string) {
     const code = await this.pickupCodes.generate();
-    await this.orders.replacePickupCode(orderId, buyerId, code.hash, code.last4, buyerId);
+    await this.orders.replacePickupCode(orderId, studentId, code.hash, code.last4, studentId);
     return { pickupCode: code.raw, pickupCodeLast4: code.last4 };
   }
 
-  async listStoreOrders(userId: string, storeId: string, cursor?: string, limit = 20) {
+  async listStoreOrders(userId: string, storeId: string) {
     await this.access.requireStoreAccess(userId, storeId, "STAFF");
-    const page = await this.orders.listForStore(storeId, cursor, limit);
-    return { items: page.items.map((order) => this.safe(order)), nextCursor: page.nextCursor };
-  }
-
-  async getStoreOrder(userId: string, storeId: string, orderId: string) {
-    await this.access.requireStoreAccess(userId, storeId, "STAFF");
-    const order = await this.orders.getById(orderId);
-    if (order === null || order.storeId !== storeId) throw new AppError("NOT_FOUND", 404, "Resource not found");
-    return this.safe(order);
+    return { items: (await this.orders.listForStore(storeId)).map((order) => this.safe(order)) };
   }
 
   async changeByMerchant(userId: string, storeId: string, orderId: string, input: { action: "CONFIRM" | "READY" | "COMPLETE" | "CANCEL"; pickupCode?: string; reason?: string }) {

@@ -25,9 +25,9 @@ describe("checkout final-unit concurrency", () => {
   it("allows exactly one checkout and never makes stock negative", async () => {
     for (let round = 0; round < 20; round += 1) {
       const offer = await prisma.offer.create({ data: { storeId, title: `Final meal ${round}`, originalPriceVnd: 20000, rescuePriceVnd: 10000, initialQuantity: 1, availableQuantity: 1, pickupStartAt: new Date(Date.now() + 60000), pickupEndAt: new Date(Date.now() + 3600000), status: "PUBLISHED", publishAt: new Date() } });
-      const users = await Promise.all([0, 1].map((index) => prisma.user.create({ data: { email: `race-${round}-${index}@example.com`, displayName: "Race", status: "ACTIVE", emailVerifiedAt: new Date(), roles: { create: { role: "BUYER" } } } })));
+      const users = await Promise.all([0, 1].map((index) => prisma.user.create({ data: { email: `race-${round}-${index}@campus.edu.vn`, displayName: "Race", status: "ACTIVE", roles: { create: { role: "STUDENT" } }, studentProfile: { create: {} } } })));
       const carts = await Promise.all(users.map((user) => prisma.cart.create({ data: { userId: user.id, storeId, items: { create: { offerId: offer.id, quantity: 1 } } } })));
-      const results = await Promise.allSettled(users.map((user, index) => repository.checkout({ buyerId: user.id, cartId: carts[index]!.id, idempotencyKey: `race-${round}`, requestFingerprint: `${index}`.repeat(64), orderNumber: `FRC-RACE-${round}-${index}`, pickupCodeHash: "hash", pickupCodeLast4: "1234", now: new Date() })));
+      const results = await Promise.allSettled(users.map((user, index) => repository.checkout({ studentId: user.id, cartId: carts[index]!.id, idempotencyKey: `race-${round}`, requestFingerprint: `${index}`.repeat(64), orderNumber: `FRC-RACE-${round}-${index}`, pickupCodeHash: "hash", pickupCodeLast4: "1234", now: new Date() })));
       expect(results.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
       expect(results.filter(({ status }) => status === "rejected")).toHaveLength(1);
       const stock = await prisma.offer.findUniqueOrThrow({ where: { id: offer.id } });

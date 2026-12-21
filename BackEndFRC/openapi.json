@@ -2409,37 +2409,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/CartViewDto"
-                    },
-                    "meta": {
-                      "type": "object",
-                      "required": [
-                        "requestId"
-                      ],
-                      "properties": {
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "cursor": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
         "security": [
@@ -2456,37 +2426,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/CartViewDto"
-                    },
-                    "meta": {
-                      "type": "object",
-                      "required": [
-                        "requestId"
-                      ],
-                      "properties": {
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "cursor": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
         "security": [
@@ -2524,37 +2464,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/CartViewDto"
-                    },
-                    "meta": {
-                      "type": "object",
-                      "required": [
-                        "requestId"
-                      ],
-                      "properties": {
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "cursor": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
         "security": [
@@ -2580,37 +2490,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/CartViewDto"
-                    },
-                    "meta": {
-                      "type": "object",
-                      "required": [
-                        "requestId"
-                      ],
-                      "properties": {
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "cursor": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
         "security": [
@@ -2648,37 +2528,7 @@
         },
         "responses": {
           "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/OrderDetailDto"
-                    },
-                    "meta": {
-                      "type": "object",
-                      "required": [
-                        "requestId"
-                      ],
-                      "properties": {
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "cursor": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
         "security": [
@@ -2692,61 +2542,10 @@
       },
       "get": {
         "operationId": "OrdersController_list_v1",
-        "parameters": [
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/OrderPageResponseDto"
-                    },
-                    "meta": {
-                      "type": "object",
-                      "required": [
-                        "requestId"
-                      ],
-                      "properties": {
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "cursor": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
         "security": [
@@ -2774,37 +2573,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/OrderDetailDto"
-                    },
-                    "meta": {
-                      "type": "object",
-                      "required": [
-                        "requestId"
-                      ],
-                      "properties": {
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "cursor": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
         "security": [
@@ -2842,37 +2611,7 @@
         },
         "responses": {
           "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/OrderDetailDto"
-                    },
-                    "meta": {
-                      "type": "object",
-                      "required": [
-                        "requestId"
-                      ],
-                      "properties": {
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "cursor": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
         "security": [
@@ -2900,37 +2639,7 @@
         ],
         "responses": {
           "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/RegeneratedPickupCodeDto"
-                    },
-                    "meta": {
-                      "type": "object",
-                      "required": [
-                        "requestId"
-                      ],
-                      "properties": {
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "cursor": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
         "security": [
@@ -2954,127 +2663,11 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            }
           }
         ],
         "responses": {
           "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/OrderPageResponseDto"
-                    },
-                    "meta": {
-                      "type": "object",
-                      "required": [
-                        "requestId"
-                      ],
-                      "properties": {
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "cursor": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "merchant-orders"
-        ]
-      }
-    },
-    "/api/v1/stores/{storeId}/orders/{orderId}": {
-      "get": {
-        "operationId": "MerchantOrdersController_get_v1",
-        "parameters": [
-          {
-            "name": "storeId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "orderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/OrderDetailDto"
-                    },
-                    "meta": {
-                      "type": "object",
-                      "required": [
-                        "requestId"
-                      ],
-                      "properties": {
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "cursor": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
         "security": [
@@ -3120,37 +2713,7 @@
         },
         "responses": {
           "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/OrderDetailDto"
-                    },
-                    "meta": {
-                      "type": "object",
-                      "required": [
-                        "requestId"
-                      ],
-                      "properties": {
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "cursor": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
         "security": [
@@ -3188,37 +2751,7 @@
         },
         "responses": {
           "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/ReviewDto"
-                    },
-                    "meta": {
-                      "type": "object",
-                      "required": [
-                        "requestId"
-                      ],
-                      "properties": {
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "cursor": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
         "security": [
@@ -3256,37 +2789,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/ReviewDto"
-                    },
-                    "meta": {
-                      "type": "object",
-                      "required": [
-                        "requestId"
-                      ],
-                      "properties": {
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "cursor": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
         "security": [
@@ -3310,61 +2813,11 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            }
           }
         ],
         "responses": {
           "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/StoreReviewsPageDto"
-                    },
-                    "meta": {
-                      "type": "object",
-                      "required": [
-                        "requestId"
-                      ],
-                      "properties": {
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "cursor": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
         "tags": [
@@ -3388,37 +2841,7 @@
         },
         "responses": {
           "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/ReportDto"
-                    },
-                    "meta": {
-                      "type": "object",
-                      "required": [
-                        "requestId"
-                      ],
-                      "properties": {
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "cursor": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
         "security": [
@@ -3434,61 +2857,10 @@
     "/api/v1/me/reports": {
       "get": {
         "operationId": "ReportsController_list_v1",
-        "parameters": [
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/ReportPageDto"
-                    },
-                    "meta": {
-                      "type": "object",
-                      "required": [
-                        "requestId"
-                      ],
-                      "properties": {
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "cursor": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
         "security": [
@@ -3667,61 +3039,10 @@
     "/api/v1/admin/reports": {
       "get": {
         "operationId": "AdminController_reports_v1",
-        "parameters": [
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/AdminReportsDto"
-                    },
-                    "meta": {
-                      "type": "object",
-                      "required": [
-                        "requestId"
-                      ],
-                      "properties": {
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "cursor": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
         "security": [
@@ -3759,37 +3080,7 @@
         },
         "responses": {
           "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/AdminReportDto"
-                    },
-                    "meta": {
-                      "type": "object",
-                      "required": [
-                        "requestId"
-                      ],
-                      "properties": {
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "cursor": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
         "security": [
@@ -5662,793 +4953,29 @@
           "count"
         ]
       },
-      "CartItemDto": {
-        "type": "object",
-        "properties": {
-          "offerId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "title": {
-            "type": "string"
-          },
-          "quantity": {
-            "type": "number"
-          },
-          "unitPriceVnd": {
-            "type": "number"
-          },
-          "lineTotalVnd": {
-            "type": "number"
-          },
-          "availableQuantity": {
-            "type": "number"
-          },
-          "imageFileId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "warnings": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "offerId",
-          "title",
-          "quantity",
-          "unitPriceVnd",
-          "lineTotalVnd",
-          "availableQuantity",
-          "imageFileId",
-          "warnings"
-        ]
-      },
-      "CartViewDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "storeId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "storeName": {
-            "type": "string",
-            "nullable": true
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CartItemDto"
-            }
-          },
-          "previewTotalVnd": {
-            "type": "number"
-          },
-          "authoritative": {
-            "type": "boolean",
-            "enum": [
-              false
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "storeId",
-          "storeName",
-          "items",
-          "previewTotalVnd",
-          "authoritative"
-        ]
-      },
       "SetCartItemDto": {
         "type": "object",
-        "properties": {
-          "quantity": {
-            "type": "number",
-            "minimum": 1
-          }
-        },
-        "required": [
-          "quantity"
-        ]
-      },
-      "OrderStatus": {
-        "type": "string",
-        "enum": [
-          "PENDING",
-          "CONFIRMED",
-          "READY_FOR_PICKUP",
-          "COMPLETED",
-          "CANCELLED",
-          "EXPIRED"
-        ]
-      },
-      "OrderStoreSummaryDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "addressLine": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "addressLine"
-        ]
-      },
-      "OrderItemDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "orderId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "offerId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "offerTitleSnapshot": {
-            "type": "string"
-          },
-          "unitPriceVnd": {
-            "type": "number"
-          },
-          "originalPriceVnd": {
-            "type": "number"
-          },
-          "quantity": {
-            "type": "number"
-          },
-          "lineTotalVnd": {
-            "type": "number"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "orderId",
-          "offerId",
-          "offerTitleSnapshot",
-          "unitPriceVnd",
-          "originalPriceVnd",
-          "quantity",
-          "lineTotalVnd",
-          "createdAt"
-        ]
-      },
-      "OrderStatusHistoryDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "orderId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "fromStatus": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/OrderStatus"
-              }
-            ]
-          },
-          "toStatus": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/OrderStatus"
-              }
-            ]
-          },
-          "changedByUserId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "reason": {
-            "type": "string",
-            "nullable": true
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "orderId",
-          "fromStatus",
-          "toStatus",
-          "changedByUserId",
-          "reason",
-          "createdAt"
-        ]
-      },
-      "OrderReviewSummaryDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "rating": {
-            "type": "number"
-          },
-          "comment": {
-            "type": "string",
-            "nullable": true
-          },
-          "isHidden": {
-            "type": "boolean"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "rating",
-          "comment",
-          "isHidden",
-          "createdAt",
-          "updatedAt"
-        ]
-      },
-      "OrderDetailDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "orderNumber": {
-            "type": "string"
-          },
-          "buyerId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "storeId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "subtotalVnd": {
-            "type": "number"
-          },
-          "discountVnd": {
-            "type": "number"
-          },
-          "totalVnd": {
-            "type": "number"
-          },
-          "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/OrderStatus"
-              }
-            ]
-          },
-          "pickupCodeLast4": {
-            "type": "string"
-          },
-          "pickupCode": {
-            "type": "string"
-          },
-          "pickupWindowStartAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "pickupWindowEndAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "cancellationReason": {
-            "type": "string",
-            "nullable": true
-          },
-          "cancelledAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "completedAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "store": {
-            "$ref": "#/components/schemas/OrderStoreSummaryDto"
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OrderItemDto"
-            }
-          },
-          "statusHistory": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OrderStatusHistoryDto"
-            }
-          },
-          "review": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/OrderReviewSummaryDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "orderNumber",
-          "buyerId",
-          "storeId",
-          "subtotalVnd",
-          "discountVnd",
-          "totalVnd",
-          "status",
-          "pickupCodeLast4",
-          "pickupWindowStartAt",
-          "pickupWindowEndAt",
-          "expiresAt",
-          "cancellationReason",
-          "cancelledAt",
-          "completedAt",
-          "createdAt",
-          "updatedAt",
-          "store",
-          "items",
-          "statusHistory",
-          "review"
-        ]
+        "properties": {}
       },
       "PlaceOrderDto": {
         "type": "object",
-        "properties": {
-          "cartId": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "cartId"
-        ]
-      },
-      "OrderPageResponseDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OrderDetailDto"
-            }
-          },
-          "nextCursor": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          }
-        },
-        "required": [
-          "items",
-          "nextCursor"
-        ]
+        "properties": {}
       },
       "CancelOrderDto": {
         "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "maxLength": 500
-          }
-        }
-      },
-      "RegeneratedPickupCodeDto": {
-        "type": "object",
-        "properties": {
-          "pickupCode": {
-            "type": "string"
-          },
-          "pickupCodeLast4": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "pickupCode",
-          "pickupCodeLast4"
-        ]
-      },
-      "MerchantOrderAction": {
-        "type": "string",
-        "enum": [
-          "CONFIRM",
-          "READY",
-          "COMPLETE",
-          "CANCEL"
-        ]
+        "properties": {}
       },
       "ChangeOrderStatusDto": {
         "type": "object",
-        "properties": {
-          "action": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MerchantOrderAction"
-              }
-            ]
-          },
-          "pickupCode": {
-            "type": "string",
-            "minLength": 6,
-            "maxLength": 12
-          },
-          "reason": {
-            "type": "string",
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "action"
-        ]
-      },
-      "ReviewDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "orderId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "authorId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "storeId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "rating": {
-            "type": "number"
-          },
-          "comment": {
-            "type": "string",
-            "nullable": true
-          },
-          "isHidden": {
-            "type": "boolean"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "orderId",
-          "authorId",
-          "storeId",
-          "rating",
-          "comment",
-          "isHidden",
-          "createdAt",
-          "updatedAt"
-        ]
+        "properties": {}
       },
       "CreateReviewDto": {
         "type": "object",
-        "properties": {
-          "rating": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 5
-          },
-          "comment": {
-            "type": "string",
-            "maxLength": 1000
-          }
-        },
-        "required": [
-          "rating"
-        ]
-      },
-      "ReviewAuthorDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "displayName": {
-            "type": "string"
-          },
-          "avatarFileId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "displayName",
-          "avatarFileId"
-        ]
-      },
-      "StoreReviewItemDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "orderId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "authorId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "storeId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "rating": {
-            "type": "number"
-          },
-          "comment": {
-            "type": "string",
-            "nullable": true
-          },
-          "isHidden": {
-            "type": "boolean"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "author": {
-            "$ref": "#/components/schemas/ReviewAuthorDto"
-          }
-        },
-        "required": [
-          "id",
-          "orderId",
-          "authorId",
-          "storeId",
-          "rating",
-          "comment",
-          "isHidden",
-          "createdAt",
-          "updatedAt",
-          "author"
-        ]
-      },
-      "StoreReviewsPageDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StoreReviewItemDto"
-            }
-          },
-          "nextCursor": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          }
-        },
-        "required": [
-          "items",
-          "nextCursor"
-        ]
-      },
-      "ReportStatus": {
-        "type": "string",
-        "enum": [
-          "OPEN",
-          "IN_REVIEW",
-          "RESOLVED",
-          "DISMISSED"
-        ]
-      },
-      "ReportDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "reporterId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "reportedUserId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "storeId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "offerId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "orderId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "reviewId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "category": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ReportStatus"
-              }
-            ]
-          },
-          "resolutionNote": {
-            "type": "string",
-            "nullable": true
-          },
-          "resolvedAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "reporterId",
-          "reportedUserId",
-          "storeId",
-          "offerId",
-          "orderId",
-          "reviewId",
-          "category",
-          "description",
-          "status",
-          "resolutionNote",
-          "resolvedAt",
-          "createdAt",
-          "updatedAt"
-        ]
+        "properties": {}
       },
       "CreateReportDto": {
         "type": "object",
-        "properties": {
-          "reportedUserId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "storeId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "offerId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "orderId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "reviewId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "category": {
-            "type": "string",
-            "maxLength": 80
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 2000
-          }
-        },
-        "required": [
-          "category",
-          "description"
-        ]
-      },
-      "ReportPageDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ReportDto"
-            }
-          },
-          "nextCursor": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          }
-        },
-        "required": [
-          "items",
-          "nextCursor"
-        ]
+        "properties": {}
       },
       "AdminDashboardDto": {
         "type": "object",
@@ -6481,139 +5008,9 @@
         "type": "object",
         "properties": {}
       },
-      "AdminReportDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "reporterId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "reportedUserId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "storeId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "offerId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "orderId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "reviewId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "category": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ReportStatus"
-              }
-            ]
-          },
-          "resolutionNote": {
-            "type": "string",
-            "nullable": true
-          },
-          "resolvedAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "reporterId",
-          "reportedUserId",
-          "storeId",
-          "offerId",
-          "orderId",
-          "reviewId",
-          "category",
-          "description",
-          "status",
-          "resolutionNote",
-          "resolvedAt",
-          "createdAt",
-          "updatedAt"
-        ]
-      },
-      "AdminReportsDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AdminReportDto"
-            }
-          },
-          "nextCursor": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          }
-        },
-        "required": [
-          "items",
-          "nextCursor"
-        ]
-      },
-      "ReportDecision": {
-        "type": "string",
-        "enum": [
-          "RESOLVED",
-          "DISMISSED"
-        ]
-      },
       "ModerateReportDto": {
         "type": "object",
-        "properties": {
-          "decision": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ReportDecision"
-              }
-            ]
-          },
-          "resolutionNote": {
-            "type": "string",
-            "maxLength": 1000
-          },
-          "hideTarget": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "decision",
-          "resolutionNote"
-        ]
+        "properties": {}
       },
       "AdminUserRoleDto": {
         "type": "object",

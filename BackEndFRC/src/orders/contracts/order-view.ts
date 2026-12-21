@@ -1,11 +1,9 @@
-import type { OrderStatus } from "../../generated/prisma/enums";
-
 export interface OrderView {
   id: string;
   orderNumber: string;
-  buyerId: string;
+  studentId: string;
   storeId: string;
-  status: OrderStatus;
+  status: string;
   subtotalVnd: number;
   discountVnd: number;
   totalVnd: number;

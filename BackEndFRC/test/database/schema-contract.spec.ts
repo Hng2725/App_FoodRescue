@@ -37,11 +37,4 @@ describe("shared database contract", () => {
       'CREATE UNIQUE INDEX "merchant_subscriptions_one_active"',
     );
   });
-
-  it("maps Order.buyerId to the physical studentId column and existing indexes", () => {
-    expect(schema).toContain('buyerId             String               @map("studentId") @db.Uuid');
-    expect(schema).toContain('map: "orders_studentId_fkey"');
-    expect(schema).toContain('map: "orders_studentId_idempotencyKey_key"');
-    expect(schema).toContain('map: "orders_studentId_status_createdAt_idx"');
-  });
 });

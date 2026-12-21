@@ -14,7 +14,7 @@ export class OrderPolicyService {
   assertTransition(from: OrderStatus, to: OrderStatus) {
     if (!TRANSITIONS[from].includes(to)) throw new AppError("VALIDATION_ERROR", 409, `Order cannot move from ${from} to ${to}`);
   }
-  assertBuyerCanCancel(now: Date, pickupStartAt: Date, cutoffMinutes: number) {
+  assertStudentCanCancel(now: Date, pickupStartAt: Date, cutoffMinutes: number) {
     const deadline = pickupStartAt.getTime() - cutoffMinutes * 60_000;
     if (now.getTime() > deadline) throw new AppError("FORBIDDEN", 403, "The cancellation cutoff has passed");
   }

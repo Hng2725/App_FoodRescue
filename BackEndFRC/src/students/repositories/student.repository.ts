@@ -48,7 +48,7 @@ export class StudentRepository {
 
   async getImpact(userId: string): Promise<StudentImpact> {
     const orders = await this.prisma.order.findMany({
-      where: { buyerId: userId, status: "COMPLETED" },
+      where: { studentId: userId, status: "COMPLETED" },
       select: {
         id: true,
         items: {
