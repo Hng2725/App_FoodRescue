@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 import {FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
-import {useNavigation} from '@react-navigation/native';
+import {useIsFocused, useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import type {BottomTabScreenProps} from '@react-navigation/bottom-tabs';
 import {useInfiniteQuery} from '@tanstack/react-query';
@@ -20,6 +20,7 @@ import {colors} from '../../shared/theme/tokens';
 import {Button, EmptyState, ErrorState, LoadingState, Screen, typography} from '../../shared/ui/components';
 import {CatalogIcon, ShareCatalogButton} from './CatalogActions';
 import {CatalogFiltersPanel} from './CatalogFiltersPanel';
+import {FoodBanner} from './FoodBanner';
 import {OfferRow} from './OfferRow';
 import {getOffers, type CatalogFilters, type DeviceLocation} from './discovery-api';
 
@@ -31,6 +32,7 @@ const priceFilters = [
 
 export function ExploreScreen({route, navigation}: BottomTabScreenProps<MainTabsParamList, 'Explore'>) {
   const root = useNavigation<NativeStackNavigationProp<RootParamList>>();
+  const focused = useIsFocused();
   const user = useSession(state => state.user);
   const unread = useNotificationUnreadCount();
   const insets = useSafeAreaInsets();
@@ -65,11 +67,11 @@ export function ExploreScreen({route, navigation}: BottomTabScreenProps<MainTabs
         <View style={styles.topBar}>
           <Text accessibilityRole="header" style={styles.brand}>FoodRescue</Text>
           <CatalogIcon label="Yêu thích" onPress={() => root.navigate(user ? 'Favorites' : 'Login')}>
-            <Heart size={21} color={colors.primary} />
+            <Heart size={21} color={colors.rose} />
           </CatalogIcon>
           <CatalogIcon label={unread.data ? 'Thông báo, ' + unread.data + ' chưa đọc' : 'Thông báo'}
             onPress={() => root.navigate(user ? 'Notifications' : 'Login')}>
-            <Bell size={21} color={colors.primary} />
+            <Bell size={21} color={colors.notification} />
             {unread.data ? <View style={styles.unreadDot} /> : null}
           </CatalogIcon>
           <CatalogIcon label="Mở tài khoản" onPress={() => user ? navigation.navigate('Account') : root.navigate('Login')}>
@@ -106,6 +108,7 @@ export function ExploreScreen({route, navigation}: BottomTabScreenProps<MainTabs
         onRefresh={() => {result.refetch();}}
         ListHeaderComponent={
           <View style={styles.listHeader}>
+            <FoodBanner active={focused && !showFilters} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
               {priceFilters.map(filter => {
                 const selected = filters.maxPriceVnd === filter.maxPriceVnd && filters.minPriceVnd === undefined;
@@ -173,5 +176,5 @@ const styles = StyleSheet.create({
   location: {fontSize: 13, color: colors.muted},
   separator: {height: StyleSheet.hairlineWidth, backgroundColor: colors.border},
   unreadDot: {position: 'absolute', top: 9, right: 10, width: 8, height: 8, borderRadius: 4,
-    backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.surface},
+    backgroundColor: colors.notification, borderWidth: 1, borderColor: colors.surface},
 });

@@ -381,16 +381,6 @@ async function seed(): Promise<void> {
       status: "PUBLISHED",
     },
   });
-
-  await prisma.systemSetting.upsert({
-    where: { key: "order.cancellation_cutoff_minutes" },
-    update: { value: 30 },
-    create: {
-      key: "order.cancellation_cutoff_minutes",
-      value: 30,
-      description: "Students may cancel until this many minutes before pickup.",
-    },
-  });
 }
 
 seed()

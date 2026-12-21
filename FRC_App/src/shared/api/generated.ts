@@ -406,6 +406,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/store-cancellation-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StoresController_listCancellationPolicies_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stores/{storeId}/cancellation-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["StoresController_updateCancellationPolicy_v1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stores/{storeId}": {
         parameters: {
             query?: never;
@@ -1522,6 +1554,19 @@ export interface components {
         SubmitVerificationDto: Record<string, never>;
         CreateMerchantDto: Record<string, never>;
         CreateStoreDto: Record<string, never>;
+        StoreCancellationPolicyDto: {
+            /** Format: uuid */
+            storeId: string;
+            storeName: string;
+            merchantName: string;
+            cutoffMinutes: number;
+        };
+        StoreCancellationPoliciesDto: {
+            items: components["schemas"]["StoreCancellationPolicyDto"][];
+        };
+        UpdateStoreCancellationPolicyDto: {
+            cutoffMinutes: number;
+        };
         InviteStaffDto: Record<string, never>;
         ChangeStaffRoleDto: Record<string, never>;
         AssignStoresDto: Record<string, never>;
@@ -1684,7 +1729,7 @@ export interface components {
         };
         UpsertPlanDto: Record<string, never>;
         /** @enum {string} */
-        EditableSettingKey: "order.cancellation_cutoff_minutes" | "private_file.retention_days";
+        EditableSettingKey: "private_file.retention_days";
         AdminSettingDto: {
             key: components["schemas"]["EditableSettingKey"];
             value: number;
@@ -2466,6 +2511,62 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    StoresController_listCancellationPolicies_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreCancellationPoliciesDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    StoresController_updateCancellationPolicy_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateStoreCancellationPolicyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreCancellationPolicyDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };

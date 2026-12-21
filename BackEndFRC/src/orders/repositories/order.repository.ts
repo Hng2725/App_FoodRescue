@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { AppError } from "../../common/errors/app-error";
+import { buyerCancellationDeadline } from "../../common/settings/buyer-cancellation";
 import { PrismaService } from "../../database/prisma.service";
 import { calculateOrderPricing } from "../order-pricing";
 
@@ -21,7 +22,10 @@ export class OrderRepository {
         if (existing.requestFingerprint !== command.requestFingerprint) throw new AppError("IDEMPOTENCY_CONFLICT", 409, "Idempotency key was used for a different request");
         return { order: existing, replayed: true };
       }
-      const cart = await tx.cart.findFirst({ where: { id: command.cartId, userId: command.studentId, status: "ACTIVE" }, include: { items: { include: { offer: true } } } });
+      const cart = await tx.cart.findFirst({
+        where: { id: command.cartId, userId: command.studentId, status: "ACTIVE" },
+        include: { items: { include: { offer: true } }, store: { select: { buyerCancellationCutoffMinutes: true } } },
+      });
       if (cart === null || cart.items.length === 0 || cart.storeId === null) throw new AppError("CART_EMPTY", 409, "Active cart is empty");
       const items = [...cart.items].sort((a, b) => a.offerId.localeCompare(b.offerId));
       for (const item of items) {
@@ -46,6 +50,7 @@ export class OrderRepository {
           pickupCodeLast4: command.pickupCodeLast4,
           pickupWindowStartAt,
           pickupWindowEndAt,
+          buyerCancellationDeadlineAt: buyerCancellationDeadline(pickupWindowStartAt, cart.store?.buyerCancellationCutoffMinutes),
           expiresAt: pickupWindowEndAt,
           items: { create: items.map(({ offer, quantity }) => ({ offerId: offer.id, offerTitleSnapshot: offer.title, unitPriceVnd: offer.rescuePriceVnd, originalPriceVnd: offer.originalPriceVnd, quantity, lineTotalVnd: offer.rescuePriceVnd * quantity })) },
           statusHistory: { create: { toStatus: "PENDING", changedByUserId: command.studentId } },
@@ -96,8 +101,4 @@ export class OrderRepository {
     });
   }
 
-  async cancellationCutoffMinutes() {
-    const setting = await this.prisma.systemSetting.findUnique({ where: { key: "order.cancellation_cutoff_minutes" } });
-    return typeof setting?.value === "number" ? setting.value : 30;
-  }
 }

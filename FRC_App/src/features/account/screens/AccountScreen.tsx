@@ -1,135 +1,129 @@
-import {useState} from 'react';
-import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
-import Bell from '@frc-icons/bell';
-import ChevronRight from '@frc-icons/chevron-right';
-import Heart from '@frc-icons/heart';
-import ShieldCheck from '@frc-icons/shield-check';
-import Store from '@frc-icons/store';
-import UserRound from '@frc-icons/user-round';
+import {useRef, useState} from 'react';
+import {StyleSheet, Text, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import {useQuery} from '@tanstack/react-query';
+import type {LucideIcon} from 'lucide-react-native';
+import BadgeCheck from '@frc-icons/badge-check';
+import LogOut from '@frc-icons/log-out';
+import Mail from '@frc-icons/mail';
+import Pencil from '@frc-icons/pencil';
+import Phone from '@frc-icons/phone';
 import type {RootParamList} from '../../../app/navigation/route-types';
-import {assertApiSession, currentApiSession} from '../../../shared/api/client';
-import {errorMessage, validationFields} from '../../../shared/api/envelope';
-import {queryClient} from '../../../shared/api/query-client';
-import {getDownloadUrl} from '../../../shared/files/download-file';
-import {useApiResource} from '../../../shared/hooks/useApiResource';
+import {currentApiSession} from '../../../shared/api/client';
+import {ApiError, errorMessage} from '../../../shared/api/envelope';
+import {pickAndUpload} from '../../../shared/files/upload-file';
 import {useSession} from '../../../shared/session/session-store';
-import {colors} from '../../../shared/theme/tokens';
-import type {ReactNode} from 'react';
-import {Button, EmptyState, ErrorState, LoadingState, Screen, typography} from '../../../shared/ui/components';
-import {FormField} from '../../../shared/ui/FormField';
-import {UploadField} from '../../../shared/ui/UploadField';
-import {updateProfile, type Profile, type ProfileResponse} from '../api/account-api';
+import {colors, radii, spacing} from '../../../shared/theme/tokens';
+import {Button, Card, EmptyState, ErrorState, LoadingState, Screen, typography} from '../../../shared/ui/components';
+import {updateProfile, useProfile, type Profile} from '../api/account-api';
+import {ProfileAvatar} from '../components/ProfileAvatar';
 
-function ProfileForm({profile}: {profile: Profile}) {
-  const updateUser = useSession(state => state.updateUser);
-  const [name, setName] = useState(profile.displayName);
-  const [phone, setPhone] = useState(profile.phone ?? '');
-  const [avatarFileId, setAvatar] = useState(profile.avatarFileId);
-  const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState<{error: boolean; text: string}>();
-  const [fieldErrors, setFieldErrors] = useState<{displayName?: string; phone?: string}>({});
-  const avatar = useQuery({
-    queryKey: ['account-avatar', profile.id, avatarFileId],
-    enabled: Boolean(avatarFileId),
-    queryFn: () => getDownloadUrl(avatarFileId!),
-    retry: false,
-  });
-
-  async function save() {
-    if (saving) return;
-    if (name.trim().length < 2 || name.trim().length > 120) {
-      setNotice({error: true, text: 'Tên hiển thị cần từ 2 đến 120 ký tự.'});
-      return;
-    }
-    setNotice(undefined);
-    setFieldErrors({});
-    setSaving(true);
-    const owner = currentApiSession();
-    try {
-      const result = await updateProfile({displayName: name.trim(), phone: phone.trim(), avatarFileId: avatarFileId ?? undefined});
-      assertApiSession(owner);
-      updateUser(result.user);
-      queryClient.setQueryData(['account', profile.id], result);
-      setNotice({error: false, text: 'Đã lưu hồ sơ.'});
-    } catch (failure) {
-      const fields = validationFields(failure);
-      setFieldErrors({
-        displayName: fields.includes('displayName') ? 'Kiểm tra lại tên hiển thị.' : undefined,
-        phone: fields.includes('phone') ? 'Kiểm tra lại số điện thoại.' : undefined,
-      });
-      setNotice({error: true, text: errorMessage(failure)});
-    } finally {
-      setSaving(false);
-    }
-  }
-  return <View style={styles.form}>
-    <View style={styles.profile}>
-      {avatar.data ? <Image accessibilityLabel="Ảnh đại diện" source={{uri: avatar.data.url}} style={styles.avatar} />
-        : <View style={styles.avatar}><UserRound color={colors.primary} size={27} /></View>}
-      <View style={styles.person}>
-        <Text style={typography.section}>{profile.displayName}</Text>
-        <Text style={typography.body}>{profile.email}</Text>
-      </View>
+function ContactRow({label, value, Icon}: {label: string; value?: string | null; Icon: LucideIcon}) {
+  return <View style={styles.contactRow}>
+    <View style={styles.contactIcon}><Icon size={18} color={colors.primary} /></View>
+    <View style={styles.details}>
+      <Text style={styles.contactLabel}>{label}</Text>
+      <Text style={value ? styles.contactValue : styles.contactLabel}>{value || 'Chưa cập nhật'}</Text>
     </View>
-    <FormField label="Tên hiển thị" error={fieldErrors.displayName}><FormField.Label /><FormField.Control
-      value={name} onChangeText={setName} maxLength={120} /><FormField.Error /></FormField>
-    <FormField label="Số điện thoại" error={fieldErrors.phone}><FormField.Label /><FormField.Control
-      value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={30} /><FormField.Error /></FormField>
-    <UploadField label="Chọn ảnh đại diện" category="AVATAR" onUploaded={file => setAvatar(file.id)} />
-    {notice ? <Text accessibilityLiveRegion="polite" style={notice.error ? styles.error : styles.success}>{notice.text}</Text> : null}
-    <Button label="Lưu hồ sơ" onPress={save} busy={saving} />
   </View>;
 }
 
-function AccountLink({label, icon, onPress}: {label: string; icon: ReactNode; onPress(): void}) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-    style={({pressed}) => [styles.link, pressed && styles.linkPressed]}>
-    {icon}<Text style={styles.linkLabel}>{label}</Text><ChevronRight color={colors.muted} size={16} />
-  </Pressable>;
+function ProfileOverview({profile, onEdit}: {profile: Profile; onEdit(): void}) {
+  const changing = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{error: boolean; text: string}>();
+
+  async function changeAvatar() {
+    if (changing.current) return;
+    changing.current = true;
+    setBusy(true);
+    setNotice(undefined);
+    const owner = currentApiSession();
+    try {
+      const file = await pickAndUpload('AVATAR');
+      if (!file) return;
+      await updateProfile(profile.id, {avatarFileId: file.id}, owner);
+      setNotice({error: false, text: 'Đã đổi ảnh đại diện.'});
+    } catch (failure) {
+      const sizeLimit = failure instanceof ApiError && failure.code === 'FILE_TOO_LARGE';
+      setNotice({error: true, text: sizeLimit ? 'Ảnh đại diện cần có dung lượng tối đa 2 MB.' : errorMessage(failure)});
+    } finally {
+      changing.current = false;
+      setBusy(false);
+    }
+  }
+
+  return <>
+    <Card style={styles.profileCard}>
+      <View style={styles.profileRow}>
+        <ProfileAvatar profile={profile} busy={busy} onChange={changeAvatar} />
+        <View style={styles.details}>
+          <Text accessibilityRole="header" style={typography.section}>{profile.displayName}</Text>
+          {profile.emailVerifiedAt && <View style={styles.verified}>
+            <BadgeCheck size={16} color={colors.success} />
+            <Text style={styles.verifiedText}>Email đã xác minh</Text>
+          </View>}
+        </View>
+      </View>
+      {notice && <Text accessibilityLiveRegion="polite" style={notice.error ? styles.error : styles.verifiedText}>
+        {notice.text}
+      </Text>}
+      <Button label="Chỉnh sửa hồ sơ" variant="secondary" icon={<Pencil size={16} color={colors.primary} />}
+        onPress={onEdit} disabled={busy} />
+    </Card>
+    <View style={styles.section}>
+      <Text accessibilityRole="header" style={styles.sectionHeading}>Thông tin liên hệ</Text>
+      <Card style={styles.contacts}>
+        <ContactRow label="Email" value={profile.email} Icon={Mail} />
+        <View style={styles.divider} />
+        <ContactRow label="Số điện thoại" value={profile.phone?.trim()} Icon={Phone} />
+      </Card>
+    </View>
+  </>;
 }
 
 export function AccountScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
   const user = useSession(state => state.user);
   const logout = useSession(state => state.logout);
-  const profile = useApiResource<ProfileResponse>(['account', user?.id], '/users/me', {enabled: Boolean(user)});
+  const profile = useProfile(user?.id);
+
   if (!user) return <Screen style={styles.content}>
-    <EmptyState title="Tài khoản của bạn" message="Đăng nhập để đặt phần ăn và theo dõi đơn." actionLabel="Đăng nhập" onAction={() => navigation.navigate('Login')} />
+    <EmptyState title="Tài khoản của bạn" message="Đăng nhập để đặt phần ăn và theo dõi đơn."
+      actionLabel="Đăng nhập" onAction={() => navigation.navigate('Login')} />
     <Button label="Tạo tài khoản" variant="secondary" onPress={() => navigation.navigate('Register')} />
   </Screen>;
 
-  return <Screen keyboard style={styles.content}>
-    <View style={styles.links}>
-      <AccountLink label="Thông báo" icon={<Bell size={19} color={colors.primary} />}
-        onPress={() => navigation.navigate('Notifications')} />
-      {user.roles.includes('BUYER') ? <AccountLink label="Yêu thích" icon={<Heart size={19} color={colors.primary} />}
-        onPress={() => navigation.navigate('Favorites')} /> : null}
-      {user.roles.includes('MERCHANT') ? <AccountLink label="Quản lý cửa hàng" icon={<Store size={19} color={colors.primary} />}
-        onPress={() => navigation.navigate('Merchant')} /> : user.roles.includes('BUYER') && !user.roles.includes('ADMIN') ? <AccountLink label="Đăng ký cửa hàng"
-        icon={<Store size={19} color={colors.primary} />} onPress={() => navigation.navigate('MerchantOnboarding')} /> : null}
-      {user.roles.includes('ADMIN') ? <AccountLink label="Mở quản trị" icon={<ShieldCheck size={19} color={colors.primary} />}
-        onPress={() => navigation.navigate('Admin')} /> : null}
-    </View>
-    {profile.isPending ? <LoadingState label="Đang tải hồ sơ…" />
-      : profile.isError ? <ErrorState title="Chưa tải được hồ sơ" message={errorMessage(profile.error)} actionLabel="Thử lại" onAction={() => {profile.refetch();}} />
-        : <ProfileForm key={user.id} profile={profile.data.user} />}
-    <Button label="Đăng xuất" variant="plain" onPress={() => {logout().catch(() => undefined);}} />
+  return <Screen style={styles.content}>
+    {profile.data ? <ProfileOverview key={user.id} profile={profile.data.user} onEdit={() => navigation.navigate('EditProfile')} />
+      : profile.isPending ? <LoadingState label="Đang tải hồ sơ…" />
+        : <ErrorState title="Chưa tải được hồ sơ" message={errorMessage(profile.error)}
+          actionLabel="Thử lại" onAction={() => {profile.refetch();}} />}
+    <Card style={styles.logout}>
+      <Button label="Đăng xuất" variant="destructive" icon={<LogOut size={18} color={colors.danger} />}
+        onPress={() => {logout().catch(() => undefined);}} />
+    </Card>
   </Screen>;
 }
 
 const styles = StyleSheet.create({
-  content: {gap: 15},
-  form: {gap: 13},
-  links: {marginBottom: 6},
-  link: {minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border},
-  linkPressed: {backgroundColor: colors.tint},
-  linkLabel: {flex: 1, color: colors.text, fontSize: 15, fontWeight: '600'},
-  profile: {flexDirection: 'row', alignItems: 'center', gap: 12},
-  avatar: {width: 54, height: 54, borderRadius: 27, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center'},
-  person: {flex: 1},
-  error: {color: colors.danger}, success: {color: colors.primary},
+  content: {gap: spacing.lg},
+  profileCard: {gap: spacing.lg, borderRadius: radii.large},
+  profileRow: {flexDirection: 'row', alignItems: 'center', gap: spacing.md},
+  details: {flex: 1, gap: 4},
+  verified: {flexDirection: 'row', alignItems: 'center', gap: 5},
+  verifiedText: {color: colors.success, fontSize: 13, flexShrink: 1},
+  section: {gap: spacing.sm},
+  sectionHeading: {color: colors.text, fontWeight: '700', fontSize: 16},
+  contacts: {borderRadius: radii.large, paddingVertical: 0},
+  contactRow: {flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md},
+  contactIcon: {
+    width: 36, height: 36, borderRadius: 12, backgroundColor: colors.tint,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  contactLabel: {color: colors.muted, fontSize: 13},
+  contactValue: {color: colors.text, fontSize: 15, fontWeight: '600'},
+  divider: {height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginLeft: 48},
+  logout: {padding: 0, borderRadius: radii.large},
+  error: {color: colors.danger, fontSize: 13},
 });

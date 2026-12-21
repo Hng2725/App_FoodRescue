@@ -404,6 +404,7 @@ model Store {
   latitude      Decimal?            @db.Decimal(9, 6)
   longitude     Decimal?            @db.Decimal(9, 6)
   coverFileId   String?             @db.Uuid
+  buyerCancellationCutoffMinutes Int?
   status        StoreStatus         @default(DRAFT)
   createdAt     DateTime            @default(now()) @db.Timestamptz(3)
   updatedAt     DateTime            @updatedAt @db.Timestamptz(3)
@@ -654,6 +655,7 @@ model Order {
   pickupCodeLast4     String               @db.Char(4)
   pickupWindowStartAt DateTime             @db.Timestamptz(3)
   pickupWindowEndAt   DateTime             @db.Timestamptz(3)
+  buyerCancellationDeadlineAt DateTime?    @db.Timestamptz(3)
   expiresAt           DateTime?            @db.Timestamptz(3)
   cancellationReason  String?              @db.VarChar(500)
   cancelledAt         DateTime?            @db.Timestamptz(3)

@@ -5,15 +5,15 @@ describe("Admin repository", () => {
   it("returns the allowed setting values and exposes defaults before seeding", async () => {
     const findMany = vi.fn().mockResolvedValue([
       { key: "private_file.retention_days", value: 35, description: null, updatedAt: new Date(0) },
+      { key: "order.cancellation_cutoff_minutes", value: 30 },
       { key: "private.integration.credentials", value: "private" },
     ]);
     const repository = new AdminRepository({ systemSetting: { findMany } } as never, {} as never);
     expect(await repository.settings()).toEqual([
-      { key: "order.cancellation_cutoff_minutes", value: 30, minimum: 0, maximum: 1440, description: null, updatedAt: null },
       { key: "private_file.retention_days", value: 35, minimum: 1, maximum: 3650, description: null, updatedAt: new Date(0) },
     ]);
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: {
-      key: { in: ["order.cancellation_cutoff_minutes", "private_file.retention_days"] },
+      key: { in: ["private_file.retention_days"] },
     } }));
   });
 

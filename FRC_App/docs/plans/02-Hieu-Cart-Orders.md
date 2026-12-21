@@ -28,7 +28,7 @@
 
 **File.** App `src/features/orders/screens/{OrderListScreen,OrderDetailScreen,StoreOrdersScreen,StoreOrderDetailScreen}.tsx`. Backend `src/orders/{orders.controller.ts,merchant-orders.controller.ts,order-policy.service.ts}`, `test/integration/orders/order-lifecycle.spec.ts`, `test/e2e/orders/order-lifecycle.e2e-spec.ts`.
 
-- [ ] Làm lịch sử/chi tiết qua `GET /orders`, `GET /orders/:orderId`, hủy qua `POST /orders/:orderId/cancel`. Hiển thị khung nhận theo locale và trạng thái từ server. Server kiểm cutoff từ giờ bắt đầu nhận và cấu hình hiện hành. Test sát mốc cutoff và hủy hợp lệ hoàn tồn đúng một lần. UI lấy mã từ checkout thành công hoặc `POST /orders/:orderId/pickup-code/regenerate`; lịch sử trả phần che và response không lộ hash.
+- [ ] Làm lịch sử/chi tiết qua `GET /orders`, `GET /orders/:orderId`, hủy qua `POST /orders/:orderId/cancel`. Hiển thị khung nhận và `buyerCancellationDeadlineAt` theo locale. Checkout lưu hạn theo chính sách chi nhánh tại lúc đặt. Khi người mua bấm hủy, server kiểm hạn đã lưu và trạng thái hiện tại. Test sát mốc hạn và hủy hợp lệ hoàn tồn đúng một lần. UI lấy mã từ checkout thành công hoặc `POST /orders/:orderId/pickup-code/regenerate`. Lịch sử trả phần che mã nhận.
 - [ ] Nhận `storeId` từ navigator merchant. Làm danh sách và thao tác theo `GET /stores/:storeId/orders`, `POST /stores/:storeId/orders/:orderId/status` với action `CONFIRM|READY|COMPLETE|CANCEL`. Xác minh đúng membership và chi nhánh trước mỗi lần đọc/đổi trạng thái. `COMPLETE` kiểm mã tại server. Trạng thái chuẩn gồm `PENDING`, `CONFIRMED`, `READY_FOR_PICKUP`, `COMPLETED`, `CANCELLED`, `EXPIRED`. Mở `ReviewEditor({ orderId })` của I4 sau khi hoàn tất.
 - [ ] Thêm cursor ổn định cho danh sách đơn của buyer và chi nhánh nếu API chưa giới hạn, mặc định 20 và tối đa 100. Giữ `data.items`, bổ sung `data.nextCursor` và dùng `FlatList`. Test mã sai, quá hạn hủy, thao tác sai trạng thái/sai chi nhánh và hoàn tất với mã hợp lệ. Màn cửa hàng hiển thị lỗi 400/401/403/404/409, hỗ trợ nhập lý do hủy theo DTO và tải lại đơn sau thao tác.
 
@@ -42,6 +42,8 @@
 ## I5. Gửi báo cáo và xử lý từ app admin
 
 **File.** App `src/features/engagement/screens/{ReportFormScreen,MyReportsScreen,ReportQueueScreen}.tsx` và API feature. Backend `src/engagement/{reports.controller.ts,reports.service.ts,repositories/engagement.repository.ts}` và method report ở `src/admin/`. Test `test/e2e/engagement/` và `test/integration/admin/`.
+
+Nối hàng đợi báo cáo vào khu Quản trị của Hưng, vào từ **Cài đặt → Mở quản trị**. Dùng một mục trong khu Quản trị để mở hàng đợi.
 
 - [ ] Dùng `POST /reports` và `GET /me/reports`. Form nhận đúng một loại đích user/store/offer/order/review, lý do và mô tả theo DTO. Backend lấy reporter từ phiên và kiểm tồn tại/quyền truy cập đích, gồm chủ đơn. Lịch sử có cursor và trạng thái. Chặn bấm gửi lặp khi đang chờ và giữ form để thử lại khi lỗi mạng.
 - [ ] Tự triển khai màn admin gọi `GET /admin/reports` và `POST /admin/reports/:id/moderate`. Kiểm `ADMIN`, yêu cầu quyết định `RESOLVED|DISMISSED` và lý do. Khóa việc quyết định lặp bằng cập nhật có điều kiện trong transaction. Khi dùng `hideTarget`, áp dụng đúng tác động review/offer theo API, phối hợp chính sách hiển thị offer với Lâm và ghi audit chung của Hưng trong transaction.

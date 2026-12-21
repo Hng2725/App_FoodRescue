@@ -10,9 +10,11 @@
 
 ## L1. Merchant, chi nhánh và nhân viên
 
+- Chủ cửa hàng vào **Cài đặt → Quản lý cửa hàng**, đọc các chi nhánh mình sở hữu qua `GET /me/store-cancellation-policies` và đặt hạn người mua được hủy qua `PUT /stores/:storeId/cancellation-policy`. Số phút được tính lùi từ đầu khung nhận, mặc định 30 nếu chi nhánh chưa có giá trị. Đơn mới lưu hạn riêng ở thời điểm đặt.
+
 **File.** App `src/features/merchant/{screens,api}/`. Backend `src/merchants/{merchants.controller.ts,merchants.service.ts,stores.controller.ts,staff.controller.ts,repositories/merchant.repository.ts}`, `test/integration/merchants/multi-branch.spec.ts`, `test/e2e/merchants/merchants.e2e-spec.ts`.
 
-- [ ] `POST /merchants` cho tài khoản đủ điều kiện mở merchant và nhận quyền owner. Dùng `GET /auth/me` qua session của Hưng để nạp lại role sau tạo. Để app tìm lại merchant khi mở lại, bổ sung `GET /merchants` có auth nếu chưa có tương đương. Response danh sách gồm merchant ID/tên và membership đang hoạt động của chính người gọi. Test owner/manager/staff và user ngoài tổ chức.
+- [ ] Tài khoản đủ điều kiện vào **Cài đặt → Đăng ký cửa hàng** và gọi `POST /merchants` để mở merchant và nhận quyền owner. Dùng `GET /auth/me` qua session của Hưng để nạp lại role sau tạo. Để app tìm lại merchant khi mở lại, bổ sung `GET /merchants` có auth nếu chưa có tương đương. Response danh sách gồm merchant ID/tên và membership đang hoạt động của chính người gọi. Test owner/manager/staff và user ngoài tổ chức.
 - [ ] Hiển thị hồ sơ merchant và thao tác gửi qua `POST /merchants/:merchantId/verifications` theo trạng thái API hiện có. Dùng `GET|POST /merchants/:merchantId/stores`, `PATCH /stores/:storeId`, `POST /stores/:storeId/verifications` cho chi nhánh. Có danh sách, form địa chỉ, giờ mở cửa, logo/cover qua upload của Hưng, trạng thái chờ duyệt và lý do từ server. Việc gửi hồ sơ merchant và việc duyệt chi nhánh là hai nghiệp vụ riêng.
 - [ ] Luồng mở bán gồm tạo merchant → nộp và được duyệt gói → tạo chi nhánh → nộp và được duyệt hồ sơ chi nhánh → đăng offer. Khi chưa đủ điều kiện tạo chi nhánh, hiển thị bước cần hoàn thành và đường dẫn tới màn gói; xử lý thêm `PLAN_LIMIT_REACHED` khi dữ liệu trên máy đã cũ. Dùng chung `merchantId`, `storeId` và trạng thái hồ sơ với hàng đợi duyệt trong L4.
 - [ ] Dùng nhóm `/merchants/:merchantId/staff` cho mời, đổi vai trò, gán chi nhánh, thu hồi và chuyển owner. Dùng `POST /staff-invitations/accept` theo DTO và xử lý link mời qua hạ tầng linking của Hưng. Kiểm quyền theo `OWNER/MANAGER/STAFF`, membership và chi nhánh ở cả truy vấn và mutation. Test 401/403/404, tài khoản giữ `BUYER` sau tạo merchant và chủ sở hữu cuối không bị xóa hoặc chuyển quyền sai. Mở màn đơn của Hiếu bằng `storeId`.
@@ -34,6 +36,8 @@
 - [ ] Test chặn khi chưa có gói, nộp minh chứng, duyệt/từ chối, sai tổ chức/sai vai trò và duyệt lại trả 409. Kiểm ngày hiệu lực, hạn mức và việc phát `subscription.activated` theo contract của Hưng. Bảo đảm retry giữ một lần kích hoạt.
 
 ## L4. Duyệt chi nhánh và kiểm duyệt nội dung bán
+
+Nối các màn duyệt chi nhánh, gói và kiểm duyệt vào khu Quản trị của Hưng, vào từ **Cài đặt → Mở quản trị**.
 
 **File.** App `src/features/merchant/{api,screens}/` với `StoreVerificationQueueScreen` và màn quản lý merchant/cửa hàng/offer của admin. Backend `src/admin/{admin.controller.ts,admin.service.ts,admin-query.service.ts,repositories/admin.repository.ts}`, các phần tương ứng trong `src/merchants/` và `src/offers/`. Test `test/e2e/admin/` và `test/integration/admin/`.
 
