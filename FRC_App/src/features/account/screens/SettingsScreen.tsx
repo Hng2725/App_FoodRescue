@@ -1,6 +1,7 @@
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import Bell from '@frc-icons/bell';
+import Flag from '@frc-icons/flag';
 import Heart from '@frc-icons/heart';
 import ShieldCheck from '@frc-icons/shield-check';
 import Store from '@frc-icons/store';
@@ -24,6 +25,8 @@ export function SettingsScreen() {
       onPress={() => navigation.navigate('Notifications')} />
     {user.roles.includes('BUYER') ? <AccountLink label="Yêu thích" icon={<Heart size={19} color={colors.rose} />}
       onPress={() => navigation.navigate('Favorites')} /> : null}
+    <AccountLink label="Báo cáo của tôi" icon={<Flag size={19} color={colors.primary} />}
+      onPress={() => navigation.navigate('MyReports')} />
     {user.roles.includes('MERCHANT') ? <AccountLink label="Quản lý cửa hàng" icon={<Store size={19} color={colors.success} />}
       onPress={() => navigation.navigate('Merchant')} />
       : user.roles.includes('BUYER') && !user.roles.includes('ADMIN') ? <AccountLink label="Đăng ký cửa hàng"

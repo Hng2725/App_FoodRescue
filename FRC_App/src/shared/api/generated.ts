@@ -934,6 +934,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stores/{storeId}/orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MerchantOrdersController_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stores/{storeId}/orders/{orderId}/status": {
         parameters: {
             query?: never;
@@ -1684,12 +1700,236 @@ export interface components {
         RemovedFavoriteDto: {
             count: number;
         };
-        SetCartItemDto: Record<string, never>;
-        PlaceOrderDto: Record<string, never>;
-        CancelOrderDto: Record<string, never>;
-        ChangeOrderStatusDto: Record<string, never>;
-        CreateReviewDto: Record<string, never>;
-        CreateReportDto: Record<string, never>;
+        CartItemDto: {
+            /** Format: uuid */
+            offerId: string;
+            title: string;
+            quantity: number;
+            unitPriceVnd: number;
+            lineTotalVnd: number;
+            availableQuantity: number;
+            /** Format: uuid */
+            imageFileId: string | null;
+            warnings: string[];
+        };
+        CartViewDto: {
+            /** Format: uuid */
+            id: string | null;
+            /** Format: uuid */
+            storeId: string | null;
+            storeName: string | null;
+            items: components["schemas"]["CartItemDto"][];
+            previewTotalVnd: number;
+            /** @enum {boolean} */
+            authoritative: false;
+        };
+        SetCartItemDto: {
+            quantity: number;
+        };
+        /** @enum {string} */
+        OrderStatus: "PENDING" | "CONFIRMED" | "READY_FOR_PICKUP" | "COMPLETED" | "CANCELLED" | "EXPIRED";
+        OrderStoreSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            addressLine: string;
+        };
+        OrderItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orderId: string;
+            /** Format: uuid */
+            offerId: string;
+            offerTitleSnapshot: string;
+            unitPriceVnd: number;
+            originalPriceVnd: number;
+            quantity: number;
+            lineTotalVnd: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        OrderStatusHistoryDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orderId: string;
+            fromStatus: components["schemas"]["OrderStatus"] | null;
+            toStatus: components["schemas"]["OrderStatus"];
+            /** Format: uuid */
+            changedByUserId: string | null;
+            reason: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        OrderReviewSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            rating: number;
+            comment: string | null;
+            isHidden: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        OrderDetailDto: {
+            /** Format: uuid */
+            id: string;
+            orderNumber: string;
+            /** Format: uuid */
+            buyerId: string;
+            /** Format: uuid */
+            storeId: string;
+            subtotalVnd: number;
+            discountVnd: number;
+            totalVnd: number;
+            status: components["schemas"]["OrderStatus"];
+            pickupCodeLast4: string;
+            pickupCode?: string;
+            /** Format: date-time */
+            pickupWindowStartAt: string;
+            /** Format: date-time */
+            pickupWindowEndAt: string;
+            /** Format: date-time */
+            buyerCancellationDeadlineAt: string | null;
+            /** Format: date-time */
+            expiresAt: string | null;
+            cancellationReason: string | null;
+            /** Format: date-time */
+            cancelledAt: string | null;
+            /** Format: date-time */
+            completedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            store: components["schemas"]["OrderStoreSummaryDto"];
+            items: components["schemas"]["OrderItemDto"][];
+            statusHistory: components["schemas"]["OrderStatusHistoryDto"][];
+            review: components["schemas"]["OrderReviewSummaryDto"] | null;
+        };
+        PlaceOrderDto: {
+            /** Format: uuid */
+            cartId: string;
+        };
+        OrderPageResponseDto: {
+            items: components["schemas"]["OrderDetailDto"][];
+            /** Format: uuid */
+            nextCursor: string | null;
+        };
+        CancelOrderDto: {
+            reason?: string;
+        };
+        RegeneratedPickupCodeDto: {
+            pickupCode: string;
+            pickupCodeLast4: string;
+        };
+        /** @enum {string} */
+        MerchantOrderAction: "CONFIRM" | "READY" | "COMPLETE" | "CANCEL";
+        ChangeOrderStatusDto: {
+            action: components["schemas"]["MerchantOrderAction"];
+            pickupCode?: string;
+            reason?: string;
+        };
+        ReviewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orderId: string;
+            /** Format: uuid */
+            authorId: string;
+            /** Format: uuid */
+            storeId: string;
+            rating: number;
+            comment: string | null;
+            isHidden: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CreateReviewDto: {
+            rating: number;
+            comment?: string;
+        };
+        ReviewAuthorDto: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+            /** Format: uuid */
+            avatarFileId: string | null;
+        };
+        StoreReviewItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orderId: string;
+            /** Format: uuid */
+            authorId: string;
+            /** Format: uuid */
+            storeId: string;
+            rating: number;
+            comment: string | null;
+            isHidden: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            author: components["schemas"]["ReviewAuthorDto"];
+        };
+        StoreReviewsPageDto: {
+            items: components["schemas"]["StoreReviewItemDto"][];
+            /** Format: uuid */
+            nextCursor: string | null;
+        };
+        /** @enum {string} */
+        ReportStatus: "OPEN" | "IN_REVIEW" | "RESOLVED" | "DISMISSED";
+        ReportDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            reporterId: string;
+            /** Format: uuid */
+            reportedUserId: string | null;
+            /** Format: uuid */
+            storeId: string | null;
+            /** Format: uuid */
+            offerId: string | null;
+            /** Format: uuid */
+            orderId: string | null;
+            /** Format: uuid */
+            reviewId: string | null;
+            category: string;
+            description: string;
+            status: components["schemas"]["ReportStatus"];
+            resolutionNote: string | null;
+            /** Format: date-time */
+            resolvedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CreateReportDto: {
+            /** Format: uuid */
+            reportedUserId?: string;
+            /** Format: uuid */
+            storeId?: string;
+            /** Format: uuid */
+            offerId?: string;
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: uuid */
+            reviewId?: string;
+            category: string;
+            description: string;
+        };
+        ReportPageDto: {
+            items: components["schemas"]["ReportDto"][];
+            /** Format: uuid */
+            nextCursor: string | null;
+        };
         AdminDashboardDto: {
             users: number;
             merchants: number;
@@ -1698,7 +1938,44 @@ export interface components {
             openReports: number;
         };
         ReviewVerificationDto: Record<string, never>;
-        ModerateReportDto: Record<string, never>;
+        AdminReportDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            reporterId: string;
+            /** Format: uuid */
+            reportedUserId: string | null;
+            /** Format: uuid */
+            storeId: string | null;
+            /** Format: uuid */
+            offerId: string | null;
+            /** Format: uuid */
+            orderId: string | null;
+            /** Format: uuid */
+            reviewId: string | null;
+            category: string;
+            description: string;
+            status: components["schemas"]["ReportStatus"];
+            resolutionNote: string | null;
+            /** Format: date-time */
+            resolvedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AdminReportsDto: {
+            items: components["schemas"]["AdminReportDto"][];
+            /** Format: uuid */
+            nextCursor: string | null;
+        };
+        /** @enum {string} */
+        ReportDecision: "RESOLVED" | "DISMISSED";
+        ModerateReportDto: {
+            decision: components["schemas"]["ReportDecision"];
+            resolutionNote: string;
+            hideTarget?: boolean;
+        };
         AdminUserRoleDto: {
             /** Format: uuid */
             userId: string;
@@ -3213,7 +3490,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CartViewDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -3230,7 +3515,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CartViewDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -3253,7 +3546,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CartViewDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -3272,13 +3573,24 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CartViewDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
     OrdersController_list_v1: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3289,7 +3601,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrderPageResponseDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -3312,7 +3632,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrderDetailDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -3331,7 +3659,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrderDetailDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -3354,7 +3690,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrderDetailDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -3373,13 +3717,24 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RegeneratedPickupCodeDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
     MerchantOrdersController_list_v1: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
             header?: never;
             path: {
                 storeId: string;
@@ -3392,7 +3747,43 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrderPageResponseDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    MerchantOrdersController_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrderDetailDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -3416,7 +3807,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrderDetailDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -3439,7 +3838,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReviewDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -3462,13 +3869,24 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReviewDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
     ReviewsController_list_v1: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
             header?: never;
             path: {
                 storeId: string;
@@ -3481,7 +3899,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreReviewsPageDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -3502,13 +3928,24 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReportDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
     ReportsController_list_v1: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3519,7 +3956,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReportPageDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -3630,7 +4075,10 @@ export interface operations {
     };
     AdminController_reports_v1: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3641,7 +4089,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminReportsDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -3664,7 +4120,15 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminReportDto"];
+                        meta: {
+                            requestId: string;
+                            cursor?: string;
+                        };
+                    };
+                };
             };
         };
     };

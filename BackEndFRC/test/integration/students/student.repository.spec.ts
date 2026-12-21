@@ -67,7 +67,7 @@ describe("StudentRepository", () => {
       prisma.order.create({
         data: {
           orderNumber: number,
-          studentId: student.id,
+          buyerId: student.id,
           storeId: store.id,
           idempotencyKey: number,
           requestFingerprint: number.padEnd(64, "0"),

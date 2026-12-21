@@ -18,9 +18,11 @@ import {AdminLoadError, AdminSectionTitle, adminStyles, useAdminListPadding} fro
 import {AdminAuditScreen} from './AdminAuditScreen';
 import {AdminSettingsScreen} from './AdminSettingsScreen';
 import {AdminUsersScreen} from './AdminUsersScreen';
+import {ReportQueueScreen} from '../../engagement/screens/ReportQueueScreen';
 
 const sections = [
   {id: 'dashboard', label: 'Tổng quan', Icon: LayoutDashboard},
+  {id: 'reports', label: 'Báo cáo', Icon: ClipboardList},
   {id: 'users', label: 'Tài khoản', Icon: UsersRound},
   {id: 'settings', label: 'Cấu hình', Icon: Settings},
   {id: 'audit', label: 'Nhật ký', Icon: History},
@@ -80,6 +82,7 @@ function AdminWorkspace({userId}: {userId: string}) {
   const [section, setSection] = useState<(typeof sections)[number]['id']>('dashboard');
   const Section = {
     dashboard: AdminDashboardScreen,
+    reports: ReportQueueScreen,
     users: AdminUsersScreen,
     settings: AdminSettingsScreen,
     audit: AdminAuditScreen,
