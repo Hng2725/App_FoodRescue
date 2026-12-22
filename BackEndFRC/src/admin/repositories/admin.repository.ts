@@ -59,6 +59,32 @@ export class AdminRepository {
   }
   merchants() { return this.prisma.merchant.findMany({ where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 100 }); }
   stores() { return this.prisma.store.findMany({ where: { deletedAt: null }, include: { merchant: { select: { id: true, displayName: true } } }, orderBy: { createdAt: "desc" }, take: 100 }); }
+  async offers(filter: { cursor?: string; limit?: number; status?: Prisma.OfferWhereInput["status"]; storeId?: string }) {
+    const limit = filter.limit ?? 20;
+    const records = await this.prisma.offer.findMany({
+      where: {
+        deletedAt: null,
+        ...(filter.status !== undefined ? { status: filter.status } : {}),
+        ...(filter.storeId !== undefined ? { storeId: filter.storeId } : {}),
+      },
+      include: {
+        store: {
+          select: {
+            id: true,
+            name: true,
+            merchantId: true,
+            status: true,
+            merchant: { select: { id: true, displayName: true } },
+          },
+        },
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: limit + 1,
+      ...(filter.cursor === undefined ? {} : { cursor: { id: filter.cursor }, skip: 1 }),
+    });
+    const items = records.slice(0, limit);
+    return { items, nextCursor: records.length > limit ? items.at(-1)!.id : null };
+  }
   async settings() {
     const records = await this.prisma.systemSetting.findMany({
       where: { key: { in: [...editableSettingKeys] } },

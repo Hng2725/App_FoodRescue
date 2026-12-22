@@ -9,7 +9,7 @@ import { ApiEnvelopeResponse } from "../common/openapi/api-envelope-response";
 import { AdminQueryService } from "./admin-query.service";
 import { AdminService } from "./admin.service";
 // eslint-disable-next-line @typescript-eslint/consistent-type-imports -- Nest needs runtime DTOs for query transformation and validation.
-import { AdminAuditPageDto, AdminReportsPageDto, AdminUsersPageDto } from "./dto/admin-page.dto";
+import { AdminAuditPageDto, AdminOffersPageDto, AdminReportsPageDto, AdminUsersPageDto } from "./dto/admin-page.dto";
 import { AdminAuditLogsDto, AdminDashboardDto, AdminReportDto, AdminReportsDto, AdminSettingDto, AdminSettingsDto, AdminUserDto, AdminUsersDto } from "./dto/admin-responses.dto";
 import { ModerateReportDto, ModerateResourceDto } from "./dto/moderate-report.dto";
 import { ReviewVerificationDto } from "./dto/review-verification.dto";
@@ -51,6 +51,9 @@ export class AdminController {
   }
   @Get("merchants") merchants() { return this.queries.merchants(); }
   @Get("stores") stores() { return this.queries.stores(); }
+  @Get("offers")
+  @ApiQuery({ name: "limit", required: false, schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } })
+  offers(@Query() query: AdminOffersPageDto) { return this.queries.offers(query); }
   @Patch("stores/:id/status") @ApiBody({ type: ModerateResourceDto }) storeStatus(@CurrentUser() user: AuthenticatedPrincipal, @Param("id") id: string, @Body() input: ModerateResourceDto) { return this.admin.moderateStore(user.userId, id, input); }
   @Patch("offers/:id/status") @ApiBody({ type: ModerateResourceDto }) offerStatus(@CurrentUser() user: AuthenticatedPrincipal, @Param("id") id: string, @Body() input: ModerateResourceDto) { return this.admin.moderateOffer(user.userId, id, input); }
   @Post("subscription-plans") @ApiBody({ type: UpsertPlanDto }) createPlan(@CurrentUser() user: AuthenticatedPrincipal, @Body() input: UpsertPlanDto) { return this.admin.createPlan(user.userId, input); }

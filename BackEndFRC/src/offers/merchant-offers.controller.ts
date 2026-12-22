@@ -1,8 +1,9 @@
-import { Body, Controller, Delete, Inject, Param, Patch, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiBody, ApiTags } from "@nestjs/swagger";
 import type { AuthenticatedPrincipal } from "../access/contracts/authenticated-principal";
 import { CurrentUser } from "../access/decorators/current-user.decorator";
 import { AccessTokenGuard } from "../access/guards/access-token.guard";
+import { CursorPageDto } from "../common/dto/cursor-page.dto";
 import { CreateOfferDto } from "./dto/create-offer.dto";
 import { UpdateOfferDto } from "./dto/update-offer.dto";
 import { OffersService } from "./offers.service";
@@ -13,6 +14,11 @@ import { OffersService } from "./offers.service";
 @Controller("merchants/:merchantId/stores/:storeId/offers")
 export class MerchantOffersController {
   constructor(@Inject(OffersService) private readonly offers: OffersService) {}
+
+  @Get()
+  list(@CurrentUser() principal: AuthenticatedPrincipal, @Param("merchantId") merchantId: string, @Param("storeId") storeId: string, @Query() page: CursorPageDto) {
+    return this.offers.listManaged(principal.userId, merchantId, storeId, page);
+  }
 
   @Post()
   @ApiBody({ type: CreateOfferDto })

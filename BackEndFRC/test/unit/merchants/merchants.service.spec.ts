@@ -43,6 +43,32 @@ describe("MerchantsService", () => {
       }),
     ).rejects.toMatchObject({ code: "VALIDATION_ERROR", status: 400 });
   });
+
+  it("lists caller merchants and filters stores by assigned branches for non-owners", async () => {
+    const repository = {
+      listUserMerchants: vi.fn().mockResolvedValue([{ id: "merchant-1", displayName: "Canteen" }]),
+      listAssignedStoreIds: vi.fn().mockResolvedValue(["store-a"]),
+      listStores: vi.fn().mockResolvedValue([{ id: "store-a" }]),
+    };
+    const policy = {
+      requireMerchantAccess: vi
+        .fn()
+        .mockResolvedValueOnce({ kind: "MEMBERSHIP", merchantId: "merchant-1", membershipId: "mem-staff", role: "STAFF" })
+        .mockResolvedValueOnce({ kind: "MEMBERSHIP", merchantId: "merchant-1", membershipId: "mem-owner", role: "OWNER" }),
+    };
+    const service = new MerchantsService(repository as never, policy as never, {} as never);
+
+    await expect(service.listMyMerchants("user-1")).resolves.toEqual({
+      items: [{ id: "merchant-1", displayName: "Canteen" }],
+    });
+
+    await service.listStores("staff-1", "merchant-1");
+    expect(repository.listAssignedStoreIds).toHaveBeenCalledWith("mem-staff");
+    expect(repository.listStores).toHaveBeenCalledWith("merchant-1", ["store-a"]);
+
+    await service.listStores("owner-1", "merchant-1");
+    expect(repository.listStores).toHaveBeenLastCalledWith("merchant-1", undefined);
+  });
 });
 
 describe("StaffService", () => {

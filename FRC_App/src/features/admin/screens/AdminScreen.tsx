@@ -19,10 +19,16 @@ import {AdminAuditScreen} from './AdminAuditScreen';
 import {AdminSettingsScreen} from './AdminSettingsScreen';
 import {AdminUsersScreen} from './AdminUsersScreen';
 import {ReportQueueScreen} from '../../engagement/screens/ReportQueueScreen';
+import {AdminCatalogModerationScreen} from '../../merchant/screens/AdminCatalogModerationScreen';
+import {StoreVerificationQueueScreen} from '../../merchant/screens/StoreVerificationQueueScreen';
+import {SubscriptionPaymentsScreen} from '../../subscriptions/screens/SubscriptionPaymentsScreen';
 
 const sections = [
   {id: 'dashboard', label: 'Tổng quan', Icon: LayoutDashboard},
   {id: 'reports', label: 'Báo cáo', Icon: ClipboardList},
+  {id: 'payments', label: 'Thanh toán', Icon: ClipboardList},
+  {id: 'storeVerify', label: 'Duyệt CN', Icon: Building2},
+  {id: 'moderation', label: 'Kiểm duyệt', Icon: Store},
   {id: 'users', label: 'Tài khoản', Icon: UsersRound},
   {id: 'settings', label: 'Cấu hình', Icon: Settings},
   {id: 'audit', label: 'Nhật ký', Icon: History},
@@ -78,11 +84,24 @@ function AdminDashboardScreen({userId}: {userId: string}) {
   );
 }
 
+function ScrollPayments({userId}: {userId: string}) {
+  return <ScrollView><SubscriptionPaymentsScreen userId={userId} /></ScrollView>;
+}
+function ScrollStoreVerify({userId}: {userId: string}) {
+  return <ScrollView><StoreVerificationQueueScreen userId={userId} /></ScrollView>;
+}
+function ScrollModeration({userId}: {userId: string}) {
+  return <ScrollView><AdminCatalogModerationScreen userId={userId} /></ScrollView>;
+}
+
 function AdminWorkspace({userId}: {userId: string}) {
   const [section, setSection] = useState<(typeof sections)[number]['id']>('dashboard');
   const Section = {
     dashboard: AdminDashboardScreen,
     reports: ReportQueueScreen,
+    payments: ScrollPayments,
+    storeVerify: ScrollStoreVerify,
+    moderation: ScrollModeration,
     users: AdminUsersScreen,
     settings: AdminSettingsScreen,
     audit: AdminAuditScreen,
@@ -94,7 +113,7 @@ function AdminWorkspace({userId}: {userId: string}) {
         <Section userId={userId} />
       </View>
       <SafeAreaView edges={['bottom']} style={styles.tabBar}>
-        <View style={styles.tabs} accessibilityRole="tablist">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} accessibilityRole="tablist">
           {sections.map(({id, label, Icon}) => {
             const selected = id === section;
             return (
@@ -107,7 +126,7 @@ function AdminWorkspace({userId}: {userId: string}) {
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
       </SafeAreaView>
     </Screen>
   );
@@ -133,7 +152,7 @@ const styles = StyleSheet.create({
   tabBar: {backgroundColor: colors.surface, borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth},
   tabs: {flexDirection: 'row', paddingHorizontal: spacing.sm},
   tab: {
-    flex: 1, minHeight: 56, paddingVertical: spacing.xs, paddingHorizontal: spacing.xs,
+    minWidth: 74, minHeight: 56, paddingVertical: spacing.xs, paddingHorizontal: spacing.sm,
     alignItems: 'center', justifyContent: 'center', gap: 2,
   },
   tabIcon: {width: 42, height: 27, borderRadius: 14, alignItems: 'center', justifyContent: 'center'},

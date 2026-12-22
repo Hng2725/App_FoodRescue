@@ -1,5 +1,7 @@
 import type {NavigatorScreenParams} from '@react-navigation/native';
 import type {CatalogFilters} from '../../features/discovery/discovery-api';
+import type {ManagedOffer} from '../../features/merchant/api/offers-api';
+import type {SubscriptionPlan} from '../../features/subscriptions/api/subscriptions-api';
 
 export type MainTabsParamList = {
   Explore: CatalogFilters | undefined;
@@ -39,6 +41,10 @@ export type RootParamList = {
   MyReports: undefined;
   Merchant: undefined;
   MerchantOnboarding: undefined;
+  MerchantOffers: {merchantId: string; storeId: string; storeName?: string};
+  EditOffer: {merchantId: string; storeId: string; offer?: ManagedOffer};
+  Subscription: {merchantId: string; merchantName?: string};
+  SubmitSubscriptionPayment: {merchantId: string; plan: SubscriptionPlan};
   Admin: undefined;
   StaffInvitation: {token: string};
   NotFound: undefined;

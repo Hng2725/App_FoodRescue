@@ -16,6 +16,10 @@ export class MerchantsService {
     @Inject(EntitlementService) private readonly entitlements: EntitlementService,
   ) {}
 
+  async listMyMerchants(userId: string) {
+    return { items: await this.merchants.listUserMerchants(userId) };
+  }
+
   createMerchant(ownerId: string, input: CreateMerchantDto) {
     return this.merchants.createMerchantWithOwner(ownerId, {
       ...input,
@@ -39,8 +43,12 @@ export class MerchantsService {
   }
 
   async listStores(userId: string, merchantId: string) {
-    await this.policy.requireMerchantAccess(userId, merchantId);
-    return { items: await this.merchants.listStores(merchantId) };
+    const access = await this.policy.requireMerchantAccess(userId, merchantId);
+    const assignedStoreIds =
+      access.kind === "MEMBERSHIP" && access.role !== "OWNER"
+        ? await this.merchants.listAssignedStoreIds(access.membershipId)
+        : undefined;
+    return { items: await this.merchants.listStores(merchantId, assignedStoreIds) };
   }
 
   async listCancellationPolicies(userId: string): Promise<StoreCancellationPoliciesDto> {

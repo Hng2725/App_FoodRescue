@@ -24,6 +24,8 @@ describe("merchant and staff HTTP API", () => {
   let prisma: PrismaService;
   let ownerToken: string;
   let staffToken: string;
+  let outsiderToken: string;
+  let ownerUserId: string;
   let merchantId: string;
   const email = new StaffEmailCapture();
 
@@ -41,13 +43,15 @@ describe("merchant and staff HTTP API", () => {
           displayName: address,
           status: "ACTIVE",
           emailVerifiedAt: new Date(),
-          roles: { create: { role: "STUDENT" } },
+          roles: { create: [{ role: "BUYER" }, { role: "STUDENT" }] },
         },
       });
-    const [owner, staff] = await Promise.all([
+    const [owner, staff, outsider] = await Promise.all([
       makeUser("merchant-owner@campus.edu.vn"),
       makeUser("merchant-staff@campus.edu.vn"),
+      makeUser("merchant-outsider@campus.edu.vn"),
     ]);
+    ownerUserId = owner.id;
     app = await createTestApp({
       providerOverrides: [
         { token: "TRANSACTIONAL_EMAIL_PORT", value: email },
@@ -66,11 +70,12 @@ describe("merchant and staff HTTP API", () => {
       return tokenService.issueAccessToken({
         sub: userId,
         sid: session.id,
-        roles: ["STUDENT"],
+        roles: ["BUYER", "STUDENT"],
       });
     };
     ownerToken = await issue(owner.id, "merchant-owner-session");
     staffToken = await issue(staff.id, "merchant-staff-session");
+    outsiderToken = await issue(outsider.id, "merchant-outsider-session");
   });
 
   afterAll(async () => {
@@ -155,5 +160,70 @@ describe("merchant and staff HTTP API", () => {
       .set("Authorization", `Bearer ${ownerToken}`)
       .expect(200);
     expect(staff.body.data.items).toHaveLength(2);
+
+    // Owner keeps BUYER role after creating merchant
+    const ownerRoles = await prisma.userRole.findMany({ where: { userId: ownerUserId } });
+    expect(ownerRoles.map((r) => r.role)).toEqual(
+      expect.arrayContaining(["BUYER", "MERCHANT"]),
+    );
+
+    // GET /merchants returns active membership for owner & staff, empty for outsider, 401 for unauth
+    await request(app.getHttpServer()).get("/api/v1/merchants").expect(401);
+    const ownerMerchants = await request(app.getHttpServer())
+      .get("/api/v1/merchants")
+      .set("Authorization", `Bearer ${ownerToken}`)
+      .expect(200);
+    expect(ownerMerchants.body.data.items).toHaveLength(1);
+    expect(ownerMerchants.body.data.items[0].membership.role).toBe("OWNER");
+
+    const staffMerchants = await request(app.getHttpServer())
+      .get("/api/v1/merchants")
+      .set("Authorization", `Bearer ${staffToken}`)
+      .expect(200);
+    expect(staffMerchants.body.data.items).toHaveLength(1);
+    expect(staffMerchants.body.data.items[0].membership.role).toBe("STAFF");
+
+    const outsiderMerchants = await request(app.getHttpServer())
+      .get("/api/v1/merchants")
+      .set("Authorization", `Bearer ${outsiderToken}`)
+      .expect(200);
+    expect(outsiderMerchants.body.data.items).toHaveLength(0);
+
+    // Outsider receives 403 on merchant stores; staff only sees assigned stores
+    await request(app.getHttpServer())
+      .get(`/api/v1/merchants/${merchantId}/stores`)
+      .set("Authorization", `Bearer ${outsiderToken}`)
+      .expect(403);
+
+    const staffMembership = staff.body.data.items.find(
+      (item: { role: string }) => item.role === "STAFF",
+    );
+    const ownerMembership = staff.body.data.items.find(
+      (item: { role: string }) => item.role === "OWNER",
+    );
+    const allStores = await request(app.getHttpServer())
+      .get(`/api/v1/merchants/${merchantId}/stores`)
+      .set("Authorization", `Bearer ${ownerToken}`)
+      .expect(200);
+    const firstStoreId = allStores.body.data.items[0].id as string;
+
+    await request(app.getHttpServer())
+      .put(`/api/v1/merchants/${merchantId}/staff/${staffMembership.id}/stores`)
+      .set("Authorization", `Bearer ${ownerToken}`)
+      .send({ storeIds: [firstStoreId] })
+      .expect(200);
+
+    const staffStores = await request(app.getHttpServer())
+      .get(`/api/v1/merchants/${merchantId}/stores`)
+      .set("Authorization", `Bearer ${staffToken}`)
+      .expect(200);
+    expect(staffStores.body.data.items).toHaveLength(1);
+    expect(staffStores.body.data.items[0].id).toBe(firstStoreId);
+
+    // Last owner cannot be removed (409)
+    await request(app.getHttpServer())
+      .delete(`/api/v1/merchants/${merchantId}/staff/${ownerMembership.id}`)
+      .set("Authorization", `Bearer ${ownerToken}`)
+      .expect(409);
   });
 });
