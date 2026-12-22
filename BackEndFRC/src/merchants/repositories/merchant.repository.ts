@@ -1,9 +1,30 @@
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
 import { AppError } from "../../common/errors/app-error";
 import { PrismaService } from "../../database/prisma.service";
+import type { Prisma } from "../../generated/prisma/client";
 import type { MerchantMembershipRole } from "../../generated/prisma/enums";
 import type { CreateMerchantDto } from "../dto/create-merchant.dto";
 import type { CreateStoreDto } from "../dto/create-store.dto";
+
+const cancellationPolicySelect = {
+  id: true,
+  name: true,
+  buyerCancellationCutoffMinutes: true,
+  merchant: { select: { displayName: true } },
+} satisfies Prisma.StoreSelect;
+
+export type StoreCancellationPolicyRow = Prisma.StoreGetPayload<{ select: typeof cancellationPolicySelect }>;
+
+function activeOwnerMembership(userId: string): Prisma.MerchantMembershipWhereInput {
+  return { userId, status: "ACTIVE", role: "OWNER" };
+}
+
+function ownedStores(userId: string): Prisma.StoreWhereInput {
+  return {
+    deletedAt: null,
+    merchant: { deletedAt: null, memberships: { some: activeOwnerMembership(userId) } },
+  };
+}
 
 @Injectable()
 export class MerchantRepository {
@@ -131,6 +152,31 @@ export class MerchantRepository {
       },
       orderBy: { createdAt: "asc" },
     });
+  }
+
+  async hasActiveOwnerMembership(userId: string): Promise<boolean> {
+    const membership = await this.prisma.merchantMembership.findFirst({
+      where: { ...activeOwnerMembership(userId), merchant: { deletedAt: null } },
+      select: { id: true },
+    });
+    return membership !== null;
+  }
+
+  listOwnedStoreCancellationPolicies(userId: string) {
+    return this.prisma.store.findMany({
+      where: ownedStores(userId),
+      orderBy: [{ merchant: { displayName: "asc" } }, { name: "asc" }, { id: "asc" }],
+      select: cancellationPolicySelect,
+    });
+  }
+
+  async updateOwnedStoreCancellationPolicy(userId: string, storeId: string, cutoffMinutes: number) {
+    const [updated] = await this.prisma.store.updateManyAndReturn({
+      where: { ...ownedStores(userId), id: storeId },
+      data: { buyerCancellationCutoffMinutes: cutoffMinutes },
+      select: cancellationPolicySelect,
+    });
+    return updated;
   }
 
   submitMerchantVerification(merchantId: string) {

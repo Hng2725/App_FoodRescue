@@ -38,4 +38,13 @@ describe("exported API contract", () => {
     expect(openapi.paths["/api/v1/stores"].get.parameters.map(({name}: {name: string}) => name))
       .toEqual(expect.arrayContaining(["cursor", "limit"]));
   });
+  it("documents buyerId on orders, cursor pages and moderation endpoints", () => {
+    expect(openapi.components.schemas.OrderDetailDto.properties).toHaveProperty("buyerId");
+    expect(openapi.components.schemas.OrderDetailDto.properties).not.toHaveProperty("pickupCodeHash");
+    expect(openapi.components.schemas.CartViewDto.properties).toHaveProperty("previewTotalVnd");
+    expect(openapi.components.schemas.OrderPageResponseDto.properties).toHaveProperty("nextCursor");
+    expect(openapi.components.schemas.StoreReviewsPageDto.properties).toHaveProperty("nextCursor");
+    expect(openapi.components.schemas.ReportPageDto.properties).toHaveProperty("nextCursor");
+    expect(openapi.components.schemas.AdminReportsDto.properties).toHaveProperty("nextCursor");
+  });
 });

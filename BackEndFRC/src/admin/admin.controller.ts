@@ -9,8 +9,8 @@ import { ApiEnvelopeResponse } from "../common/openapi/api-envelope-response";
 import { AdminQueryService } from "./admin-query.service";
 import { AdminService } from "./admin.service";
 // eslint-disable-next-line @typescript-eslint/consistent-type-imports -- Nest needs runtime DTOs for query transformation and validation.
-import { AdminAuditPageDto, AdminUsersPageDto } from "./dto/admin-page.dto";
-import { AdminAuditLogsDto, AdminDashboardDto, AdminSettingDto, AdminSettingsDto, AdminUserDto, AdminUsersDto } from "./dto/admin-responses.dto";
+import { AdminAuditPageDto, AdminOffersPageDto, AdminReportsPageDto, AdminUsersPageDto } from "./dto/admin-page.dto";
+import { AdminAuditLogsDto, AdminDashboardDto, AdminReportDto, AdminReportsDto, AdminSettingDto, AdminSettingsDto, AdminUserDto, AdminUsersDto } from "./dto/admin-responses.dto";
 import { ModerateReportDto, ModerateResourceDto } from "./dto/moderate-report.dto";
 import { ReviewVerificationDto } from "./dto/review-verification.dto";
 import { UpdateSystemSettingDto, UpsertPlanDto } from "./dto/update-system-setting.dto";
@@ -29,8 +29,15 @@ export class AdminController {
   @Post("student-verifications/:id/review") @ApiBody({ type: ReviewVerificationDto }) reviewStudent(@CurrentUser() user: AuthenticatedPrincipal, @Param("id") id: string, @Body() input: ReviewVerificationDto) { return this.admin.reviewStudentVerification(user.userId, id, input); }
   @Get("store-verifications") storeQueue() { return this.queries.storeQueue(); }
   @Post("store-verifications/:id/review") @ApiBody({ type: ReviewVerificationDto }) reviewStore(@CurrentUser() user: AuthenticatedPrincipal, @Param("id") id: string, @Body() input: ReviewVerificationDto) { return this.admin.reviewStoreVerification(user.userId, id, input); }
-  @Get("reports") reports() { return this.queries.reportQueue(); }
-  @Post("reports/:id/moderate") @ApiBody({ type: ModerateReportDto }) moderateReport(@CurrentUser() user: AuthenticatedPrincipal, @Param("id") id: string, @Body() input: ModerateReportDto) { return this.admin.moderateReport(user.userId, id, input); }
+  @Get("reports")
+  @ApiQuery({ name: "limit", required: false, schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } })
+  @ApiEnvelopeResponse(200, AdminReportsDto)
+  reports(@Query() query: AdminReportsPageDto) { return this.queries.reportQueue(query); }
+
+  @Post("reports/:id/moderate")
+  @ApiBody({ type: ModerateReportDto })
+  @ApiEnvelopeResponse(201, AdminReportDto)
+  moderateReport(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", new ParseUUIDPipe({ errorHttpStatusCode: 404 })) id: string, @Body() input: ModerateReportDto) { return this.admin.moderateReport(user.userId, id, input); }
   @Get("users")
   @ApiQuery({ name: "limit", required: false, schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } })
   @ApiEnvelopeResponse(200, AdminUsersDto)
@@ -44,6 +51,9 @@ export class AdminController {
   }
   @Get("merchants") merchants() { return this.queries.merchants(); }
   @Get("stores") stores() { return this.queries.stores(); }
+  @Get("offers")
+  @ApiQuery({ name: "limit", required: false, schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } })
+  offers(@Query() query: AdminOffersPageDto) { return this.queries.offers(query); }
   @Patch("stores/:id/status") @ApiBody({ type: ModerateResourceDto }) storeStatus(@CurrentUser() user: AuthenticatedPrincipal, @Param("id") id: string, @Body() input: ModerateResourceDto) { return this.admin.moderateStore(user.userId, id, input); }
   @Patch("offers/:id/status") @ApiBody({ type: ModerateResourceDto }) offerStatus(@CurrentUser() user: AuthenticatedPrincipal, @Param("id") id: string, @Body() input: ModerateResourceDto) { return this.admin.moderateOffer(user.userId, id, input); }
   @Post("subscription-plans") @ApiBody({ type: UpsertPlanDto }) createPlan(@CurrentUser() user: AuthenticatedPrincipal, @Body() input: UpsertPlanDto) { return this.admin.createPlan(user.userId, input); }

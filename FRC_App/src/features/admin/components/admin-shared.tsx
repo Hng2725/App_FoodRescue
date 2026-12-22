@@ -3,7 +3,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {errorMessage} from '../../../shared/api/envelope';
 import {colors, spacing} from '../../../shared/theme/tokens';
 import {Button, ErrorState, typography} from '../../../shared/ui/components';
-import type {AdminSetting, AdminUser} from '../api/admin-api';
+import type {AdminUser} from '../api/admin-api';
 
 export const statusLabels: Record<AdminUser['status'], string> = {
   ACTIVE: 'Đang hoạt động',
@@ -19,18 +19,13 @@ export const roleLabels: Record<AdminUser['roles'][number]['role'], string> = {
   STUDENT: 'Sinh viên',
 };
 
-export const settingLabels: Record<AdminSetting['key'], {title: string; unit: string; help: string}> = {
-  'order.cancellation_cutoff_minutes': {
-    title: 'Thời hạn hủy đơn',
-    unit: 'phút',
-    help: 'Số phút trước khi bắt đầu khung giờ nhận mà người mua vẫn có thể hủy đơn.',
-  },
+export const settingLabels = {
   'private_file.retention_days': {
     title: 'Thời gian lưu tệp riêng tư',
     unit: 'ngày',
     help: 'Thời hạn dọn dẹp tệp riêng tư chưa gắn với hồ sơ sinh viên hoặc minh chứng thanh toán.',
   },
-};
+} as const;
 
 const timestamp = new Intl.DateTimeFormat('vi-VN', {dateStyle: 'medium', timeStyle: 'short'});
 

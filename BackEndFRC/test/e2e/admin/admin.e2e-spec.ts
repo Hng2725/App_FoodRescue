@@ -60,16 +60,15 @@ describe("Admin HTTP API", () => {
     const url = "/api/v1/admin/settings";
     const config = await request(app.getHttpServer()).get(url).set("Authorization", admin).expect(200);
     expect(config.body.data.items.map(({ key, value }: { key: string; value: number }) => ({ key, value }))).toEqual([
-      { key: "order.cancellation_cutoff_minutes", value: 30 },
       { key: "private_file.retention_days", value: 365 },
     ]);
-    await request(app.getHttpServer()).put(`${url}/order.cancellation_cutoff_minutes`).set("Authorization", admin).send({ value: -1 }).expect(400);
+    await request(app.getHttpServer()).put(`${url}/order.cancellation_cutoff_minutes`).set("Authorization", admin).send({ value: 30 }).expect(400);
     await request(app.getHttpServer()).put(`${url}/private_file.retention_days`).set("Authorization", admin).send({ value: "30" }).expect(400);
     await request(app.getHttpServer()).put(`${url}/internal.other`).set("Authorization", admin).send({ value: 20 }).expect(400);
-    const saved = await request(app.getHttpServer()).put(`${url}/order.cancellation_cutoff_minutes`).set("Authorization", admin).send({ value: 45 }).expect(200);
-    expect(saved.body.data).toMatchObject({ key: "order.cancellation_cutoff_minutes", value: 45, updatedAt: expect.any(String) });
+    const saved = await request(app.getHttpServer()).put(`${url}/private_file.retention_days`).set("Authorization", admin).send({ value: 45 }).expect(200);
+    expect(saved.body.data).toMatchObject({ key: "private_file.retention_days", value: 45, updatedAt: expect.any(String) });
     const audit = await prisma.auditLog.findFirst({ where: { action: "system.setting.updated" } });
-    expect(audit).toMatchObject({ actorUserId: adminId, before: { value: 30 }, after: { value: 45 } });
+    expect(audit).toMatchObject({ actorUserId: adminId, before: { value: 365 }, after: { value: 45 } });
   });
 
   it("audits status changes, returns 404 for unknown users and revokes existing sessions permanently", async () => {
@@ -121,5 +120,27 @@ describe("Admin HTTP API", () => {
     expect(second.body.data.nextCursor).toBeNull();
     await request(app.getHttpServer()).get(`${path}?limit=101`).set("Authorization", admin).expect(400);
     await request(app.getHttpServer()).get(`${path}?cursor=9999999999999999999`).set("Authorization", admin).expect(400);
+  });
+
+  it("paginates admin reports, hides reported offers from public catalog and blocks duplicate moderation", async () => {
+    const admin = `Bearer ${adminToken}`;
+    await request(app.getHttpServer()).get("/api/v1/admin/reports").expect(401);
+    await request(app.getHttpServer()).get("/api/v1/admin/reports").set("Authorization", `Bearer ${studentToken}`).expect(403);
+
+    const merchant = await prisma.merchant.create({ data: { legalName: "Moderation M", displayName: "Moderation M", contactEmail: "mod-m@example.com" } });
+    const store = await prisma.store.create({ data: { merchantId: merchant.id, code: "MOD", name: "Mod Store", slug: "mod-store", addressLine: "Campus", city: "HCM", status: "ACTIVE" } });
+    const offer = await prisma.offer.create({ data: { storeId: store.id, title: "Hidden By Report", originalPriceVnd: 50000, rescuePriceVnd: 20000, initialQuantity: 5, availableQuantity: 5, pickupStartAt: new Date(Date.now() + 60_000), pickupEndAt: new Date(Date.now() + 3_600_000), status: "PUBLISHED", publishAt: new Date() } });
+    const r1 = await prisma.report.create({ data: { reporterId: targetUserId, offerId: offer.id, category: "MISLEADING", description: "Offer description mismatch" } });
+    await prisma.report.create({ data: { reporterId: targetUserId, storeId: store.id, category: "OTHER", description: "Second report" } });
+
+    const page1 = await request(app.getHttpServer()).get("/api/v1/admin/reports?limit=1").set("Authorization", admin).expect(200);
+    expect(page1.body.data.items).toHaveLength(1);
+    expect(page1.body.data.nextCursor).toBe(page1.body.data.items[0].id);
+    const page2 = await request(app.getHttpServer()).get(`/api/v1/admin/reports?limit=1&cursor=${page1.body.data.nextCursor}`).set("Authorization", admin).expect(200);
+    expect(page2.body.data.items).toHaveLength(1);
+
+    await request(app.getHttpServer()).post(`/api/v1/admin/reports/${r1.id}/moderate`).set("Authorization", admin).send({ decision: "RESOLVED", resolutionNote: "   " }).expect(400);
+    await request(app.getHttpServer()).post(`/api/v1/admin/reports/${r1.id}/moderate`).set("Authorization", admin).send({ decision: "RESOLVED", resolutionNote: "Removed offer", hideTarget: true }).expect(201);
+    await request(app.getHttpServer()).get(`/api/v1/offers/${offer.id}`).expect(200).expect(({ body }) => expect(body.data).toBeNull());
   });
 });

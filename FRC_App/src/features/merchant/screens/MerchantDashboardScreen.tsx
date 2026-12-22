@@ -115,9 +115,9 @@ function MerchantWorkspace({
   }
 
   function promptSubscriptionFlow() {
-    setNotice({
-      error: true,
-      text: 'Cần có gói đăng ký đang hoạt động và còn hạn mức chi nhánh. Hãy mở mục Gói đăng ký (L3) để nộp thanh toán và chờ admin duyệt.',
+    navigation.navigate('Subscription', {
+      merchantId: merchant.id,
+      merchantName: merchant.displayName,
     });
   }
 
@@ -179,9 +179,11 @@ function MerchantWorkspace({
         <Text style={hasActivePlan && hasActiveStore ? styles.stepDone : styles.stepPending}>
           4. Đăng suất ăn: {hasActivePlan && hasActiveStore ? 'Sẵn sàng mở bán' : 'Chờ hoàn thành bước 2 & 3'}
         </Text>
-        {!hasActivePlan ? (
-          <Button label="Hướng dẫn đăng ký gói" variant="secondary" onPress={promptSubscriptionFlow} />
-        ) : null}
+        <Button
+          label={hasActivePlan ? 'Xem gói & hạn mức' : 'Đăng ký gói ngay'}
+          variant="secondary"
+          onPress={promptSubscriptionFlow}
+        />
       </Card>
 
       {notice ? (

@@ -31,7 +31,8 @@ export function OfferDetailScreen({route, navigation}: NativeStackScreenProps<Ro
       actionLabel="Quay lại" onAction={() => navigation.goBack()} /></Screen>;
   }
   const canBuy = user?.status === 'ACTIVE' && Boolean(user.emailVerifiedAt) && user.roles.includes('BUYER');
-  const showAction = offer.availableQuantity > 0 && (!user || canBuy);
+  const hasStock = offer.availableQuantity > 0;
+  const showAction = hasStock && (!user || canBuy);
 
   return (
     <Screen scroll={false} padding={false}>
@@ -39,7 +40,9 @@ export function OfferDetailScreen({route, navigation}: NativeStackScreenProps<Ro
         <OfferPhoto offer={offer} style={styles.photo} />
         <View style={styles.headline}>
           <View style={styles.toolbar}>
-            <Text style={styles.stock}>{offer.availableQuantity > 0 ? 'Còn ' + offer.availableQuantity + ' suất' : 'Đã hết suất'}</Text>
+            <Text style={[styles.stock, !hasStock && styles.soldOut]}>
+              {hasStock ? 'Còn ' + offer.availableQuantity + ' suất' : 'Đã hết suất'}
+            </Text>
             <FavoriteButton target={{offerId}} onLogin={() => navigation.navigate('Login')} />
             <ShareCatalogButton offerId={offerId} />
           </View>
@@ -89,7 +92,8 @@ const styles = StyleSheet.create({
   photo: {height: 222, borderRadius: 10},
   headline: {gap: 8},
   toolbar: {flexDirection: 'row', alignItems: 'center'},
-  stock: {flex: 1, color: colors.primary, fontSize: 14, fontWeight: '600'},
+  stock: {flex: 1, color: colors.success, fontSize: 14, fontWeight: '600'},
+  soldOut: {color: colors.muted},
   prices: {flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 9},
   price: {color: colors.primary, fontSize: 25, fontWeight: '800'},
   oldPrice: {color: colors.muted, textDecorationLine: 'line-through', fontSize: 14},

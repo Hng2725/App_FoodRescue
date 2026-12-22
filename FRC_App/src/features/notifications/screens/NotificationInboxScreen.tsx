@@ -33,7 +33,7 @@ function NotificationRow({item, openOrder, busy, onPress}: {
   const actionable = unread || openOrder;
   const row = <>
     <View style={[styles.icon, unread && styles.unreadIcon]}>
-      <Bell size={18} color={unread ? colors.primary : colors.muted} />
+      <Bell size={18} color={unread ? colors.notification : colors.muted} />
     </View>
     <View style={styles.copy}>
       <Text style={[styles.title, unread && styles.unreadTitle]}>{item.title}</Text>
@@ -152,14 +152,14 @@ const styles = StyleSheet.create({
   unread: {backgroundColor: colors.tint},
   pressed: {backgroundColor: colors.sky},
   icon: {width: 36, height: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background, borderRadius: radii.pill},
-  unreadIcon: {backgroundColor: colors.sky},
+  unreadIcon: {backgroundColor: colors.warningSurface},
   copy: {flex: 1, gap: spacing.xs},
   title: {color: colors.text, fontSize: 15, fontWeight: '600'},
   unreadTitle: {fontWeight: '800'},
   body: {color: colors.muted, fontSize: 14, lineHeight: 20},
   metadata: {gap: spacing.sm, flexDirection: 'row', flexWrap: 'wrap'},
   date: {color: colors.muted, fontSize: 12},
-  newLabel: {color: colors.primary, fontSize: 12, fontWeight: '700'},
+  newLabel: {color: colors.warning, fontSize: 12, fontWeight: '700'},
   error: {color: colors.danger, fontSize: 14, paddingVertical: spacing.xs},
   footer: {gap: spacing.sm, marginTop: spacing.sm},
 });

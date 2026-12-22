@@ -4,22 +4,39 @@
 
 ## Chạy Android
 
-1. Khởi động [backend và seed dữ liệu demo](../README.md#chạy-backend-cục-bộ).
-2. Bật Android Emulator hoặc kết nối thiết bị và kiểm tra bằng `adb devices`.
-3. Trong `FRC_App/`, chạy:
+Bật Docker Desktop và máy ảo Android. Nếu mới clone repo, hãy [cài và thiết lập backend](../README.md#chạy-backend-cục-bộ), sau đó chạy `npm.cmd ci` trong `FRC_App/` để cài thư viện app.
+
+### 1. Khởi động backend
+
+Mở PowerShell tại thư mục gốc của repo và chạy các lệnh theo thứ tự.
 
 ```powershell
-npm ci
-npx react-native run-android
+Set-Location BackEndFRC
+docker compose up -d --wait
+$env:PORT = '3100'
+npm.cmd run build
+npm.cmd run start
 ```
 
-Có thể mở Metro trước bằng `npm start` trong terminal riêng. Với một máy ảo x86_64, dùng `npx react-native run-android --active-arch-only` để chỉ build kiến trúc đang chạy. Trên Windows, nếu CLI không tìm thấy Gradle wrapper, thêm thư mục `android` vào PATH của terminal bằng `$env:Path = "$PWD\android;$env:Path"` rồi chạy lại.
+Đợi dòng `Nest application successfully started` và giữ cửa sổ này mở.
+
+### 2. Mở app trên máy ảo
+
+Mở cửa sổ PowerShell thứ hai tại thư mục gốc của repo.
+
+```powershell
+Set-Location FRC_App
+adb devices
+adb reverse tcp:3000 tcp:3100
+$env:API_BASE_URL = 'http://127.0.0.1:3000'
+npx.cmd react-native run-android --active-arch-only
+```
+
+App gọi cổng `3000` trên máy ảo. `adb reverse` chuyển các request đến NestJS ở cổng `3100` trên máy tính. Nếu Metro đang chạy với URL API cũ, dừng Metro rồi chạy lại bước 2. Nếu CLI không tìm thấy Gradle wrapper trên Windows, chạy `$env:Path = "$PWD\android;$env:Path"` trong cửa sổ thứ hai rồi thử lại lệnh mở app.
 
 Bản debug mặc định gọi `http://10.0.2.2:3000` trên Android Emulator và `http://localhost:3000` trên iOS Simulator. Khi dùng máy thật hoặc backend khác, tạo `.env` từ `.env.example`, đặt `API_BASE_URL` bằng URL gốc và khởi động lại Metro. JS bundle chỉ nhận các biến cấu hình công khai đã liệt kê trong script. Bản phát hành cần URL HTTPS.
 
-Nếu máy ảo Windows gặp lỗi với `10.0.2.2`, chạy `adb reverse tcp:3000 tcp:3000` rồi đặt `API_BASE_URL=http://127.0.0.1:3000` trong `.env` của app và khởi động lại Metro.
-
-Nếu cổng `3000` trên máy chủ đã được dùng, khởi động NestJS với `PORT=3100` và dùng `adb reverse tcp:3000 tcp:3100` với cùng `API_BASE_URL` ở trên.
+Nếu app báo **Chưa khôi phục được phiên**, kiểm tra backend còn chạy ở cổng `3100`, chạy lại lệnh `adb reverse` rồi bấm **Thử lại**.
 
 ## Tài khoản demo
 
@@ -31,7 +48,7 @@ Sau khi chạy `npm run db:seed` và khởi động backend local, mở màn đ�
 | Cửa hàng | `merchant@foodrescue.local` | `Demo@123` |
 | Quản trị viên | `admin@foodrescue.local` | `Demo@123` |
 
-Các tài khoản này dành cho backend local đã seed. Tìm phần ăn demo trong tab **Khám phá**. Đổi tài khoản bằng cách đăng xuất trong tab **Tài khoản**, rồi chọn tài khoản tiếp theo ở màn đăng nhập.
+Các tài khoản này dành cho backend local đã seed. Tìm phần ăn demo trong tab **Khám phá**. Nếu món demo đã hết giờ nhận, chạy `npm.cmd run db:seed` trong `BackEndFRC/` khi PostgreSQL đang chạy để làm mới khung giờ. Đổi tài khoản bằng cách đăng xuất trong tab **Tài khoản**, rồi chọn tài khoản tiếp theo ở màn đăng nhập.
 
 ## Cấu hình xác thực và tệp
 
@@ -44,7 +61,8 @@ Các tài khoản này dành cho backend local đã seed. Tìm phần ăn demo t
 
 - **Khám phá** hỗ trợ tìm món, lọc theo giá, thành phố, dị nguyên và vị trí khi được cấp quyền. Liên kết chia sẻ giữ bộ lọc công khai. Người mua có thể lưu món và cửa hàng.
 - **Thông báo** có hộp thư, số chưa đọc và thao tác đánh dấu đã đọc qua REST. Để thử push trên Android, thêm `android/app/google-services.json` từ Firebase vào máy local, chạy `.\gradlew.bat clean` trong thư mục `android/` rồi build lại. Trên iOS, thêm `ios/FRC/GoogleService-Info.plist` vào target FRC, bật Push Notifications, cấu hình APNs và cài lại Pods. Backend dùng `FIREBASE_SERVICE_ACCOUNT_JSON` của cùng dự án Firebase. Các tệp cấu hình này được bỏ qua bởi Git.
-- **Quản trị** nằm trong tab Tài khoản của người có quyền admin. Có tổng quan từ dữ liệu thật, quản lý tài khoản, cấu hình và nhật ký thao tác.
+- **Cài đặt** là tab riêng chứa Thông báo, Yêu thích và các lối vào cửa hàng hoặc quản trị theo quyền. Admin chọn **Cài đặt → Mở quản trị** rồi dùng thanh điều hướng dưới cùng để chuyển giữa Tổng quan, Tài khoản, Cấu hình và Nhật ký.
+- **Hạn hủy đơn của người mua** nằm trong **Cài đặt → Quản lý cửa hàng**. Chủ cửa hàng đặt số phút riêng cho từng chi nhánh, tính lùi từ giờ bắt đầu nhận món. Mỗi đơn lưu giờ chót khi khách đặt.
 
 ## Dùng nền cho các chức năng tiếp theo
 

@@ -1,5 +1,7 @@
 import {useState} from 'react';
 import {Pressable, RefreshControl, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
+import Building2 from '@frc-icons/building-2';
 import ClipboardList from '@frc-icons/clipboard-list';
 import History from '@frc-icons/history';
 import LayoutDashboard from '@frc-icons/layout-dashboard';
@@ -16,19 +18,29 @@ import {AdminLoadError, AdminSectionTitle, adminStyles, useAdminListPadding} fro
 import {AdminAuditScreen} from './AdminAuditScreen';
 import {AdminSettingsScreen} from './AdminSettingsScreen';
 import {AdminUsersScreen} from './AdminUsersScreen';
+import {ReportQueueScreen} from '../../engagement/screens/ReportQueueScreen';
+import {AdminCatalogModerationScreen} from '../../merchant/screens/AdminCatalogModerationScreen';
+import {StoreVerificationQueueScreen} from '../../merchant/screens/StoreVerificationQueueScreen';
+import {SubscriptionPaymentsScreen} from '../../subscriptions/screens/SubscriptionPaymentsScreen';
 
 const sections = [
   {id: 'dashboard', label: 'Tổng quan', Icon: LayoutDashboard},
+  {id: 'reports', label: 'Báo cáo', Icon: ClipboardList},
+  {id: 'payments', label: 'Thanh toán', Icon: ClipboardList},
+  {id: 'storeVerify', label: 'Duyệt CN', Icon: Building2},
+  {id: 'moderation', label: 'Kiểm duyệt', Icon: Store},
   {id: 'users', label: 'Tài khoản', Icon: UsersRound},
   {id: 'settings', label: 'Cấu hình', Icon: Settings},
   {id: 'audit', label: 'Nhật ký', Icon: History},
 ] as const;
 
 const metrics = [
-  {key: 'users', label: 'Tài khoản', Icon: UsersRound},
-  {key: 'merchants', label: 'Đơn vị kinh doanh', Icon: Store},
-  {key: 'stores', label: 'Chi nhánh', Icon: Store},
-  {key: 'orders', label: 'Đơn hàng', Icon: ShoppingBag},
+  {key: 'users', label: 'Tài khoản', Icon: UsersRound, color: colors.primary, backgroundColor: colors.tint},
+  {
+    key: 'merchants', label: 'Đơn vị kinh doanh', Icon: Store, color: colors.success, backgroundColor: colors.successSurface,
+  },
+  {key: 'stores', label: 'Chi nhánh', Icon: Building2, color: colors.violet, backgroundColor: colors.violetSurface},
+  {key: 'orders', label: 'Đơn hàng', Icon: ShoppingBag, color: colors.rose, backgroundColor: colors.roseSurface},
 ] as const;
 
 const count = new Intl.NumberFormat('vi-VN');
@@ -48,16 +60,18 @@ function AdminDashboardScreen({userId}: {userId: string}) {
           : (
             <>
               <View style={styles.metrics}>
-                {metrics.map(({key, label, Icon}) => (
+                {metrics.map(({key, label, Icon, color, backgroundColor}) => (
                   <View key={key} style={styles.metric}>
-                    <Icon size={20} color={colors.primary} />
+                    <View style={[styles.metricIcon, {backgroundColor}]}>
+                      <Icon size={20} color={color} />
+                    </View>
                     <Text style={styles.count}>{count.format(data[key])}</Text>
                     <Text style={adminStyles.supporting}>{label}</Text>
                   </View>
                 ))}
               </View>
               <View style={styles.reports}>
-                <ClipboardList size={22} color={colors.primary} />
+                <ClipboardList size={22} color={colors.warning} />
                 <Text style={[adminStyles.title, styles.reportLabel]}>Báo cáo chờ xử lý</Text>
                 <Text style={styles.reportCount}>{count.format(data.openReports)}</Text>
               </View>
@@ -70,10 +84,24 @@ function AdminDashboardScreen({userId}: {userId: string}) {
   );
 }
 
+function ScrollPayments({userId}: {userId: string}) {
+  return <ScrollView><SubscriptionPaymentsScreen userId={userId} /></ScrollView>;
+}
+function ScrollStoreVerify({userId}: {userId: string}) {
+  return <ScrollView><StoreVerificationQueueScreen userId={userId} /></ScrollView>;
+}
+function ScrollModeration({userId}: {userId: string}) {
+  return <ScrollView><AdminCatalogModerationScreen userId={userId} /></ScrollView>;
+}
+
 function AdminWorkspace({userId}: {userId: string}) {
   const [section, setSection] = useState<(typeof sections)[number]['id']>('dashboard');
   const Section = {
     dashboard: AdminDashboardScreen,
+    reports: ReportQueueScreen,
+    payments: ScrollPayments,
+    storeVerify: ScrollStoreVerify,
+    moderation: ScrollModeration,
     users: AdminUsersScreen,
     settings: AdminSettingsScreen,
     audit: AdminAuditScreen,
@@ -81,19 +109,25 @@ function AdminWorkspace({userId}: {userId: string}) {
 
   return (
     <Screen scroll={false} padding={false}>
-      <View style={styles.tabs} accessibilityRole="tablist">
-        {sections.map(({id, label, Icon}) => {
-          const selected = id === section;
-          return (
-            <Pressable key={id} accessibilityRole="tab" accessibilityState={{selected}} accessibilityLabel={label}
-              onPress={() => setSection(id)} style={[styles.tab, selected && styles.selectedTab]}>
-              <Icon size={20} color={selected ? colors.primary : colors.muted} />
-              <Text style={[styles.tabLabel, selected && styles.selectedLabel]}>{label}</Text>
-            </Pressable>
-          );
-        })}
+      <View style={styles.content}>
+        <Section userId={userId} />
       </View>
-      <Section userId={userId} />
+      <SafeAreaView edges={['bottom']} style={styles.tabBar}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} accessibilityRole="tablist">
+          {sections.map(({id, label, Icon}) => {
+            const selected = id === section;
+            return (
+              <Pressable key={id} accessibilityRole="tab" accessibilityState={{selected}} accessibilityLabel={label}
+                onPress={() => setSection(id)} style={styles.tab}>
+                <View style={[styles.tabIcon, selected && styles.selectedIcon]}>
+                  <Icon size={20} color={selected ? colors.primary : colors.muted} />
+                </View>
+                <Text style={[styles.tabLabel, selected && styles.selectedLabel]}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </SafeAreaView>
     </Screen>
   );
 }
@@ -114,15 +148,15 @@ export function AdminScreen({onLogin}: {onLogin?(): void} = {}) {
 }
 
 const styles = StyleSheet.create({
-  tabs: {
-    flexDirection: 'row', backgroundColor: colors.surface, borderBottomColor: colors.border, borderBottomWidth: 1,
-    paddingHorizontal: spacing.sm,
-  },
+  content: {flex: 1},
+  tabBar: {backgroundColor: colors.surface, borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth},
+  tabs: {flexDirection: 'row', paddingHorizontal: spacing.sm},
   tab: {
-    flex: 1, minHeight: 66, paddingVertical: spacing.sm, paddingHorizontal: spacing.xs,
-    alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderBottomWidth: 2, borderBottomColor: 'transparent',
+    minWidth: 74, minHeight: 56, paddingVertical: spacing.xs, paddingHorizontal: spacing.sm,
+    alignItems: 'center', justifyContent: 'center', gap: 2,
   },
-  selectedTab: {borderBottomColor: colors.primary},
+  tabIcon: {width: 42, height: 27, borderRadius: 14, alignItems: 'center', justifyContent: 'center'},
+  selectedIcon: {backgroundColor: colors.tint},
   tabLabel: {color: colors.muted, fontSize: 12, fontWeight: '600', textAlign: 'center'},
   selectedLabel: {color: colors.primary, fontWeight: '800'},
   metrics: {flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.md},
@@ -130,11 +164,12 @@ const styles = StyleSheet.create({
     width: '48%', backgroundColor: colors.surface, padding: spacing.lg, borderRadius: radii.medium,
     borderWidth: 1, borderColor: colors.border, gap: spacing.xs,
   },
+  metricIcon: {width: 36, height: 36, borderRadius: radii.small, alignItems: 'center', justifyContent: 'center'},
   count: {color: colors.brand, fontSize: 30, fontWeight: '800', marginTop: spacing.sm},
   reports: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg,
-    backgroundColor: colors.tint, borderRadius: radii.medium,
+    backgroundColor: colors.warningSurface, borderRadius: radii.medium,
   },
   reportLabel: {flex: 1},
-  reportCount: {color: colors.primary, fontSize: 22, fontWeight: '800'},
+  reportCount: {color: colors.warning, fontSize: 22, fontWeight: '800'},
 });
