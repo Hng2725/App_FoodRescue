@@ -166,3 +166,10 @@ test('handles CART_STORE_CONFLICT 409 by keeping the cart when cancelled and swi
   expect(await screen.findByText('Suất cơm trưa B')).toBeOnTheScreen();
   expect(api).toHaveBeenCalledWith('/me/cart', {method: 'DELETE'});
 });
+
+test('does not overwrite cart quantity via incomingOfferId when initial cart fetch fails', async () => {
+  api.mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR', 'Offline'));
+  renderCart('offer-a');
+  expect(await screen.findByText('Không tải được giỏ hàng')).toBeOnTheScreen();
+  expect(api.mock.calls.some(([, opt]) => opt?.method === 'PUT')).toBe(false);
+});

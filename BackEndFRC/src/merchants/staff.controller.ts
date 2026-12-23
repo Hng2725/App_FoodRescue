@@ -5,6 +5,7 @@ import {
   Get,
   Inject,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Put,
@@ -23,6 +24,8 @@ import {
 } from "./dto/staff-actions.dto";
 import { StaffService } from "./staff.service";
 
+const uuidParamPipe = new ParseUUIDPipe({ errorHttpStatusCode: 404 });
+
 @ApiTags("staff")
 @ApiBearerAuth()
 @Controller("merchants/:merchantId/staff")
@@ -33,7 +36,7 @@ export class StaffController {
   @Get()
   list(
     @CurrentUser() principal: AuthenticatedPrincipal,
-    @Param("merchantId") merchantId: string,
+    @Param("merchantId", uuidParamPipe) merchantId: string,
   ) {
     return this.staff.listStaff(principal.userId, merchantId);
   }
@@ -42,7 +45,7 @@ export class StaffController {
   @ApiBody({ type: InviteStaffDto })
   invite(
     @CurrentUser() principal: AuthenticatedPrincipal,
-    @Param("merchantId") merchantId: string,
+    @Param("merchantId", uuidParamPipe) merchantId: string,
     @Body() input: InviteStaffDto,
   ) {
     return this.staff.invite(principal.userId, merchantId, input);
@@ -52,8 +55,8 @@ export class StaffController {
   @ApiBody({ type: ChangeStaffRoleDto })
   changeRole(
     @CurrentUser() principal: AuthenticatedPrincipal,
-    @Param("merchantId") merchantId: string,
-    @Param("membershipId") membershipId: string,
+    @Param("merchantId", uuidParamPipe) merchantId: string,
+    @Param("membershipId", uuidParamPipe) membershipId: string,
     @Body() input: ChangeStaffRoleDto,
   ) {
     return this.staff.changeRole(
@@ -68,8 +71,8 @@ export class StaffController {
   @ApiBody({ type: AssignStoresDto })
   assignStores(
     @CurrentUser() principal: AuthenticatedPrincipal,
-    @Param("merchantId") merchantId: string,
-    @Param("membershipId") membershipId: string,
+    @Param("merchantId", uuidParamPipe) merchantId: string,
+    @Param("membershipId", uuidParamPipe) membershipId: string,
     @Body() input: AssignStoresDto,
   ) {
     return this.staff.assignStores(
@@ -83,8 +86,8 @@ export class StaffController {
   @Delete(":membershipId")
   remove(
     @CurrentUser() principal: AuthenticatedPrincipal,
-    @Param("merchantId") merchantId: string,
-    @Param("membershipId") membershipId: string,
+    @Param("merchantId", uuidParamPipe) merchantId: string,
+    @Param("membershipId", uuidParamPipe) membershipId: string,
   ) {
     return this.staff.removeMember(
       principal.userId,
@@ -97,7 +100,7 @@ export class StaffController {
   @ApiBody({ type: TransferOwnershipDto })
   transfer(
     @CurrentUser() principal: AuthenticatedPrincipal,
-    @Param("merchantId") merchantId: string,
+    @Param("merchantId", uuidParamPipe) merchantId: string,
     @Body() input: TransferOwnershipDto,
   ) {
     return this.staff.transferOwnership(

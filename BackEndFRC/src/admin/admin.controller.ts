@@ -26,7 +26,7 @@ export class AdminController {
   @ApiEnvelopeResponse(200, AdminDashboardDto)
   dashboard() { return this.queries.dashboard(); }
   @Get("student-verifications") studentQueue() { return this.queries.studentQueue(); }
-  @Post("student-verifications/:id/review") @ApiBody({ type: ReviewVerificationDto }) reviewStudent(@CurrentUser() user: AuthenticatedPrincipal, @Param("id") id: string, @Body() input: ReviewVerificationDto) { return this.admin.reviewStudentVerification(user.userId, id, input); }
+  @Post("student-verifications/:id/review") @ApiBody({ type: ReviewVerificationDto }) reviewStudent(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", new ParseUUIDPipe({ errorHttpStatusCode: 404 })) id: string, @Body() input: ReviewVerificationDto) { return this.admin.reviewStudentVerification(user.userId, id, input); }
   @Get("store-verifications") storeQueue() { return this.queries.storeQueue(); }
   @Post("store-verifications/:id/review") @ApiBody({ type: ReviewVerificationDto }) reviewStore(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", new ParseUUIDPipe({ errorHttpStatusCode: 404 })) id: string, @Body() input: ReviewVerificationDto) { return this.admin.reviewStoreVerification(user.userId, id, input); }
   @Get("reports")

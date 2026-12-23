@@ -1,4 +1,5 @@
 import {create} from 'zustand';
+import {useSession} from '../../shared/session/session-store';
 
 function generateUuidV4(): string {
   const cryptoObj = (
@@ -44,3 +45,9 @@ export const useCheckoutAttempt = create<CheckoutAttemptState>((set, get) => ({
     set({userId: null, signature: null, key: null});
   },
 }));
+
+useSession.subscribe((state, previous) => {
+  if (!state.user && previous.user) {
+    useCheckoutAttempt.getState().reset();
+  }
+});

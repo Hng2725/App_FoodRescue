@@ -45,6 +45,7 @@ export class CartRepository {
 
   async removeItem(userId: string, offerId: string) {
     return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}))`;
       const cart = await tx.cart.findFirst({ where: { userId, status: "ACTIVE" } });
       if (cart === null) return null;
       await tx.cartItem.deleteMany({ where: { cartId: cart.id, offerId } });
@@ -55,6 +56,7 @@ export class CartRepository {
 
   async clear(userId: string) {
     return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}))`;
       const cart = await tx.cart.findFirst({ where: { userId, status: "ACTIVE" } });
       if (cart === null) return null;
       await tx.cartItem.deleteMany({ where: { cartId: cart.id } });

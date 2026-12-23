@@ -23,7 +23,12 @@ type Props = CompositeScreenProps<
 
 type FilterKey = 'ALL' | 'ACTIVE' | 'READY' | 'DONE';
 
-const ACTIVE_STATUSES = new Set<OrderStatus>(['PENDING', 'CONFIRMED', 'READY_FOR_PICKUP']);
+const FILTER_STATUSES: Record<FilterKey, OrderStatus[] | undefined> = {
+  ALL: undefined,
+  ACTIVE: ['PENDING', 'CONFIRMED', 'READY_FOR_PICKUP'],
+  READY: ['READY_FOR_PICKUP'],
+  DONE: ['COMPLETED', 'CANCELLED', 'EXPIRED'],
+};
 
 const FILTER_CHIPS: readonly {key: FilterKey; label: string}[] = [
   {key: 'ALL', label: 'Tất cả'},
@@ -47,25 +52,19 @@ export function OrderListScreen({navigation}: Props) {
   const userId = user?.id;
   const [filter, setFilter] = useState<FilterKey>('ALL');
 
+  const selectedStatuses = FILTER_STATUSES[filter];
   const ordersQuery = useInfiniteQuery({
-    queryKey: ordersKeys.list(userId),
+    queryKey: ordersKeys.list(userId, filter === 'ALL' ? undefined : filter),
     enabled: canBuy,
     initialPageParam: undefined as string | undefined,
-    queryFn: ({pageParam, signal}) => ordersApi.listMine(pageParam, signal),
+    queryFn: ({pageParam, signal}) => ordersApi.listMine(pageParam, signal, selectedStatuses),
     getNextPageParam: last => last.nextCursor ?? undefined,
   });
 
-  const allItems = useMemo(
+  const items = useMemo(
     () => ordersQuery.data?.pages.flatMap(page => page.items) ?? [],
     [ordersQuery.data],
   );
-
-  const items = useMemo(() => {
-    if (filter === 'ALL') return allItems;
-    if (filter === 'ACTIVE') return allItems.filter(i => ACTIVE_STATUSES.has(i.status));
-    if (filter === 'READY') return allItems.filter(i => i.status === 'READY_FOR_PICKUP');
-    return allItems.filter(i => !ACTIVE_STATUSES.has(i.status));
-  }, [allItems, filter]);
 
   if (!user) {
     return (
@@ -118,6 +117,7 @@ export function OrderListScreen({navigation}: Props) {
               <Pressable
                 key={chip.key}
                 accessibilityRole="button"
+                accessibilityLabel={chip.label}
                 accessibilityState={{selected: active}}
                 onPress={() => setFilter(chip.key)}
                 style={[styles.chip, active && styles.chipActive]}>

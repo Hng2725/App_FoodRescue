@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {useMutation, useQueryClient} from '@tanstack/react-query';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import type {ReportTargetParams, RootParamList} from '../../../app/navigation/route-types';
 import {errorMessage} from '../../../shared/api/envelope';
 import {useSession} from '../../../shared/session/session-store';
@@ -29,6 +30,7 @@ function buildTargetPayload(params: ReportTargetParams, category: string, descri
 export function ReportFormScreen({route, navigation}: Props) {
   const user = useSession(state => state.user);
   const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
   const params = route.params;
 
   const [category, setCategory] = useState<string>(REPORT_CATEGORIES[0].code);
@@ -81,7 +83,7 @@ export function ReportFormScreen({route, navigation}: Props) {
   }
 
   return (
-    <Screen keyboard style={styles.container}>
+    <Screen keyboard style={[styles.container, {paddingBottom: insets.bottom + spacing.xl}]}>
       <Card style={styles.card}>
         <Text accessibilityRole="header" style={typography.section}>Gửi báo cáo</Text>
         {params.targetLabel ? (

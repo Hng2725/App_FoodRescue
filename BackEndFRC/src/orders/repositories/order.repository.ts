@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { AppError } from "../../common/errors/app-error";
 import { buyerCancellationDeadline } from "../../common/settings/buyer-cancellation";
 import { PrismaService } from "../../database/prisma.service";
+import type { OrderStatus } from "../../generated/prisma/enums";
 import { calculateOrderPricing } from "../order-pricing";
 
 const orderInclude = {
@@ -43,6 +44,7 @@ export class OrderRepository {
         }
         const reserved = await tx.offer.updateMany({ where: { id: offer.id, status: "PUBLISHED", deletedAt: null, pickupEndAt: { gt: command.now }, availableQuantity: { gte: item.quantity } }, data: { availableQuantity: { decrement: item.quantity }, reservedQuantity: { increment: item.quantity } } });
         if (reserved.count !== 1) throw new AppError("OFFER_OUT_OF_STOCK", 409, "An offer is out of stock");
+        await tx.offer.updateMany({ where: { id: offer.id, status: "PUBLISHED", availableQuantity: 0 }, data: { status: "SOLD_OUT" } });
       }
       const pickupWindowStartAt = new Date(Math.max(...items.map(({ offer }) => offer.pickupStartAt.getTime())));
       const pickupWindowEndAt = new Date(Math.min(...items.map(({ offer }) => offer.pickupEndAt.getTime())));
@@ -73,15 +75,17 @@ export class OrderRepository {
     });
   }
 
-  async listForBuyer(buyerId: string, cursor?: string, limit = 20) {
+  async listForBuyer(buyerId: string, cursor?: string, limit = 20, statuses?: OrderStatus[]) {
+    const statusFilter = statuses && statuses.length > 0 ? { status: { in: statuses } } : {};
     let pivot: { id: string; createdAt: Date } | null = null;
     if (cursor !== undefined) {
-      pivot = await this.prisma.order.findFirst({ where: { id: cursor, buyerId }, select: { id: true, createdAt: true } });
+      pivot = await this.prisma.order.findFirst({ where: { id: cursor, buyerId, ...statusFilter }, select: { id: true, createdAt: true } });
       if (pivot === null) return { items: [], nextCursor: null };
     }
     const records = await this.prisma.order.findMany({
       where: {
         buyerId,
+        ...statusFilter,
         ...(pivot === null ? {} : { OR: [{ createdAt: { lt: pivot.createdAt } }, { createdAt: pivot.createdAt, id: { lt: pivot.id } }] }),
       },
       include: orderInclude,
@@ -136,10 +140,16 @@ export class OrderRepository {
         data: { status: input.to, cancellationReason: input.to === "CANCELLED" ? input.reason : undefined, cancelledAt: input.to === "CANCELLED" ? input.now : undefined, completedAt: input.to === "COMPLETED" ? input.now : undefined },
       });
       if (changed.count !== 1) throw new AppError("VALIDATION_ERROR", 409, "Order state changed or transition is not allowed");
+      const sortedItems = [...order.items].sort((a, b) => a.offerId.localeCompare(b.offerId));
       if (input.releaseInventory === true) {
-        for (const item of order.items) {
+        for (const item of sortedItems) {
           const released = await tx.offer.updateMany({ where: { id: item.offerId, reservedQuantity: { gte: item.quantity } }, data: { reservedQuantity: { decrement: item.quantity }, availableQuantity: { increment: item.quantity } } });
           if (released.count !== 1) throw new AppError("INTERNAL_ERROR", 500, "Inventory release failed");
+          await tx.offer.updateMany({ where: { id: item.offerId, status: "SOLD_OUT", deletedAt: null, pickupEndAt: { gt: input.now }, availableQuantity: { gt: 0 } }, data: { status: "PUBLISHED" } });
+        }
+      } else if (input.to === "COMPLETED") {
+        for (const item of sortedItems) {
+          await tx.offer.updateMany({ where: { id: item.offerId, reservedQuantity: { gte: item.quantity } }, data: { reservedQuantity: { decrement: item.quantity } } });
         }
       }
       await tx.orderStatusHistory.create({ data: { orderId: order.id, fromStatus: order.status, toStatus: input.to, changedByUserId: input.actorUserId, reason: input.reason } });
@@ -150,11 +160,24 @@ export class OrderRepository {
 
   async replacePickupCode(orderId: string, buyerId: string, hash: string, last4: string, actorUserId: string) {
     return this.prisma.$transaction(async (tx) => {
+      const now = new Date();
       const order = await tx.order.findFirst({ where: { id: orderId, buyerId, status: { in: ["PENDING", "CONFIRMED", "READY_FOR_PICKUP"] } } });
       if (order === null) throw new AppError("NOT_FOUND", 404, "Resource not found");
-      const updated = await tx.order.update({ where: { id: order.id }, data: { pickupCodeHash: hash, pickupCodeLast4: last4 } });
+      if (order.expiresAt !== null && order.expiresAt <= now) {
+        throw new AppError("VALIDATION_ERROR", 409, "Order pickup window has expired");
+      }
+      const changed = await tx.order.updateMany({
+        where: {
+          id: order.id,
+          buyerId,
+          status: { in: ["PENDING", "CONFIRMED", "READY_FOR_PICKUP"] },
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
+        data: { pickupCodeHash: hash, pickupCodeLast4: last4 },
+      });
+      if (changed.count !== 1) throw new AppError("VALIDATION_ERROR", 409, "Order state changed or has expired");
       await tx.orderStatusHistory.create({ data: { orderId: order.id, fromStatus: order.status, toStatus: order.status, changedByUserId: actorUserId, metadata: { pickupCodeRegenerated: true } } });
-      return updated;
+      return tx.order.findUniqueOrThrow({ where: { id: order.id } });
     });
   }
 
