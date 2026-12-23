@@ -65,10 +65,20 @@ test.each([
   useSession.setState({phase: 'ready', user});
   globalThis.fetch = jest.fn().mockImplementation(async (input: RequestInfo) => {
     const url = typeof input === 'string' ? input : input.url;
+    const data = url.endsWith('/admin/dashboard')
+      ? {users: 1, merchants: 0, stores: 0, orders: 0, openReports: 0}
+      : url.endsWith('/merchants')
+        ? {items: [{
+          id: 'merchant-1', legalName: 'Canteen LLC', displayName: 'Green Campus Canteen',
+          contactEmail: 'merchant@foodrescue.local', verification: 'APPROVED',
+          membership: {id: 'mem-1', role: 'OWNER', status: 'ACTIVE'},
+        }]}
+        : url.endsWith('/subscription')
+          ? {active: true, subscriptionId: 'sub-1', planCode: 'PRO', startsAt: null, endsAt: null,
+            limits: {branches: 3, staff: 5, dailyOffers: 10}, usage: {branches: 1, staff: 0, dailyOffers: 0}}
+          : {items: [], nextCursor: null, unreadCount: 0};
     return {ok: true, status: 200, json: async () => ({
-      data: url.endsWith('/admin/dashboard')
-        ? {users: 1, merchants: 0, stores: 0, orders: 0, openReports: 0}
-        : {items: [], nextCursor: null, unreadCount: 0},
+      data,
       meta: {requestId: 'settings'},
     })};
   });
@@ -86,6 +96,8 @@ test.each([
       expect(screen.queryByRole('button', {name: 'Mở quản trị'})).not.toBeOnTheScreen();
       if (roles.includes('MERCHANT')) {
         fireEvent.press(link);
+        const policyTab = await screen.findByRole('tab', {name: 'Hạn hủy'});
+        fireEvent.press(policyTab);
         expect(await screen.findByText('Hạn người mua được hủy đơn')).toBeOnTheScreen();
       }
     }

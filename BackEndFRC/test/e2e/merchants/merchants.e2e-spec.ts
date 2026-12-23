@@ -220,10 +220,29 @@ describe("merchant and staff HTTP API", () => {
     expect(staffStores.body.data.items).toHaveLength(1);
     expect(staffStores.body.data.items[0].id).toBe(firstStoreId);
 
-    // Last owner cannot be removed (409)
+    // Last owner cannot be removed (409) or demoted (409) or self-transferred (400)
     await request(app.getHttpServer())
       .delete(`/api/v1/merchants/${merchantId}/staff/${ownerMembership.id}`)
       .set("Authorization", `Bearer ${ownerToken}`)
       .expect(409);
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/merchants/${merchantId}/staff/${ownerMembership.id}/role`)
+      .set("Authorization", `Bearer ${ownerToken}`)
+      .send({ role: "MANAGER" })
+      .expect(409);
+
+    await request(app.getHttpServer())
+      .post(`/api/v1/merchants/${merchantId}/staff/transfer-ownership`)
+      .set("Authorization", `Bearer ${ownerToken}`)
+      .send({ targetMembershipId: ownerMembership.id })
+      .expect(400);
+
+    // Assigning stores to an unknown/foreign membership returns 404
+    await request(app.getHttpServer())
+      .put(`/api/v1/merchants/${merchantId}/staff/00000000-0000-4000-8000-000000000000/stores`)
+      .set("Authorization", `Bearer ${ownerToken}`)
+      .send({ storeIds: [firstStoreId] })
+      .expect(404);
   });
 });

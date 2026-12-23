@@ -8,7 +8,7 @@ export interface SubscriptionPlan {
   priceVnd: number;
   durationDays: number;
   branchLimit: number;
-  staffLimit: number;
+  staffLimit?: number;
   offerLimitPerDay: number;
   isActive: boolean;
 }
@@ -55,7 +55,7 @@ export interface CreatePlanInput {
   priceVnd: number;
   durationDays: number;
   branchLimit: number;
-  staffLimit: number;
+  staffLimit?: number;
   offerLimitPerDay: number;
   isActive?: boolean;
 }
@@ -64,6 +64,8 @@ export const subscriptionKeys = {
   plans: ['subscription-plans'] as const,
   merchant: (userId: string, merchantId: string) =>
     ['merchants', userId, merchantId, 'subscription'] as const,
+  merchantPayments: (userId: string, merchantId: string) =>
+    ['merchants', userId, merchantId, 'subscription-payments'] as const,
   adminPayments: (userId: string) => ['admin', userId, 'subscription-payments'] as const,
 };
 
@@ -71,6 +73,8 @@ export const subscriptionsApi = {
   listPlans: () => request<{items: SubscriptionPlan[]}>('/subscription-plans', {auth: false}),
   getMerchantSubscription: (merchantId: string) =>
     request<MerchantEntitlements>(`/merchants/${merchantId}/subscription`),
+  listMerchantPayments: (merchantId: string) =>
+    request<{items: SubscriptionPaymentRecord[]}>(`/merchants/${merchantId}/subscription-payments`),
   submitPayment: (merchantId: string, body: SubmitPaymentInput) =>
     request<SubscriptionPaymentRecord>(`/merchants/${merchantId}/subscription-payments`, {
       method: 'POST',

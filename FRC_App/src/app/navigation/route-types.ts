@@ -40,6 +40,7 @@ export type RootParamList = {
   ReportForm: ReportTargetParams;
   MyReports: undefined;
   Merchant: undefined;
+  MerchantCancellationPolicies: undefined;
   MerchantOnboarding: undefined;
   MerchantOffers: {merchantId: string; storeId: string; storeName?: string};
   EditOffer: {merchantId: string; storeId: string; offer?: ManagedOffer};

@@ -1,4 +1,5 @@
 import {request} from '../../../shared/api/client';
+import type {BadgeTone} from '../../../shared/ui/components';
 
 export type OrderStatus =
   | 'PENDING'
@@ -90,6 +91,15 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   COMPLETED: 'Đã hoàn tất',
   CANCELLED: 'Đã hủy',
   EXPIRED: 'Hết hạn nhận',
+};
+
+export const ORDER_STATUS_TONES: Record<OrderStatus, BadgeTone> = {
+  PENDING: 'warning',
+  CONFIRMED: 'primary',
+  READY_FOR_PICKUP: 'success',
+  COMPLETED: 'success',
+  CANCELLED: 'danger',
+  EXPIRED: 'muted',
 };
 
 export const ordersKeys = {

@@ -272,25 +272,44 @@ export class MerchantRepository {
     });
   }
 
-  changeRole(merchantId: string, membershipId: string, role: MerchantMembershipRole) {
-    return this.prisma.merchantMembership.update({
-      where: { id: membershipId, merchantId },
-      data: { role },
+  async changeRole(merchantId: string, membershipId: string, role: MerchantMembershipRole) {
+    return this.prisma.$transaction(async (transaction) => {
+      const member = await transaction.merchantMembership.findFirst({
+        where: { id: membershipId, merchantId, status: "ACTIVE" },
+      });
+      if (member === null) throw new AppError("NOT_FOUND", 404, "Resource not found");
+      if (member.role === "OWNER" && role !== "OWNER") {
+        const owners = await transaction.merchantMembership.count({
+          where: { merchantId, role: "OWNER", status: "ACTIVE" },
+        });
+        if (owners <= 1) throw new AppError("LAST_OWNER_REQUIRED", 409, "Merchant must keep an owner");
+      }
+      return transaction.merchantMembership.update({
+        where: { id: membershipId },
+        data: { role },
+      });
     });
   }
 
   async assignStores(merchantId: string, membershipId: string, storeIds: string[]) {
     return this.prisma.$transaction(async (transaction) => {
-      const count = await transaction.store.count({
-        where: { id: { in: storeIds }, merchantId, deletedAt: null },
+      const member = await transaction.merchantMembership.findFirst({
+        where: { id: membershipId, merchantId, status: "ACTIVE" },
       });
-      if (count !== new Set(storeIds).size) {
+      if (member === null) {
+        throw new AppError("NOT_FOUND", 404, "Resource not found");
+      }
+      const uniqueStoreIds = [...new Set(storeIds)];
+      const count = await transaction.store.count({
+        where: { id: { in: uniqueStoreIds }, merchantId, deletedAt: null },
+      });
+      if (count !== uniqueStoreIds.length) {
         throw new AppError("NOT_FOUND", 404, "Resource not found");
       }
       await transaction.membershipStore.deleteMany({ where: { membershipId } });
-      if (storeIds.length > 0) {
+      if (uniqueStoreIds.length > 0) {
         await transaction.membershipStore.createMany({
-          data: [...new Set(storeIds)].map((storeId) => ({ membershipId, storeId })),
+          data: uniqueStoreIds.map((storeId) => ({ membershipId, storeId })),
         });
       }
       return transaction.merchantMembership.findUniqueOrThrow({
@@ -302,10 +321,12 @@ export class MerchantRepository {
 
   async removeMember(merchantId: string, membershipId: string, now: Date) {
     return this.prisma.$transaction(async (transaction) => {
-      const member = await transaction.merchantMembership.findUniqueOrThrow({
+      const member = await transaction.merchantMembership.findUnique({
         where: { id: membershipId },
       });
-      if (member.merchantId !== merchantId) throw new AppError("NOT_FOUND", 404, "Resource not found");
+      if (member === null || member.merchantId !== merchantId || member.status !== "ACTIVE") {
+        throw new AppError("NOT_FOUND", 404, "Resource not found");
+      }
       if (member.role === "OWNER") {
         const owners = await transaction.merchantMembership.count({
           where: { merchantId, role: "OWNER", status: "ACTIVE" },
@@ -321,13 +342,22 @@ export class MerchantRepository {
 
   transferOwnership(merchantId: string, ownerUserId: string, targetMembershipId: string) {
     return this.prisma.$transaction(async (transaction) => {
-      const current = await transaction.merchantMembership.findUniqueOrThrow({
+      const current = await transaction.merchantMembership.findUnique({
         where: { merchantId_userId: { merchantId, userId: ownerUserId } },
       });
-      const target = await transaction.merchantMembership.findUniqueOrThrow({
+      if (current === null || current.role !== "OWNER" || current.status !== "ACTIVE") {
+        throw new AppError("FORBIDDEN", 403, "This action is not allowed");
+      }
+      const target = await transaction.merchantMembership.findUnique({
         where: { id: targetMembershipId },
       });
-      if (current.role !== "OWNER" || target.merchantId !== merchantId || target.status !== "ACTIVE") {
+      if (target === null || target.merchantId !== merchantId) {
+        throw new AppError("NOT_FOUND", 404, "Resource not found");
+      }
+      if (target.id === current.id) {
+        throw new AppError("VALIDATION_ERROR", 400, "Cannot transfer ownership to yourself");
+      }
+      if (target.status !== "ACTIVE") {
         throw new AppError("FORBIDDEN", 403, "This action is not allowed");
       }
       await transaction.merchantMembership.update({

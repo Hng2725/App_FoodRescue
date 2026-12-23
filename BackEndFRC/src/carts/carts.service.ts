@@ -30,7 +30,8 @@ export class CartsService {
     const now = new Date();
     const items = cart.items.map(({ offer, quantity }) => {
       const warnings: string[] = [];
-      if (offer.deletedAt !== null || offer.status !== "PUBLISHED" || offer.pickupEndAt <= now) warnings.push("UNAVAILABLE");
+      const storeUnavailable = offer.store !== undefined && ("status" in offer.store ? (offer.store.status !== "ACTIVE" || offer.store.deletedAt !== null) : false);
+      if (offer.deletedAt !== null || offer.status !== "PUBLISHED" || offer.pickupEndAt <= now || storeUnavailable) warnings.push("UNAVAILABLE");
       if (quantity > offer.availableQuantity) warnings.push("INSUFFICIENT_STOCK");
       return {
         offerId: offer.id,

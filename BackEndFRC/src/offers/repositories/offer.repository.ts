@@ -47,7 +47,11 @@ export class OfferRepository {
     return this.prisma.offer.findUnique({ where: { id }, include: { store: true, images: true, allergens: true } });
   }
 
-  listManaged(storeId: string, take: number, cursor?: string) {
+  async listManaged(storeId: string, take: number, cursor?: string) {
+    if (cursor !== undefined) {
+      const pivot = await this.prisma.offer.findFirst({ where: { id: cursor, storeId, deletedAt: null }, select: { id: true } });
+      if (pivot === null) return [];
+    }
     return this.prisma.offer.findMany({
       where: { storeId, deletedAt: null },
       include: offerInclude,

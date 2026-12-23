@@ -11,3 +11,5 @@ coverage/
 /.superpowers/
 /BackEndFRC/.npm-cache-api/
 /BackEndFRC/src/generated/
+.idea/
+.local-storage/

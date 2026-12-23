@@ -1,10 +1,20 @@
 import {useState} from 'react';
 import {FlatList, Pressable, StyleSheet, Text, View} from 'react-native';
 import {useInfiniteQuery, useMutation, useQueryClient} from '@tanstack/react-query';
+import Clock3 from '@frc-icons/clock-3';
+import Flag from '@frc-icons/flag';
 import {ApiError, errorMessage} from '../../../shared/api/envelope';
 import {useSession} from '../../../shared/session/session-store';
 import {colors, radii, spacing} from '../../../shared/theme/tokens';
-import {Button, Card, EmptyState, ErrorState, LoadingState, StatusBadge, typography} from '../../../shared/ui/components';
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  StatusBadge,
+  typography,
+  type BadgeTone,
+} from '../../../shared/ui/components';
 import {FormField} from '../../../shared/ui/FormField';
 import {adminKeys} from '../../admin/api/admin-api';
 import {formatDateTime} from '../../orders/api/orders-api';
@@ -15,7 +25,24 @@ import {
   REPORT_STATUS_LABELS,
   type AdminReport,
   type ReportDecision,
+  type ReportStatus,
 } from '../api/engagement-api';
+
+const REPORT_TONES: Record<ReportStatus, BadgeTone> = {
+  OPEN: 'warning',
+  IN_REVIEW: 'primary',
+  RESOLVED: 'success',
+  DISMISSED: 'muted',
+};
+
+const CATEGORY_LABELS: Record<string, string> = {
+  QUALITY: 'Chất lượng',
+  CONTENT: 'Nội dung',
+  HYGIENE: 'An toàn TP',
+  SERVICE: 'Dịch vụ',
+  FRAUD: 'Gian lận',
+  OTHER: 'Khác',
+};
 
 function canHideTarget(report: AdminReport): boolean {
   return Boolean(report.reviewId || report.offerId);
@@ -68,6 +95,14 @@ export function ReportQueueScreen({userId: propUserId}: {userId?: string} = {}) 
       }
       if (updated.storeId) {
         queryClient.invalidateQueries({queryKey: engagementKeys.storeReviews(updated.storeId)});
+      }
+      if (updated.reviewId) {
+        queryClient.invalidateQueries({queryKey: ['store-reviews']});
+      }
+      if (updated.offerId) {
+        queryClient.invalidateQueries({queryKey: ['public-offers']});
+        queryClient.invalidateQueries({queryKey: ['public-offer', updated.offerId]});
+        queryClient.invalidateQueries({queryKey: ['public-store-offers']});
       }
     },
     onError: err => {
@@ -124,7 +159,7 @@ export function ReportQueueScreen({userId: propUserId}: {userId?: string} = {}) 
       id: report.id,
       decision,
       resolutionNote: trimmed,
-      hideTarget: canHideTarget(report) ? hideTarget : false,
+      hideTarget: decision === 'RESOLVED' && canHideTarget(report) ? hideTarget : false,
     });
   }
 
@@ -132,7 +167,7 @@ export function ReportQueueScreen({userId: propUserId}: {userId?: string} = {}) 
     <FlatList
       data={items}
       keyExtractor={item => item.id}
-      contentContainerStyle={[styles.list, items.length === 0 && styles.emptyList]}
+      contentContainerStyle={styles.list}
       refreshing={reportsQuery.isRefetching && !reportsQuery.isFetchingNextPage}
       onRefresh={() => {reportsQuery.refetch();}}
       onEndReached={() => {
@@ -142,17 +177,25 @@ export function ReportQueueScreen({userId: propUserId}: {userId?: string} = {}) 
       }}
       ListHeaderComponent={
         <View style={styles.header}>
-          <Text accessibilityRole="header" style={typography.section}>Báo cáo chờ xử lý</Text>
+          <View style={styles.titleRow}>
+            <View style={styles.headIcon}>
+              <Flag size={18} color={colors.warning} />
+            </View>
+            <View style={styles.flexOne}>
+              <Text accessibilityRole="header" style={typography.section}>Báo cáo chờ xử lý</Text>
+              <Text style={styles.subtitle}>Kiểm tra phản ánh từ người mua và xử lý nội dung vi phạm</Text>
+            </View>
+          </View>
           {feedback ? (
-            <Card style={feedback.error ? styles.errorBanner : styles.successBanner}>
+            <View style={[styles.banner, feedback.error ? styles.errorBanner : styles.successBanner]}>
               <Text accessibilityLiveRegion="polite" style={feedback.error ? styles.errorText : styles.successText}>
                 {feedback.text}
               </Text>
-            </Card>
+            </View>
           ) : null}
         </View>
       }
-      ListEmptyComponent={<EmptyState title="Không còn báo cáo chờ xử lý" />}
+      ListEmptyComponent={<EmptyState title="Không còn báo cáo chờ xử lý" message="Tất cả phản ánh đã được xem xét." />}
       ListFooterComponent={
         reportsQuery.isFetchingNextPage ? (
           <LoadingState label="Đang tải thêm…" />
@@ -165,13 +208,22 @@ export function ReportQueueScreen({userId: propUserId}: {userId?: string} = {}) 
       renderItem={({item}) => {
         const expanded = selectedId === item.id;
         return (
-          <Card style={styles.card}>
+          <View style={styles.card}>
             <View style={styles.topRow}>
-              <Text style={styles.title}>{describeReportTarget(item)} · {item.category}</Text>
-              <StatusBadge label={REPORT_STATUS_LABELS[item.status]} />
+              <View style={styles.categoryPill}>
+                <Text style={styles.categoryText}>{CATEGORY_LABELS[item.category] ?? item.category}</Text>
+              </View>
+              <StatusBadge label={REPORT_STATUS_LABELS[item.status]} tone={REPORT_TONES[item.status]} />
             </View>
-            <Text style={typography.body}>{item.description}</Text>
-            <Text style={styles.meta}>Tạo lúc: {formatDateTime(item.createdAt)}</Text>
+
+            <Text style={styles.title}>{describeReportTarget(item)}</Text>
+            <Text style={styles.desc}>{item.description}</Text>
+
+            <View style={styles.metaRow}>
+              <Clock3 size={13} color={colors.notification} />
+              <Text style={styles.meta}>Tạo lúc: {formatDateTime(item.createdAt)}</Text>
+            </View>
+
             {expanded ? (
               <View style={styles.form}>
                 <View style={styles.decisionRow}>
@@ -182,8 +234,14 @@ export function ReportQueueScreen({userId: propUserId}: {userId?: string} = {}) 
                         key={option}
                         accessibilityRole="button"
                         accessibilityState={{selected}}
-                        onPress={() => setDecision(option)}
-                        style={[styles.decisionChip, selected && styles.decisionSelected]}>
+                        onPress={() => {
+                          setDecision(option);
+                          if (option === 'DISMISSED') setHideTarget(false);
+                        }}
+                        style={[
+                          styles.decisionChip,
+                          selected && (option === 'RESOLVED' ? styles.decisionResolve : styles.decisionDismiss),
+                        ]}>
                         <Text style={[styles.decisionText, selected && styles.decisionTextSelected]}>
                           {option === 'RESOLVED' ? 'Chấp nhận xử lý' : 'Từ chối báo cáo'}
                         </Text>
@@ -191,16 +249,22 @@ export function ReportQueueScreen({userId: propUserId}: {userId?: string} = {}) 
                     );
                   })}
                 </View>
-                {canHideTarget(item) ? (
+
+                {decision === 'RESOLVED' && canHideTarget(item) ? (
                   <Pressable
                     accessibilityRole="checkbox"
                     accessibilityState={{checked: hideTarget}}
                     onPress={() => setHideTarget(prev => !prev)}
                     style={[styles.toggleRow, hideTarget && styles.toggleActive]}>
                     <Text style={styles.toggleLabel}>{hideLabel(item)}</Text>
-                    <Text style={styles.toggleValue}>{hideTarget ? 'Có' : 'Không'}</Text>
+                    <View style={[styles.togglePill, hideTarget && styles.togglePillActive]}>
+                      <Text style={[styles.toggleValue, hideTarget && styles.toggleValueActive]}>
+                        {hideTarget ? 'Có' : 'Không'}
+                      </Text>
+                    </View>
                   </Pressable>
                 ) : null}
+
                 <FormField label="Lý do quyết định" error={noteError}>
                   <FormField.Label />
                   <FormField.Control
@@ -214,6 +278,7 @@ export function ReportQueueScreen({userId: propUserId}: {userId?: string} = {}) 
                   />
                   <FormField.Error />
                 </FormField>
+
                 <View style={styles.actionRow}>
                   <Button label="Đóng" variant="secondary" disabled={moderateMutation.isPending} onPress={() => setSelectedId(null)} />
                   <View style={styles.flexOne}>
@@ -224,7 +289,7 @@ export function ReportQueueScreen({userId: propUserId}: {userId?: string} = {}) 
             ) : (
               <Button label="Xử lý báo cáo" variant="secondary" onPress={() => openReport(item)} />
             )}
-          </Card>
+          </View>
         );
       }}
     />
@@ -232,46 +297,66 @@ export function ReportQueueScreen({userId: propUserId}: {userId?: string} = {}) 
 }
 
 const styles = StyleSheet.create({
+  flexOne: {flex: 1},
   list: {padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl},
-  emptyList: {flexGrow: 1, justifyContent: 'center'},
   header: {gap: spacing.sm},
-  card: {gap: spacing.sm},
+  titleRow: {flexDirection: 'row', alignItems: 'center', gap: 12},
+  headIcon: {width: 40, height: 40, borderRadius: 12, backgroundColor: colors.warningSurface, alignItems: 'center', justifyContent: 'center'},
+  subtitle: {fontSize: 13, color: colors.muted, marginTop: 1},
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    padding: 15,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderLeftWidth: 4,
+    borderLeftColor: '#D99A2B',
+  },
   topRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm},
-  title: {flex: 1, fontSize: 15, fontWeight: '700', color: colors.text},
+  categoryPill: {backgroundColor: colors.roseSurface, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 4},
+  categoryText: {fontSize: 12, fontWeight: '800', color: colors.rose},
+  title: {fontSize: 15, fontWeight: '800', color: colors.brand},
+  desc: {fontSize: 14, color: colors.text, lineHeight: 20},
+  metaRow: {flexDirection: 'row', alignItems: 'center', gap: 5},
   meta: {fontSize: 12, color: colors.muted},
-  form: {gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.sm},
+  form: {gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: 12, marginTop: 4},
   decisionRow: {flexDirection: 'row', gap: spacing.sm},
   decisionChip: {
     flex: 1,
     minHeight: 42,
-    borderRadius: radii.small,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.tint,
+    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
   },
-  decisionSelected: {backgroundColor: colors.primary, borderColor: colors.primary},
-  decisionText: {fontSize: 13, fontWeight: '700', color: colors.primary, textAlign: 'center'},
+  decisionResolve: {backgroundColor: colors.success, borderColor: colors.success},
+  decisionDismiss: {backgroundColor: colors.rose, borderColor: colors.rose},
+  decisionText: {fontSize: 13, fontWeight: '700', color: colors.muted, textAlign: 'center'},
   decisionTextSelected: {color: colors.surface},
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: spacing.sm,
-    borderRadius: radii.small,
+    padding: 11,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.background,
   },
-  toggleActive: {borderColor: colors.primary, backgroundColor: colors.tint},
-  toggleLabel: {fontSize: 14, fontWeight: '600', color: colors.text},
-  toggleValue: {fontSize: 13, fontWeight: '700', color: colors.primary},
+  toggleActive: {borderColor: '#F2C9C3', backgroundColor: colors.dangerSurface},
+  toggleLabel: {fontSize: 13, fontWeight: '700', color: colors.text},
+  togglePill: {backgroundColor: colors.surface, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 3},
+  togglePillActive: {backgroundColor: colors.danger},
+  toggleValue: {fontSize: 12, fontWeight: '800', color: colors.muted},
+  toggleValueActive: {color: colors.surface},
   actionRow: {flexDirection: 'row', gap: spacing.sm},
-  flexOne: {flex: 1},
-  errorBanner: {backgroundColor: colors.dangerSurface, borderColor: colors.danger},
-  errorText: {color: colors.danger, fontSize: 14, fontWeight: '600'},
-  successBanner: {backgroundColor: colors.tint, borderColor: colors.primary},
-  successText: {color: colors.primary, fontSize: 14, fontWeight: '600'},
+  banner: {borderRadius: 12, padding: 12, borderWidth: 1},
+  errorBanner: {backgroundColor: colors.dangerSurface, borderColor: '#F2C9C3'},
+  errorText: {color: colors.danger, fontSize: 13, fontWeight: '600'},
+  successBanner: {backgroundColor: colors.successSurface, borderColor: '#C5E6DA'},
+  successText: {color: colors.success, fontSize: 13, fontWeight: '600'},
 });

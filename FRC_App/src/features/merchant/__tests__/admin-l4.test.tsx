@@ -132,5 +132,47 @@ describe('L4 Admin verification and moderation', () => {
     );
     expect(await screen.findByDisplayValue('Vi phạm ATTP')).toBeTruthy();
   });
+
+  it('filters admin offers using valid CANCELLED status instead of invalid HIDDEN', async () => {
+    api.mockImplementation(async (path: string) => {
+      if (path === '/admin/stores') return {items: []};
+      if (path.startsWith('/admin/offers?')) {
+        return {
+          items: [
+            {
+              id: 'o-hidden-1',
+              storeId: 's-1',
+              title: 'Suất ăn đã ẩn',
+              description: null,
+              originalPriceVnd: 50000,
+              rescuePriceVnd: 20000,
+              initialQuantity: 3,
+              availableQuantity: 3,
+              status: 'CANCELLED',
+              publishAt: null,
+              pickupStartAt: '2026-12-16T10:00:00.000Z',
+              pickupEndAt: '2026-12-16T12:00:00.000Z',
+              createdAt: '2026-12-15T10:00:00.000Z',
+              updatedAt: '2026-12-15T10:00:00.000Z',
+              images: [],
+              allergens: [],
+              store: {id: 's-1', name: 'Cơ sở 1', merchantId: 'm-1', status: 'ACTIVE'},
+            },
+          ],
+          nextCursor: null,
+        };
+      }
+      throw new Error(`Unexpected path: ${path}`);
+    });
+
+    const screen = render(wrap(<AdminCatalogModerationScreen userId="admin-1" />));
+    fireEvent.press(screen.getByRole('tab', {name: 'Suất ăn'}));
+    expect(await screen.findByText('Suất ăn đã ẩn')).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('button', {name: 'Đã ẩn / hủy'}));
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith('/admin/offers?limit=20&status=CANCELLED'),
+    );
+  });
 });
 

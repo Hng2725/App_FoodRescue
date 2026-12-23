@@ -8,7 +8,7 @@ const cartInclude = {
     include: {
       offer: {
         include: {
-          store: { select: { id: true, name: true } },
+          store: { select: { id: true, name: true, status: true, deletedAt: true } },
           images: { orderBy: { sortOrder: "asc" as const }, take: 1, select: { fileId: true } },
         },
       },

@@ -143,4 +143,140 @@ describe("Admin HTTP API", () => {
     await request(app.getHttpServer()).post(`/api/v1/admin/reports/${r1.id}/moderate`).set("Authorization", admin).send({ decision: "RESOLVED", resolutionNote: "Removed offer", hideTarget: true }).expect(201);
     await request(app.getHttpServer()).get(`/api/v1/offers/${offer.id}`).expect(200).expect(({ body }) => expect(body.data).toBeNull());
   });
+
+  it("reviews store verifications, lists admin merchants/stores/offers with cursor, and audits status moderation", async () => {
+    const admin = `Bearer ${adminToken}`;
+    const student = `Bearer ${studentToken}`;
+    const merchant = await prisma.merchant.create({
+      data: { legalName: "L4 Merchant", displayName: "L4 Merchant", contactEmail: "l4-m@example.com" },
+    });
+    const store = await prisma.store.create({
+      data: {
+        merchantId: merchant.id,
+        code: "L4-ST",
+        name: "L4 Store",
+        slug: "l4-store",
+        addressLine: "1 Campus Rd",
+        city: "HCM",
+        status: "PENDING_APPROVAL",
+      },
+    });
+    const verification = await prisma.storeVerification.create({
+      data: { storeId: store.id, status: "PENDING" },
+    });
+
+    await request(app.getHttpServer()).get("/api/v1/admin/store-verifications").expect(401);
+    await request(app.getHttpServer()).get("/api/v1/admin/store-verifications").set("Authorization", student).expect(403);
+    await request(app.getHttpServer())
+      .post("/api/v1/admin/store-verifications/not-a-uuid/review")
+      .set("Authorization", admin)
+      .send({ decision: "APPROVED" })
+      .expect(404);
+    await request(app.getHttpServer())
+      .post("/api/v1/admin/store-verifications/00000000-0000-4000-8000-000000000000/review")
+      .set("Authorization", admin)
+      .send({ decision: "APPROVED" })
+      .expect(404);
+
+    const queue = await request(app.getHttpServer()).get("/api/v1/admin/store-verifications").set("Authorization", admin).expect(200);
+    expect(queue.body.data.items.some((item: { id: string }) => item.id === verification.id)).toBe(true);
+
+    await request(app.getHttpServer())
+      .post(`/api/v1/admin/store-verifications/${verification.id}/review`)
+      .set("Authorization", admin)
+      .send({ decision: "APPROVED" })
+      .expect(201);
+    // Reviewing again returns 409
+    await request(app.getHttpServer())
+      .post(`/api/v1/admin/store-verifications/${verification.id}/review`)
+      .set("Authorization", admin)
+      .send({ decision: "APPROVED" })
+      .expect(409);
+
+    const approvedStore = await prisma.store.findUniqueOrThrow({ where: { id: store.id } });
+    expect(approvedStore.status).toBe("ACTIVE");
+
+    const offer1 = await prisma.offer.create({
+      data: {
+        storeId: store.id,
+        title: "L4 Published Offer",
+        originalPriceVnd: 50000,
+        rescuePriceVnd: 20000,
+        initialQuantity: 5,
+        availableQuantity: 5,
+        pickupStartAt: new Date(Date.now() + 60_000),
+        pickupEndAt: new Date(Date.now() + 3_600_000),
+        status: "PUBLISHED",
+        publishAt: new Date(),
+      },
+    });
+    const offer2 = await prisma.offer.create({
+      data: {
+        storeId: store.id,
+        title: "L4 Draft Offer",
+        originalPriceVnd: 40000,
+        rescuePriceVnd: 15000,
+        initialQuantity: 3,
+        availableQuantity: 3,
+        pickupStartAt: new Date(Date.now() + 60_000),
+        pickupEndAt: new Date(Date.now() + 3_600_000),
+        status: "DRAFT",
+      },
+    });
+
+    await request(app.getHttpServer()).get("/api/v1/admin/merchants").set("Authorization", admin).expect(200);
+    await request(app.getHttpServer()).get("/api/v1/admin/stores").set("Authorization", admin).expect(200);
+
+    const page1 = await request(app.getHttpServer())
+      .get(`/api/v1/admin/offers?limit=1&storeId=${store.id}`)
+      .set("Authorization", admin)
+      .expect(200);
+    expect(page1.body.data.items).toHaveLength(1);
+    expect(page1.body.data.nextCursor).toBeTruthy();
+
+    const page2 = await request(app.getHttpServer())
+      .get(`/api/v1/admin/offers?limit=1&storeId=${store.id}&cursor=${page1.body.data.nextCursor}`)
+      .set("Authorization", admin)
+      .expect(200);
+    expect(page2.body.data.items).toHaveLength(1);
+    expect(page2.body.data.items[0].id).not.toBe(page1.body.data.items[0].id);
+
+    // Invalid cursor returns empty page instead of 500
+    await request(app.getHttpServer())
+      .get("/api/v1/admin/offers?cursor=00000000-0000-4000-8000-000000000000")
+      .set("Authorization", admin)
+      .expect(200)
+      .expect(({ body }) => expect(body.data.items).toEqual([]));
+
+    // Suspend offer -> removed from public catalog + audited
+    await request(app.getHttpServer())
+      .patch(`/api/v1/admin/offers/${offer1.id}/status`)
+      .set("Authorization", admin)
+      .send({ action: "SUSPEND", reason: "Expired quality" })
+      .expect(200);
+    await request(app.getHttpServer())
+      .get(`/api/v1/offers/${offer1.id}`)
+      .expect(200)
+      .expect(({ body }) => expect(body.data).toBeNull());
+
+    const cancelledList = await request(app.getHttpServer())
+      .get(`/api/v1/admin/offers?storeId=${store.id}&status=CANCELLED`)
+      .set("Authorization", admin)
+      .expect(200);
+    expect(cancelledList.body.data.items.some((item: { id: string }) => item.id === offer1.id)).toBe(true);
+    expect(cancelledList.body.data.items.some((item: { id: string }) => item.id === offer2.id)).toBe(false);
+
+    // Suspend store -> audited
+    await request(app.getHttpServer())
+      .patch(`/api/v1/admin/stores/${store.id}/status`)
+      .set("Authorization", admin)
+      .send({ action: "SUSPEND", reason: "Inspection" })
+      .expect(200);
+    const audits = await prisma.auditLog.findMany({
+      where: { entityId: { in: [verification.id, offer1.id, store.id] } },
+    });
+    expect(audits.map((a) => a.action)).toEqual(
+      expect.arrayContaining(["store.verification.reviewed", "offer.status.changed", "store.status.changed"]),
+    );
+  });
 });

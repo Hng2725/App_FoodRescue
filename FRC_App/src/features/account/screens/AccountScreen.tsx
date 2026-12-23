@@ -1,8 +1,7 @@
 import {useRef, useState} from 'react';
-import {StyleSheet, Text, View} from 'react-native';
+import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import type {LucideIcon} from 'lucide-react-native';
 import BadgeCheck from '@frc-icons/badge-check';
 import LogOut from '@frc-icons/log-out';
 import Mail from '@frc-icons/mail';
@@ -14,21 +13,17 @@ import {ApiError, errorMessage} from '../../../shared/api/envelope';
 import {pickAndUpload} from '../../../shared/files/upload-file';
 import {useSession} from '../../../shared/session/session-store';
 import {colors, radii, spacing} from '../../../shared/theme/tokens';
-import {Button, Card, EmptyState, ErrorState, LoadingState, Screen, typography} from '../../../shared/ui/components';
+import {Button, Card, EmptyState, ErrorState, LoadingState, Screen} from '../../../shared/ui/components';
 import {updateProfile, useProfile, type Profile} from '../api/account-api';
 import {ProfileAvatar} from '../components/ProfileAvatar';
 
-function ContactRow({label, value, Icon}: {label: string; value?: string | null; Icon: LucideIcon}) {
-  return <View style={styles.contactRow}>
-    <View style={styles.contactIcon}><Icon size={18} color={colors.primary} /></View>
-    <View style={styles.details}>
-      <Text style={styles.contactLabel}>{label}</Text>
-      <Text style={value ? styles.contactValue : styles.contactLabel}>{value || 'Chưa cập nhật'}</Text>
-    </View>
-  </View>;
-}
+const ROLE_META: Record<string, {label: string; bg: string; text: string}> = {
+  BUYER: {label: 'Người mua', bg: colors.tint, text: colors.primary},
+  MERCHANT: {label: 'Cửa hàng', bg: colors.successSurface, text: colors.success},
+  ADMIN: {label: 'Quản trị', bg: colors.violetSurface, text: colors.violet},
+};
 
-function ProfileOverview({profile, onEdit}: {profile: Profile; onEdit(): void}) {
+function ProfileOverview({profile, roles, onEdit}: {profile: Profile; roles: string[]; onEdit(): void}) {
   const changing = useRef(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{error: boolean; text: string}>();
@@ -53,33 +48,73 @@ function ProfileOverview({profile, onEdit}: {profile: Profile; onEdit(): void}) 
     }
   }
 
-  return <>
-    <Card style={styles.profileCard}>
-      <View style={styles.profileRow}>
-        <ProfileAvatar profile={profile} busy={busy} onChange={changeAvatar} />
-        <View style={styles.details}>
-          <Text accessibilityRole="header" style={typography.section}>{profile.displayName}</Text>
-          {profile.emailVerifiedAt && <View style={styles.verified}>
-            <BadgeCheck size={16} color={colors.success} />
-            <Text style={styles.verifiedText}>Email đã xác minh</Text>
-          </View>}
+  return (
+    <>
+      <View style={styles.profileCard}>
+        <View style={styles.profileRow}>
+          <ProfileAvatar profile={profile} busy={busy} onChange={changeAvatar} />
+          <View style={styles.details}>
+            <Text accessibilityRole="header" style={styles.nameBig}>{profile.displayName}</Text>
+            {profile.emailVerifiedAt ? (
+              <View style={styles.verified}>
+                <BadgeCheck size={15} color={colors.success} />
+                <Text style={styles.verifiedText}>Email đã xác minh</Text>
+              </View>
+            ) : null}
+            <View style={styles.rolesRow}>
+              {roles.map(role => {
+                const meta = ROLE_META[role] ?? {label: role, bg: colors.background, text: colors.muted};
+                return (
+                  <View key={role} style={[styles.roleChip, {backgroundColor: meta.bg}]}>
+                    <Text style={[styles.roleChipText, {color: meta.text}]}>{meta.label}</Text>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
         </View>
+        {notice ? (
+          <Text accessibilityLiveRegion="polite" style={notice.error ? styles.error : styles.verifiedText}>
+            {notice.text}
+          </Text>
+        ) : null}
+        <Button
+          label="Chỉnh sửa hồ sơ"
+          variant="secondary"
+          icon={<Pencil size={16} color={colors.primary} />}
+          onPress={onEdit}
+          disabled={busy}
+        />
       </View>
-      {notice && <Text accessibilityLiveRegion="polite" style={notice.error ? styles.error : styles.verifiedText}>
-        {notice.text}
-      </Text>}
-      <Button label="Chỉnh sửa hồ sơ" variant="secondary" icon={<Pencil size={16} color={colors.primary} />}
-        onPress={onEdit} disabled={busy} />
-    </Card>
-    <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.sectionHeading}>Thông tin liên hệ</Text>
-      <Card style={styles.contacts}>
-        <ContactRow label="Email" value={profile.email} Icon={Mail} />
-        <View style={styles.divider} />
-        <ContactRow label="Số điện thoại" value={profile.phone?.trim()} Icon={Phone} />
-      </Card>
-    </View>
-  </>;
+
+      <View style={styles.section}>
+        <Text accessibilityRole="header" style={styles.sectionHeading}>Thông tin liên hệ</Text>
+        <Card style={styles.contacts}>
+          <View style={styles.contactRow}>
+            <View style={[styles.contactIcon, styles.roseTile]}>
+              <Mail size={18} color={colors.rose} />
+            </View>
+            <View style={styles.details}>
+              <Text style={styles.contactLabel}>Email</Text>
+              <Text style={styles.contactValue}>{profile.email}</Text>
+            </View>
+          </View>
+          <View style={styles.divider} />
+          <View style={styles.contactRow}>
+            <View style={[styles.contactIcon, styles.amberTile]}>
+              <Phone size={18} color={colors.notification} />
+            </View>
+            <View style={styles.details}>
+              <Text style={styles.contactLabel}>Số điện thoại</Text>
+              <Text style={profile.phone?.trim() ? styles.contactValue : styles.contactLabel}>
+                {profile.phone?.trim() || 'Chưa cập nhật'}
+              </Text>
+            </View>
+          </View>
+        </Card>
+      </View>
+    </>
+  );
 }
 
 export function AccountScreen() {
@@ -88,42 +123,91 @@ export function AccountScreen() {
   const logout = useSession(state => state.logout);
   const profile = useProfile(user?.id);
 
-  if (!user) return <Screen style={styles.content}>
-    <EmptyState title="Tài khoản của bạn" message="Đăng nhập để đặt phần ăn và theo dõi đơn."
-      actionLabel="Đăng nhập" onAction={() => navigation.navigate('Login')} />
-    <Button label="Tạo tài khoản" variant="secondary" onPress={() => navigation.navigate('Register')} />
-  </Screen>;
+  if (!user) {
+    return (
+      <Screen style={styles.content}>
+        <EmptyState
+          title="Tài khoản của bạn"
+          message="Đăng nhập để đặt phần ăn và theo dõi đơn."
+          actionLabel="Đăng nhập"
+          onAction={() => navigation.navigate('Login')}
+        />
+        <Button label="Tạo tài khoản" variant="secondary" onPress={() => navigation.navigate('Register')} />
+      </Screen>
+    );
+  }
 
-  return <Screen style={styles.content}>
-    {profile.data ? <ProfileOverview key={user.id} profile={profile.data.user} onEdit={() => navigation.navigate('EditProfile')} />
-      : profile.isPending ? <LoadingState label="Đang tải hồ sơ…" />
-        : <ErrorState title="Chưa tải được hồ sơ" message={errorMessage(profile.error)}
-          actionLabel="Thử lại" onAction={() => {profile.refetch();}} />}
-    <Card style={styles.logout}>
-      <Button label="Đăng xuất" variant="destructive" icon={<LogOut size={18} color={colors.danger} />}
-        onPress={() => {logout().catch(() => undefined);}} />
-    </Card>
-  </Screen>;
+  return (
+    <Screen style={styles.content}>
+      {profile.data ? (
+        <ProfileOverview
+          key={user.id}
+          profile={profile.data.user}
+          roles={user.roles}
+          onEdit={() => navigation.navigate('EditProfile')}
+        />
+      ) : profile.isPending ? (
+        <LoadingState label="Đang tải hồ sơ…" />
+      ) : (
+        <ErrorState
+          title="Chưa tải được hồ sơ"
+          message={errorMessage(profile.error)}
+          actionLabel="Thử lại"
+          onAction={() => {profile.refetch();}}
+        />
+      )}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Đăng xuất"
+        onPress={() => {logout().catch(() => undefined);}}
+        style={({pressed}) => [styles.logoutBtn, pressed && styles.pressed]}>
+        <LogOut size={18} color={colors.danger} />
+        <Text style={styles.logoutText}>Đăng xuất</Text>
+      </Pressable>
+    </Screen>
+  );
 }
 
 const styles = StyleSheet.create({
   content: {gap: spacing.lg},
-  profileCard: {gap: spacing.lg, borderRadius: radii.large},
-  profileRow: {flexDirection: 'row', alignItems: 'center', gap: spacing.md},
-  details: {flex: 1, gap: 4},
-  verified: {flexDirection: 'row', alignItems: 'center', gap: 5},
-  verifiedText: {color: colors.success, fontSize: 13, flexShrink: 1},
-  section: {gap: spacing.sm},
-  sectionHeading: {color: colors.text, fontWeight: '700', fontSize: 16},
-  contacts: {borderRadius: radii.large, paddingVertical: 0},
-  contactRow: {flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md},
-  contactIcon: {
-    width: 36, height: 36, borderRadius: 12, backgroundColor: colors.tint,
-    alignItems: 'center', justifyContent: 'center',
+  profileCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    padding: 16,
+    gap: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
+  profileRow: {flexDirection: 'row', alignItems: 'center', gap: 14},
+  details: {flex: 1, gap: 3},
+  nameBig: {fontSize: 20, fontWeight: '800', color: colors.brand},
+  verified: {flexDirection: 'row', alignItems: 'center', gap: 5},
+  verifiedText: {color: colors.success, fontSize: 13, fontWeight: '600', flexShrink: 1},
+  rolesRow: {flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4},
+  roleChip: {borderRadius: radii.pill, paddingHorizontal: 9, paddingVertical: 3},
+  roleChipText: {fontSize: 11, fontWeight: '800'},
+  section: {gap: spacing.sm},
+  sectionHeading: {color: colors.brand, fontWeight: '800', fontSize: 16},
+  contacts: {borderRadius: 16, paddingVertical: 4},
+  contactRow: {flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 12},
+  contactIcon: {width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center'},
+  roseTile: {backgroundColor: colors.roseSurface},
+  amberTile: {backgroundColor: colors.warningSurface},
   contactLabel: {color: colors.muted, fontSize: 13},
-  contactValue: {color: colors.text, fontSize: 15, fontWeight: '600'},
-  divider: {height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginLeft: 48},
-  logout: {padding: 0, borderRadius: radii.large},
+  contactValue: {color: colors.text, fontSize: 15, fontWeight: '700'},
+  divider: {height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginLeft: 50},
+  logoutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: colors.dangerSurface,
+    borderRadius: 14,
+    paddingVertical: 14,
+    borderWidth: 1,
+    borderColor: '#F2C9C3',
+  },
+  logoutText: {color: colors.danger, fontSize: 15, fontWeight: '700'},
+  pressed: {opacity: 0.72},
   error: {color: colors.danger, fontSize: 13},
 });

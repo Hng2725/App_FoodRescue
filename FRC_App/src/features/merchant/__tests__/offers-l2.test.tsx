@@ -78,6 +78,7 @@ describe('L2 Merchant offers', () => {
       ),
     );
 
+    expect(await screen.findByText('Đậu phộng')).toBeTruthy();
     fireEvent.changeText(screen.getByLabelText('Tên suất ăn'), 'Cơm gà');
     fireEvent.changeText(screen.getByLabelText('Giá gốc (VND)'), '40000');
     fireEvent.changeText(screen.getByLabelText('Giá cứu hộ (VND)'), '50000');
@@ -93,6 +94,68 @@ describe('L2 Merchant offers', () => {
         '/merchants/m-1/stores/s-1/offers',
         expect.objectContaining({method: 'POST'}),
       ),
+    );
+    expect(api).not.toHaveBeenCalledWith(
+      '/merchants/m-1/stores/s-1/offers/o-1/publish',
+      expect.anything(),
+    );
+    expect((navigation as {goBack: jest.Mock}).goBack).toHaveBeenCalledTimes(1);
+  }, 15000);
+
+  it('creates and publishes an offer immediately when pressing Đăng bán ngay without duplicating on retry', async () => {
+    let publishCalls = 0;
+    api.mockImplementation(async (path: string, options?: {method?: string}) => {
+      if (path === '/offers/allergens') return {items: [{id: 'alg-1', name: 'Đậu phộng'}]};
+      if (path === '/merchants/m-1/stores/s-1/offers' && options?.method === 'POST') {
+        return {id: 'o-new', title: 'Cơm tấm'};
+      }
+      if (path === '/merchants/m-1/stores/s-1/offers/o-new' && options?.method === 'PATCH') {
+        return {id: 'o-new', title: 'Cơm tấm'};
+      }
+      if (path === '/merchants/m-1/stores/s-1/offers/o-new/publish' && options?.method === 'POST') {
+        publishCalls += 1;
+        if (publishCalls === 1) {
+          throw new ApiError(409, 'STORE_NOT_ACTIVE', 'Store must be approved');
+        }
+        return {id: 'o-new', status: 'PUBLISHED'};
+      }
+      throw new Error(`Unexpected call: ${path}`);
+    });
+    const navigation = {goBack: jest.fn(), navigate: jest.fn()} as never;
+
+    const screen = render(
+      wrap(
+        <EditOfferScreen
+          navigation={navigation}
+          route={{key: '3', name: 'EditOffer', params: {merchantId: 'm-1', storeId: 's-1'}}}
+        />,
+      ),
+    );
+
+    expect(await screen.findByText('Đậu phộng')).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText('Tên suất ăn'), 'Cơm tấm');
+    fireEvent.changeText(screen.getByLabelText('Giá gốc (VND)'), '45000');
+    fireEvent.changeText(screen.getByLabelText('Giá cứu hộ (VND)'), '25000');
+    fireEvent.press(screen.getByRole('button', {name: 'Đăng bán ngay'}));
+
+    expect(
+      await screen.findByText(
+        /Đã lưu bản nháp nhưng chưa thể đăng bán: Chi nhánh chưa được duyệt hoạt động/,
+      ),
+    ).toBeTruthy();
+    expect((navigation as {goBack: jest.Mock}).goBack).not.toHaveBeenCalled();
+
+    // Retry publishes the same saved draft via PATCH + publish (no duplicate POST)
+    fireEvent.press(screen.getByRole('button', {name: 'Đăng bán ngay'}));
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith(
+        '/merchants/m-1/stores/s-1/offers/o-new',
+        expect.objectContaining({method: 'PATCH'}),
+      ),
+    );
+    expect(api).toHaveBeenCalledWith(
+      '/merchants/m-1/stores/s-1/offers/o-new/publish',
+      {method: 'POST'},
     );
     expect((navigation as {goBack: jest.Mock}).goBack).toHaveBeenCalledTimes(1);
   }, 15000);

@@ -2,6 +2,8 @@ import {useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
+import ShieldCheck from '@frc-icons/shield-check';
+import Store from '@frc-icons/store';
 import type {RootParamList} from '../../../app/navigation/route-types';
 import {ApiError, errorMessage} from '../../../shared/api/envelope';
 import {useSession} from '../../../shared/session/session-store';
@@ -9,7 +11,7 @@ import {colors, radii, spacing} from '../../../shared/theme/tokens';
 import {Button, Card, EmptyState, ErrorState, LoadingState, Screen, StatusBadge, typography} from '../../../shared/ui/components';
 import {canUseBuyerCart, cartApi, cartKey, cartSignature} from '../../cart/api/cart-api';
 import {formatPrice} from '../../discovery/discovery-api';
-import {formatPickupWindow, ORDER_STATUS_LABELS, ordersApi, ordersKeys, type OrderDetail} from '../api/orders-api';
+import {formatPickupWindow, ORDER_STATUS_LABELS, ORDER_STATUS_TONES, ordersApi, ordersKeys, type OrderDetail} from '../api/orders-api';
 import {useCheckoutAttempt} from '../checkout-attempt';
 
 type Props = NativeStackScreenProps<RootParamList, 'Checkout'>;
@@ -75,15 +77,17 @@ export function CheckoutScreen({navigation}: Props) {
   if (placedOrder) {
     return (
       <Screen style={styles.container}>
-        <Card style={styles.successCard}>
-          <StatusBadge label={ORDER_STATUS_LABELS[placedOrder.status]} />
+        <View style={styles.successCard}>
+          <StatusBadge label={ORDER_STATUS_LABELS[placedOrder.status]} tone={ORDER_STATUS_TONES[placedOrder.status]} />
           <Text accessibilityRole="header" style={typography.heading}>Đặt đơn thành công</Text>
           <Text style={typography.body}>Mã đơn: {placedOrder.orderNumber}</Text>
           <Text style={typography.body}>Cửa hàng: {placedOrder.store.name}</Text>
-          <Text style={typography.body}>Khung nhận: {formatPickupWindow(placedOrder.pickupWindowStartAt, placedOrder.pickupWindowEndAt)}</Text>
+          <Text style={styles.pickupText}>
+            Khung nhận: {formatPickupWindow(placedOrder.pickupWindowStartAt, placedOrder.pickupWindowEndAt)}
+          </Text>
           <Text style={styles.totalAmount}>Tổng thanh toán: {formatPrice(placedOrder.totalVnd)}</Text>
           <View style={styles.codeBox}>
-            <Text style={styles.codeLabel}>Mã nhận món của bạn</Text>
+            <Text style={styles.codeLabel}>MÃ NHẬN MÓN CỦA BẠN</Text>
             <Text style={styles.codeValue}>
               {placedOrder.pickupCode ?? `•••• ${placedOrder.pickupCodeLast4}`}
             </Text>
@@ -105,7 +109,7 @@ export function CheckoutScreen({navigation}: Props) {
             variant="secondary"
             onPress={() => navigation.navigate('Main', {screen: 'Orders'})}
           />
-        </Card>
+        </View>
       </Screen>
     );
   }
@@ -153,9 +157,21 @@ export function CheckoutScreen({navigation}: Props) {
 
   return (
     <Screen style={styles.container}>
+      <View style={styles.trustBanner}>
+        <ShieldCheck size={20} color={colors.success} />
+        <Text style={styles.trustText}>
+          Máy chủ sẽ kiểm tra lại tồn kho, khung giờ nhận giao nhau và chốt giá chính thức khi tạo đơn.
+        </Text>
+      </View>
+
       <Card style={styles.section}>
         <Text accessibilityRole="header" style={typography.section}>Tóm tắt đơn hàng</Text>
-        {cart.storeName ? <Text style={styles.storeLabel}>{cart.storeName}</Text> : null}
+        {cart.storeName ? (
+          <View style={styles.storeRow}>
+            <Store size={16} color={colors.success} />
+            <Text style={styles.storeLabel}>{cart.storeName}</Text>
+          </View>
+        ) : null}
         {cart.items.map(item => (
           <View key={item.offerId} style={styles.lineRow}>
             <View style={styles.lineCopy}>
@@ -170,9 +186,6 @@ export function CheckoutScreen({navigation}: Props) {
           <Text style={styles.totalLabel}>Tổng tạm tính</Text>
           <Text style={styles.totalAmount}>{formatPrice(cart.previewTotalVnd)}</Text>
         </View>
-        <Text style={typography.body}>
-          Máy chủ sẽ kiểm tra lại tồn kho, khung giờ nhận giao nhau và chốt giá chính thức khi tạo đơn.
-        </Text>
       </Card>
 
       {hasWarnings ? (
@@ -211,9 +224,21 @@ export function CheckoutScreen({navigation}: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: {gap: spacing.lg},
-  section: {gap: spacing.md},
-  storeLabel: {fontSize: 15, fontWeight: '700', color: colors.primary},
+  container: {gap: spacing.md},
+  trustBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.successSurface,
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#C5E6DA',
+  },
+  trustText: {flex: 1, fontSize: 13, color: colors.success, fontWeight: '600', lineHeight: 19},
+  section: {gap: spacing.md, borderRadius: 14},
+  storeRow: {flexDirection: 'row', alignItems: 'center', gap: 6},
+  storeLabel: {fontSize: 15, fontWeight: '700', color: colors.brand},
   lineRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm},
   lineCopy: {flex: 1, gap: 2},
   lineTitle: {fontSize: 15, fontWeight: '600', color: colors.text},
@@ -222,11 +247,19 @@ const styles = StyleSheet.create({
   divider: {height: StyleSheet.hairlineWidth, backgroundColor: colors.border},
   totalLabel: {fontSize: 16, fontWeight: '700', color: colors.text},
   totalAmount: {fontSize: 20, fontWeight: '800', color: colors.primary},
-  errorCard: {backgroundColor: colors.dangerSurface, borderColor: colors.danger, gap: spacing.sm},
+  errorCard: {backgroundColor: colors.dangerSurface, borderColor: '#F2C9C3', gap: spacing.sm},
   errorText: {color: colors.danger, fontSize: 14, fontWeight: '600'},
-  successCard: {gap: spacing.md},
-  codeBox: {backgroundColor: colors.tint, borderRadius: radii.medium, padding: spacing.lg, alignItems: 'center', gap: spacing.xs},
-  codeLabel: {fontSize: 13, fontWeight: '700', color: colors.muted},
+  successCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    padding: 20,
+    gap: spacing.md,
+    borderWidth: 1,
+    borderColor: '#C5E6DA',
+  },
+  pickupText: {fontSize: 14, fontWeight: '700', color: colors.notification},
+  codeBox: {backgroundColor: colors.successSurface, borderRadius: radii.medium, padding: spacing.lg, alignItems: 'center', gap: spacing.xs},
+  codeLabel: {fontSize: 11, fontWeight: '800', letterSpacing: 1, color: colors.success},
   codeValue: {fontSize: 28, fontWeight: '800', letterSpacing: 4, color: colors.brand},
   codeHint: {fontSize: 13, color: colors.muted, textAlign: 'center'},
 });

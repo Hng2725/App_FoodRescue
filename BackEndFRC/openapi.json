@@ -1775,6 +1775,32 @@
       }
     },
     "/api/v1/merchants/{merchantId}/subscription-payments": {
+      "get": {
+        "operationId": "SubscriptionsController_listMerchantPayments_v1",
+        "parameters": [
+          {
+            "name": "merchantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "subscriptions"
+        ]
+      },
       "post": {
         "operationId": "SubscriptionsController_submitPayment_v1",
         "parameters": [

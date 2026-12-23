@@ -3,6 +3,7 @@ import ReactNativeBlobUtil from 'react-native-blob-util';
 import {assertApiSession, currentApiSession, request} from '../api/client';
 import {ApiError} from '../api/envelope';
 import type {components} from '../api/generated';
+import {env} from '../config/env';
 
 type Schema = components['schemas'];
 export type UploadedFile = Schema['UploadedFileDto'];
@@ -28,7 +29,10 @@ export async function uploadFile(input: UploadFileInput, owner = currentApiSessi
   const metadata = {...file, checksum};
   const intent = await request<Schema['UploadIntentDto']>('/files/upload-intents', {method: 'POST', body: metadata, sessionGeneration: owner});
   assertApiSession(owner);
-  if (!intent.url.startsWith('https://')) throw new ApiError(503, 'INVALID_UPLOAD_URL', 'Expected an HTTPS storage URL');
+  const allowedLocalDevUrl = __DEV__ && env.apiBaseUrl.startsWith('http://') && intent.url.startsWith(env.apiBaseUrl + '/');
+  if (!intent.url.startsWith('https://') && !allowedLocalDevUrl) {
+    throw new ApiError(503, 'INVALID_UPLOAD_URL', 'Expected an HTTPS storage URL');
+  }
   const result = await ReactNativeBlobUtil.config({followRedirect: false})
     .fetch('PUT', intent.url, {'Content-Type': file.mimeType, 'x-upsert': 'false'}, ReactNativeBlobUtil.wrap(path));
   if (result.info().status >= 300 || result.info().status < 200) {

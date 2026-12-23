@@ -166,5 +166,63 @@ describe("subscription HTTP API", () => {
       .set("Authorization", `Bearer ${adminToken}`)
       .send({ decision: "REJECTED" })
       .expect(400);
+
+    // Reject with reason -> audited, visible in merchant payment list, and re-review returns 409
+    await request(app.getHttpServer())
+      .post(`/api/v1/admin/subscription-payments/${first.body.data.id}/review`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ decision: "REJECTED", rejectionReason: "Blurry receipt" })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .post(`/api/v1/admin/subscription-payments/${first.body.data.id}/review`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ decision: "APPROVED" })
+      .expect(409);
+
+    const rejectionAudit = await prisma.auditLog.findFirst({
+      where: { action: "subscription.payment.rejected", entityId: first.body.data.id },
+    });
+    expect(rejectionAudit).not.toBeNull();
+
+    const merchantPayments = await request(app.getHttpServer())
+      .get(`/api/v1/merchants/${merchantId}/subscription-payments`)
+      .set("Authorization", `Bearer ${ownerToken}`)
+      .expect(200);
+    expect(merchantPayments.body.data.items[0]).toMatchObject({
+      id: first.body.data.id,
+      status: "REJECTED",
+      rejectionReason: "Blurry receipt",
+    });
+
+    // Admin plan creation & non-admin 403 check
+    await request(app.getHttpServer())
+      .post("/api/v1/admin/subscription-plans")
+      .set("Authorization", `Bearer ${ownerToken}`)
+      .send({
+        code: "PRO-FORBIDDEN",
+        name: "Forbidden",
+        priceVnd: 199000,
+        durationDays: 30,
+        branchLimit: 5,
+        staffLimit: 10,
+        offerLimitPerDay: 30,
+      })
+      .expect(403);
+
+    const createdPlan = await request(app.getHttpServer())
+      .post("/api/v1/admin/subscription-plans")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        code: "PRO-E2E",
+        name: "Pro Plan",
+        priceVnd: 199000,
+        durationDays: 30,
+        branchLimit: 5,
+        staffLimit: 10,
+        offerLimitPerDay: 30,
+      })
+      .expect(201);
+    expect(createdPlan.body.data.code).toBe("PRO-E2E");
   });
 });

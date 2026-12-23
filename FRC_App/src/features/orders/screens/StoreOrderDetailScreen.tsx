@@ -13,6 +13,7 @@ import {
   formatDateTime,
   formatPickupWindow,
   ORDER_STATUS_LABELS,
+  ORDER_STATUS_TONES,
   ordersApi,
   ordersKeys,
   type MerchantOrderAction,
@@ -139,7 +140,7 @@ export function StoreOrderDetailScreen({route, navigation}: Props) {
       <Card style={styles.card}>
         <View style={styles.topRow}>
           <Text accessibilityRole="header" style={styles.orderNumber}>{order.orderNumber}</Text>
-          <StatusBadge label={ORDER_STATUS_LABELS[order.status]} />
+          <StatusBadge label={ORDER_STATUS_LABELS[order.status]} tone={ORDER_STATUS_TONES[order.status]} />
         </View>
         <Text style={typography.body}>Khung nhận: {formatPickupWindow(order.pickupWindowStartAt, order.pickupWindowEndAt)}</Text>
         <Text style={typography.body}>Mã đuôi xác nhận: •••• {order.pickupCodeLast4}</Text>

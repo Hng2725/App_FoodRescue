@@ -25,6 +25,11 @@ export class SubscriptionsService {
     return this.entitlements.get(merchantId, new Date());
   }
 
+  async listMerchantPayments(userId: string, merchantId: string) {
+    await this.policy.requireMerchantAccess(userId, merchantId, "OWNER");
+    return { items: await this.subscriptions.listMerchantPayments(merchantId) };
+  }
+
   async submitPayment(userId: string, merchantId: string, input: SubmitPaymentDto) {
     await this.policy.requireMerchantAccess(userId, merchantId, "OWNER");
     const [plan, file] = await Promise.all([

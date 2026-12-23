@@ -276,7 +276,7 @@ test('handles buyer cancellation cutoff errors and updates order state on valid 
   fireEvent.press(screen.getByRole('button', {name: 'Hủy đơn hàng'}));
   fireEvent.changeText(screen.getByLabelText('Lý do hủy (không bắt buộc)'), 'Bận đột xuất');
   fireEvent.press(screen.getByRole('button', {name: 'Xác nhận hủy đơn'}));
-  expect(await screen.findByText('Tài khoản hiện tại không có quyền thực hiện thao tác này.')).toBeOnTheScreen();
+  expect(await screen.findByText('Đã quá thời hạn hủy đơn theo quy định của cửa hàng.')).toBeOnTheScreen();
 
   fireEvent.press(screen.getByRole('button', {name: 'Xác nhận hủy đơn'}));
   expect(await screen.findByText('Đã hủy đơn hàng.')).toBeOnTheScreen();
