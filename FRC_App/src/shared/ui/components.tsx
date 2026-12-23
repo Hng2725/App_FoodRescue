@@ -55,8 +55,23 @@ export function Card({children, style}: PropsWithChildren<{style?: StyleProp<Vie
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
-export function StatusBadge({label}: {label: string}) {
-  return <View style={styles.badge}><Text style={styles.badgeText}>{label}</Text></View>;
+export type BadgeTone = 'primary' | 'success' | 'warning' | 'danger' | 'muted';
+
+const badgeTones: Record<BadgeTone, {bg: string; border: string; text: string}> = {
+  primary: {bg: colors.tint, border: 'transparent', text: colors.primary},
+  success: {bg: colors.successSurface, border: '#C5E6DA', text: colors.success},
+  warning: {bg: colors.warningSurface, border: '#F1DFAF', text: colors.warning},
+  danger: {bg: colors.dangerSurface, border: '#F2C9C3', text: colors.danger},
+  muted: {bg: colors.background, border: colors.border, text: colors.muted},
+};
+
+export function StatusBadge({label, tone = 'primary'}: {label: string; tone?: BadgeTone}) {
+  const palette = badgeTones[tone];
+  return (
+    <View style={[styles.badge, {backgroundColor: palette.bg, borderColor: palette.border}]}>
+      <Text style={[styles.badgeText, {color: palette.text}]}>{label}</Text>
+    </View>
+  );
 }
 
 export function LoadingState({label = 'Đang tải…'}: {label?: string}) {
@@ -99,7 +114,7 @@ const styles = StyleSheet.create({
   dimmed: {opacity: 0.67},
   buttonText: {fontSize: 15, fontWeight: '700', textAlign: 'center', flexShrink: 1},
   card: {backgroundColor: colors.surface, borderRadius: radii.medium, borderWidth: 1, borderColor: colors.border, padding: 16},
-  badge: {alignSelf: 'flex-start', borderRadius: radii.pill, backgroundColor: colors.tint, paddingHorizontal: 10, paddingVertical: 5},
+  badge: {alignSelf: 'flex-start', borderRadius: radii.pill, borderWidth: 1, backgroundColor: colors.tint, paddingHorizontal: 10, paddingVertical: 5},
   badgeText: {color: colors.primary, fontWeight: '700', fontSize: 12},
   state: {alignItems: 'center', justifyContent: 'center', gap: 9, paddingVertical: 24},
   stateIcon: {width: 44, height: 44, borderRadius: 22, backgroundColor: colors.tint, justifyContent: 'center', alignItems: 'center'},

@@ -12,7 +12,7 @@ import {colors, spacing} from '../../../shared/theme/tokens';
 import {Button, Card, EmptyState, ErrorState, LoadingState, Screen, StatusBadge} from '../../../shared/ui/components';
 import {canUseBuyerCart} from '../../cart/api/cart-api';
 import {formatPrice} from '../../discovery/discovery-api';
-import {formatPickupWindow, ORDER_STATUS_LABELS, ordersApi, ordersKeys} from '../api/orders-api';
+import {formatPickupWindow, ORDER_STATUS_LABELS, ORDER_STATUS_TONES, ordersApi, ordersKeys} from '../api/orders-api';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabsParamList, 'Orders'>,
@@ -113,7 +113,7 @@ export function OrderListScreen({navigation}: Props) {
             <Card style={styles.card}>
               <View style={styles.topRow}>
                 <Text style={styles.orderNumber}>{item.orderNumber}</Text>
-                <StatusBadge label={ORDER_STATUS_LABELS[item.status]} />
+                <StatusBadge label={ORDER_STATUS_LABELS[item.status]} tone={ORDER_STATUS_TONES[item.status]} />
               </View>
               <Text style={styles.storeName}>{item.store.name}</Text>
               <View style={styles.metaRow}>

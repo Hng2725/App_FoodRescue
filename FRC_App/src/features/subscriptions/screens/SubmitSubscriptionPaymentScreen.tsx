@@ -62,9 +62,14 @@ export function SubmitSubscriptionPaymentScreen({navigation, route}: Props) {
         proofFileId,
       });
       assertApiSession(owner);
-      await queryClient.invalidateQueries({
-        queryKey: subscriptionKeys.merchant(user.id, merchantId),
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: subscriptionKeys.merchant(user.id, merchantId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: subscriptionKeys.merchantPayments(user.id, merchantId),
+        }),
+      ]);
       setSubmittedStatus(payment.status);
       setNotice({
         error: false,
@@ -83,7 +88,7 @@ export function SubmitSubscriptionPaymentScreen({navigation, route}: Props) {
         <Text style={typography.section}>{plan.name}</Text>
         <Text style={styles.price}>Số tiền: {vnd.format(plan.priceVnd)} đ</Text>
         <Text style={styles.meta}>
-          Thời hạn: {plan.durationDays} ngày · Chi nhánh: {plan.branchLimit} · Nhân viên: {plan.staffLimit} · Suất/ngày: {plan.offerLimitPerDay}
+          Thời hạn: {plan.durationDays} ngày · Chi nhánh: {plan.branchLimit} · Suất/ngày: {plan.offerLimitPerDay}
         </Text>
       </Card>
 

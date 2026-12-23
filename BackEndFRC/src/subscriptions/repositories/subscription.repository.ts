@@ -74,6 +74,18 @@ export class SubscriptionRepository {
     return this.prisma.subscriptionPayment.create({ data: input });
   }
 
+  listMerchantPayments(merchantId: string) {
+    return this.prisma.subscriptionPayment.findMany({
+      where: { merchantId },
+      include: {
+        plan: { select: { id: true, code: true, name: true, durationDays: true } },
+        proofFile: { select: { id: true, originalName: true, mimeType: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+    });
+  }
+
   listPendingPayments() {
     return this.prisma.subscriptionPayment.findMany({
       where: { status: "PENDING" },
@@ -113,7 +125,20 @@ export class SubscriptionRepository {
       if (locked.count !== 1) {
         throw new AppError("PAYMENT_ALREADY_REVIEWED", 409, "Payment was already reviewed");
       }
-      if (input.decision === "REJECTED") return { paymentId: payment.id, status: "REJECTED" as const };
+      if (input.decision === "REJECTED") {
+        await transaction.auditLog.create({
+          data: {
+            actorUserId: input.reviewerId,
+            merchantId: payment.merchantId,
+            action: "subscription.payment.rejected",
+            entityType: "SubscriptionPayment",
+            entityId: payment.id,
+            before: { status: payment.status },
+            after: { status: "REJECTED", rejectionReason: input.rejectionReason },
+          },
+        });
+        return { paymentId: payment.id, status: "REJECTED" as const };
+      }
 
       const current = await transaction.merchantSubscription.findFirst({
         where: {

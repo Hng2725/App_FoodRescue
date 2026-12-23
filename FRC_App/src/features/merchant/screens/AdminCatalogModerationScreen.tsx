@@ -29,8 +29,7 @@ const OFFER_FILTERS: Array<{label: string; value?: OfferStatus}> = [
   {label: 'Tất cả', value: undefined},
   {label: 'Đang bán', value: 'PUBLISHED'},
   {label: 'Nháp', value: 'DRAFT'},
-  {label: 'Đã hủy', value: 'CANCELLED'},
-  {label: 'Bị ẩn', value: 'HIDDEN'},
+  {label: 'Đã ẩn / hủy', value: 'CANCELLED'},
 ];
 
 const vnd = new Intl.NumberFormat('vi-VN');
@@ -88,7 +87,13 @@ export function AdminCatalogModerationScreen({userId}: {userId: string}) {
           queryKey: ['admin', userId, 'offers'],
         });
       }
-      await queryClient.invalidateQueries({queryKey: ['offers']});
+      await Promise.all([
+        queryClient.invalidateQueries({queryKey: ['public-offers']}),
+        queryClient.invalidateQueries({queryKey: ['public-offer']}),
+        queryClient.invalidateQueries({queryKey: ['public-stores']}),
+        queryClient.invalidateQueries({queryKey: ['public-store']}),
+        queryClient.invalidateQueries({queryKey: ['public-store-offers']}),
+      ]);
       setConfirmTarget(undefined);
       setReason('');
       setNotice({error: false, text: 'Đã cập nhật trạng thái kiểm duyệt.'});
@@ -277,7 +282,7 @@ export function AdminCatalogModerationScreen({userId}: {userId: string}) {
                     <StatusBadge label={item.status} />
                   </View>
                   <Button
-                    label={item.status === 'CANCELLED' || item.status === 'HIDDEN' ? 'Khôi phục nháp' : 'Ẩn / Hủy suất ăn'}
+                    label={item.status === 'CANCELLED' ? 'Khôi phục nháp' : 'Ẩn / Hủy suất ăn'}
                     variant="secondary"
                     onPress={() => {
                       setReason('');
@@ -285,7 +290,7 @@ export function AdminCatalogModerationScreen({userId}: {userId: string}) {
                         kind: 'offer',
                         id: item.id,
                         name: item.title,
-                        action: item.status === 'CANCELLED' || item.status === 'HIDDEN' ? 'REACTIVATE' : 'SUSPEND',
+                        action: item.status === 'CANCELLED' ? 'REACTIVATE' : 'SUSPEND',
                       });
                     }}
                   />

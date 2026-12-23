@@ -4,7 +4,7 @@
 
 Đã cài bản debug bằng `npx react-native run-android --active-arch-only --no-packager` với Metro đang chạy. AVD là `Medium_Phone_2`, mã thiết bị `emulator-5554`, Android 17 x86_64. Backend NestJS chạy với PostgreSQL local và dữ liệu seed, đi qua `adb reverse tcp:3000 tcp:3000`.
 
-- Màn Khám phá hiển thị hai suất ăn từ API thật. [Ảnh chụp trên Medium Phone 2](medium-phone-2.png)
+- Màn Khám phá hiển thị hai suất ăn từ API thật. [Ảnh chụp trên Medium Phone 2](medium-phone-2-blue.png)
 - Khách mở chi tiết suất ăn và được dẫn đến màn đăng nhập khi muốn đặt suất.
 - Tài khoản buyer demo đăng nhập, thấy quyền Người mua và hồ sơ trả về từ API.
 - Dừng tiến trình app và mở lại vẫn khôi phục được phiên. Đăng xuất quay về trạng thái khách.

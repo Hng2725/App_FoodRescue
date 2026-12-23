@@ -40,7 +40,6 @@ export function SubscriptionPaymentsScreen({userId}: {userId: string}) {
   const [priceVnd, setPriceVnd] = useState('199000');
   const [durationDays, setDurationDays] = useState('30');
   const [branchLimit, setBranchLimit] = useState('3');
-  const [staffLimit, setStaffLimit] = useState('5');
   const [offerLimitPerDay, setOfferLimitPerDay] = useState('20');
 
   async function viewProof(fileId: string) {
@@ -90,10 +89,9 @@ export function SubscriptionPaymentsScreen({userId}: {userId: string}) {
     const price = Number(priceVnd);
     const days = Number(durationDays);
     const branches = Number(branchLimit);
-    const staff = Number(staffLimit);
     const offers = Number(offerLimitPerDay);
 
-    if (!code.trim() || !name.trim() || !Number.isInteger(price) || price < 0 || !Number.isInteger(days) || days < 1 || !Number.isInteger(branches) || branches < 1 || !Number.isInteger(staff) || staff < 0 || !Number.isInteger(offers) || offers < 1) {
+    if (!code.trim() || !name.trim() || !Number.isInteger(price) || price < 0 || !Number.isInteger(days) || days < 1 || !Number.isInteger(branches) || branches < 1 || !Number.isInteger(offers) || offers < 1) {
       setNotice({error: true, text: 'Thông tin gói chưa hợp lệ. Kiểm tra mã, tên và các giới hạn số nguyên.'});
       return;
     }
@@ -108,7 +106,6 @@ export function SubscriptionPaymentsScreen({userId}: {userId: string}) {
         priceVnd: price,
         durationDays: days,
         branchLimit: branches,
-        staffLimit: staff,
         offerLimitPerDay: offers,
         isActive: true,
       });
@@ -166,10 +163,6 @@ export function SubscriptionPaymentsScreen({userId}: {userId: string}) {
           <FormField label="Giới hạn chi nhánh">
             <FormField.Label />
             <FormField.Control value={branchLimit} onChangeText={setBranchLimit} keyboardType="numeric" />
-          </FormField>
-          <FormField label="Giới hạn nhân viên">
-            <FormField.Label />
-            <FormField.Control value={staffLimit} onChangeText={setStaffLimit} keyboardType="numeric" />
           </FormField>
           <FormField label="Giới hạn suất ăn/ngày">
             <FormField.Label />

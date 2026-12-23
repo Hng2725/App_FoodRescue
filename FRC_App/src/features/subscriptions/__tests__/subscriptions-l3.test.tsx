@@ -88,6 +88,27 @@ describe('L3 Subscriptions and payments', () => {
           usage: {branches: 0, staff: 0, dailyOffers: 0},
         };
       }
+      if (path === '/merchants/m-1/subscription-payments') {
+        return {
+          items: [
+            {
+              id: 'pay-rej-1',
+              merchantId: 'm-1',
+              planId: 'plan-1',
+              subscriptionId: null,
+              amountVnd: 100000,
+              provider: 'BANK_TRANSFER',
+              transactionRef: 'FT999',
+              proofFileId: 'proof-1',
+              status: 'REJECTED',
+              rejectionReason: 'Ảnh chuyển khoản bị mờ',
+              createdAt: '2026-12-15T09:00:00.000Z',
+              reviewedAt: '2026-12-15T10:00:00.000Z',
+              plan: samplePlan,
+            },
+          ],
+        };
+      }
       if (path === '/subscription-plans') return {items: [samplePlan]};
       throw new Error(`Unexpected path: ${path}`);
     });
@@ -103,6 +124,8 @@ describe('L3 Subscriptions and payments', () => {
     );
 
     expect(await screen.findByText('Gói Cơ Bản')).toBeTruthy();
+    expect(await screen.findByText('Lịch sử thanh toán gói')).toBeTruthy();
+    expect(await screen.findByText('Lý do từ chối: Ảnh chuyển khoản bị mờ')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', {name: 'Chọn gói & nộp minh chứng'}));
     expect((navigation as {navigate: jest.Mock}).navigate).toHaveBeenCalledWith(
       'SubmitSubscriptionPayment',

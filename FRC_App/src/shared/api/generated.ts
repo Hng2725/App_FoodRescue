@@ -365,7 +365,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["MerchantsController_listMyMerchants_v1"];
         put?: never;
         post: operations["MerchantsController_create_v1"];
         delete?: never;
@@ -637,7 +637,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["SubscriptionsController_listMerchantPayments_v1"];
         put?: never;
         post: operations["SubscriptionsController_submitPayment_v1"];
         delete?: never;
@@ -749,7 +749,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["MerchantOffersController_list_v1"];
         put?: never;
         post: operations["MerchantOffersController_create_v1"];
         delete?: never;
@@ -1214,6 +1214,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["AdminController_stores_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminController_offers_v1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2709,6 +2725,23 @@ export interface operations {
             };
         };
     };
+    MerchantsController_listMyMerchants_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     MerchantsController_create_v1: {
         parameters: {
             query?: never;
@@ -3125,6 +3158,25 @@ export interface operations {
             };
         };
     };
+    SubscriptionsController_listMerchantPayments_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     SubscriptionsController_submitPayment_v1: {
         parameters: {
             query?: never;
@@ -3302,6 +3354,29 @@ export interface operations {
                         };
                     };
                 };
+            };
+        };
+    };
+    MerchantOffersController_list_v1: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                merchantId: string;
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -4211,6 +4286,28 @@ export interface operations {
     AdminController_stores_v1: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminController_offers_v1: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                status?: "DRAFT" | "SCHEDULED" | "PUBLISHED" | "SOLD_OUT" | "ENDED" | "CANCELLED";
+                storeId?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;

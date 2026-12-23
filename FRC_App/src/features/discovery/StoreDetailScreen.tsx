@@ -1,10 +1,12 @@
 import {FlatList, StyleSheet, Text, View} from 'react-native';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {useInfiniteQuery} from '@tanstack/react-query';
+import Flag from '@frc-icons/flag';
 import MapPin from '@frc-icons/map-pin';
 import type {RootParamList} from '../../app/navigation/route-types';
 import {errorMessage} from '../../shared/api/envelope';
 import {useApiResource} from '../../shared/hooks/useApiResource';
+import {useSession} from '../../shared/session/session-store';
 import {colors} from '../../shared/theme/tokens';
 import {Button, EmptyState, ErrorState, LoadingState, Screen, typography} from '../../shared/ui/components';
 import {FavoriteButton} from './CatalogActions';
@@ -12,6 +14,7 @@ import {getOffers, type PublicStore} from './discovery-api';
 import {OfferRow} from './OfferRow';
 
 export function StoreDetailScreen({route, navigation}: NativeStackScreenProps<RootParamList, 'StoreDetail'>) {
+  const user = useSession(state => state.user);
   const {storeId} = route.params;
   const result = useApiResource<PublicStore | null>(['public-store', storeId], '/stores/' + encodeURIComponent(storeId), {auth: false});
   const offers = useInfiniteQuery({
@@ -44,6 +47,14 @@ export function StoreDetailScreen({route, navigation}: NativeStackScreenProps<Ro
         <View style={styles.titleRow}>
           <Text accessibilityRole="header" style={[typography.section, styles.title]}>Phần ăn đang bán</Text>
           <Button label="Đánh giá" variant="plain" onPress={() => navigation.navigate('StoreReviews', {storeId})} />
+          {user ? (
+            <Button
+              label="Báo cáo"
+              variant="plain"
+              icon={<Flag size={15} color={colors.primary} />}
+              onPress={() => navigation.navigate('ReportForm', {storeId, targetLabel: store.name})}
+            />
+          ) : null}
         </View>
       </View>}
       ListEmptyComponent={offers.isPending ? <LoadingState />

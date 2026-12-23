@@ -45,7 +45,7 @@ const metrics = [
 
 const count = new Intl.NumberFormat('vi-VN');
 
-function AdminDashboardScreen({userId}: {userId: string}) {
+function AdminDashboardScreen({userId, onOpenReports}: {userId: string; onOpenReports?(): void}) {
   const dashboard = useApiResource<AdminDashboard>(adminKeys(userId).dashboard, adminDashboardPath);
   const padding = useAdminListPadding();
   const data = dashboard.data;
@@ -70,11 +70,11 @@ function AdminDashboardScreen({userId}: {userId: string}) {
                   </View>
                 ))}
               </View>
-              <View style={styles.reports}>
+              <Pressable accessibilityRole="button" onPress={onOpenReports} style={styles.reports}>
                 <ClipboardList size={22} color={colors.warning} />
                 <Text style={[adminStyles.title, styles.reportLabel]}>Báo cáo chờ xử lý</Text>
                 <Text style={styles.reportCount}>{count.format(data.openReports)}</Text>
-              </View>
+              </Pressable>
               {dashboard.isRefetchError ? (
                 <AdminLoadError title="Chưa cập nhật được số liệu" error={dashboard.error} onRetry={() => {dashboard.refetch();}} />
               ) : null}
@@ -85,32 +85,29 @@ function AdminDashboardScreen({userId}: {userId: string}) {
 }
 
 function ScrollPayments({userId}: {userId: string}) {
-  return <ScrollView><SubscriptionPaymentsScreen userId={userId} /></ScrollView>;
+  return <ScrollView keyboardShouldPersistTaps="handled"><SubscriptionPaymentsScreen userId={userId} /></ScrollView>;
 }
 function ScrollStoreVerify({userId}: {userId: string}) {
-  return <ScrollView><StoreVerificationQueueScreen userId={userId} /></ScrollView>;
+  return <ScrollView keyboardShouldPersistTaps="handled"><StoreVerificationQueueScreen userId={userId} /></ScrollView>;
 }
 function ScrollModeration({userId}: {userId: string}) {
-  return <ScrollView><AdminCatalogModerationScreen userId={userId} /></ScrollView>;
+  return <ScrollView keyboardShouldPersistTaps="handled"><AdminCatalogModerationScreen userId={userId} /></ScrollView>;
 }
 
 function AdminWorkspace({userId}: {userId: string}) {
   const [section, setSection] = useState<(typeof sections)[number]['id']>('dashboard');
-  const Section = {
-    dashboard: AdminDashboardScreen,
-    reports: ReportQueueScreen,
-    payments: ScrollPayments,
-    storeVerify: ScrollStoreVerify,
-    moderation: ScrollModeration,
-    users: AdminUsersScreen,
-    settings: AdminSettingsScreen,
-    audit: AdminAuditScreen,
-  }[section];
 
   return (
     <Screen scroll={false} padding={false}>
       <View style={styles.content}>
-        <Section userId={userId} />
+        {section === 'dashboard' ? <AdminDashboardScreen userId={userId} onOpenReports={() => setSection('reports')} />
+          : section === 'reports' ? <ReportQueueScreen userId={userId} />
+          : section === 'payments' ? <ScrollPayments userId={userId} />
+          : section === 'storeVerify' ? <ScrollStoreVerify userId={userId} />
+          : section === 'moderation' ? <ScrollModeration userId={userId} />
+          : section === 'users' ? <AdminUsersScreen userId={userId} />
+          : section === 'settings' ? <AdminSettingsScreen userId={userId} />
+          : <AdminAuditScreen userId={userId} />}
       </View>
       <SafeAreaView edges={['bottom']} style={styles.tabBar}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} accessibilityRole="tablist">

@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiBody, ApiTags } from "@nestjs/swagger";
 import type { AuthenticatedPrincipal } from "../access/contracts/authenticated-principal";
 import { CurrentUser } from "../access/decorators/current-user.decorator";
 import { AccessTokenGuard } from "../access/guards/access-token.guard";
+// eslint-disable-next-line @typescript-eslint/consistent-type-imports -- Nest needs runtime DTOs for query transformation and validation.
 import { CursorPageDto } from "../common/dto/cursor-page.dto";
 import { CreateOfferDto } from "./dto/create-offer.dto";
 import { UpdateOfferDto } from "./dto/update-offer.dto";

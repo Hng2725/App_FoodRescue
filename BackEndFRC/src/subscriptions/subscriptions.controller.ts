@@ -29,6 +29,16 @@ export class SubscriptionsController {
     return this.subscriptions.getMerchantSubscription(principal.userId, merchantId);
   }
 
+  @Get("merchants/:merchantId/subscription-payments")
+  @ApiBearerAuth()
+  @UseGuards(AccessTokenGuard)
+  listMerchantPayments(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Param("merchantId") merchantId: string,
+  ) {
+    return this.subscriptions.listMerchantPayments(principal.userId, merchantId);
+  }
+
   @Post("merchants/:merchantId/subscription-payments")
   @ApiBearerAuth()
   @ApiBody({ type: SubmitPaymentDto })

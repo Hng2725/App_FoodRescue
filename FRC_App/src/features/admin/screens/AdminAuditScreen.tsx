@@ -21,6 +21,8 @@ const actionLabels: Record<string, string> = {
   'store.status.changed': 'Đổi trạng thái chi nhánh',
   'offer.status.changed': 'Đổi trạng thái phần ăn',
   'subscription.plan.created': 'Tạo gói dịch vụ',
+  'subscription.payment.approved': 'Duyệt thanh toán gói',
+  'subscription.payment.rejected': 'Từ chối thanh toán gói',
 };
 
 const entityLabels: Record<string, string> = {
@@ -32,6 +34,7 @@ const entityLabels: Record<string, string> = {
   Store: 'Chi nhánh',
   Offer: 'Phần ăn',
   SubscriptionPlan: 'Gói dịch vụ',
+  SubscriptionPayment: 'Thanh toán gói',
 };
 
 function auditSummary(item: AdminAuditLog) {

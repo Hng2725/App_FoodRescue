@@ -2,6 +2,7 @@ import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Clock3 from '@frc-icons/clock-3';
+import Flag from '@frc-icons/flag';
 import MapPin from '@frc-icons/map-pin';
 import ChevronRight from '@frc-icons/chevron-right';
 import type {RootParamList} from '../../app/navigation/route-types';
@@ -76,6 +77,14 @@ export function OfferDetailScreen({route, navigation}: NativeStackScreenProps<Ro
             </View>
           </View>
         </View>
+        {user ? (
+          <Button
+            label="Báo cáo phần ăn"
+            variant="plain"
+            icon={<Flag size={16} color={colors.primary} />}
+            onPress={() => navigation.navigate('ReportForm', {offerId, targetLabel: offer.title})}
+          />
+        ) : null}
       </ScrollView>
       {showAction ? (
         <View style={[styles.actions, {paddingBottom: insets.bottom + 10}]}>

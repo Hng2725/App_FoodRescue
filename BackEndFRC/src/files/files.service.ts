@@ -64,13 +64,16 @@ export class FilesService {
   async createUploadIntent(
     principal: AuthenticatedPrincipal,
     input: UploadFileInput,
+    requestOrigin?: string,
   ) {
     const policy = this.assertPolicy(input);
     const bucket = this.uploadBucketFor(policy.visibility, input.checksum);
     const extension = EXTENSIONS[input.mimeType] ?? "bin";
     const categoryPath = input.category.toLowerCase().replaceAll("_", "-");
     const objectKey = `users/${principal.userId}/${categoryPath}/${randomUUID()}.${extension}`;
-    const signed = await this.storage.createSignedUpload(bucket, objectKey);
+    const signed = requestOrigin === undefined
+      ? await this.storage.createSignedUpload(bucket, objectKey)
+      : await this.storage.createSignedUpload(bucket, objectKey, requestOrigin);
     return { ...signed, bucket, objectKey };
   }
 
@@ -105,7 +108,7 @@ export class FilesService {
     }
     if (uploadBucket !== bucket) await this.storage.publish?.(uploadBucket, bucket, input.objectKey);
     const stored = await this.files.create({
-      storageProvider: "supabase",
+      storageProvider: this.storage.providerName ?? "supabase",
       bucket,
       objectKey: input.objectKey,
       originalName: input.originalName,
@@ -124,6 +127,7 @@ export class FilesService {
   async createDownloadUrl(
     principal: AuthenticatedPrincipal | null,
     fileId: string,
+    requestOrigin?: string,
   ) {
     const file = await this.files.findById(fileId);
     if (file === null) throw this.notFound();
@@ -136,11 +140,10 @@ export class FilesService {
         throw this.notFound();
       }
     }
-    return this.storage.createSignedDownload(
-      file.bucket,
-      file.objectKey,
-      file.visibility === "PRIVATE" ? 300 : 3_600,
-    );
+    const ttl = file.visibility === "PRIVATE" ? 300 : 3_600;
+    return requestOrigin === undefined
+      ? this.storage.createSignedDownload(file.bucket, file.objectKey, ttl)
+      : this.storage.createSignedDownload(file.bucket, file.objectKey, ttl, requestOrigin);
   }
 
   private assertPolicy(input: UploadFileInput): FilePolicy {

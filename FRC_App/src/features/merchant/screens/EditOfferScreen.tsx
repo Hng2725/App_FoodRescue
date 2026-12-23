@@ -8,7 +8,7 @@ import {queryClient} from '../../../shared/api/query-client';
 import {useApiResource} from '../../../shared/hooks/useApiResource';
 import {useSession} from '../../../shared/session/session-store';
 import {colors, radii, spacing} from '../../../shared/theme/tokens';
-import {Button, Card, EmptyState, Screen, typography} from '../../../shared/ui/components';
+import {Button, EmptyState, Screen} from '../../../shared/ui/components';
 import {FormField} from '../../../shared/ui/FormField';
 import {UploadField} from '../../../shared/ui/UploadField';
 import {
@@ -16,6 +16,15 @@ import {
   merchantOffersApi,
   type AllergenOption,
 } from '../api/offers-api';
+import {
+  AntClockCircleFilled,
+  AntDeleteOutlined,
+  AntEditOutlined,
+  AntPictureFilled,
+  AntShoppingFilled,
+  AntTagFilled,
+  AntThunderboltFilled,
+} from '../components/MerchantAntIcons';
 
 type Props = NativeStackScreenProps<RootParamList, 'EditOffer'>;
 
@@ -50,7 +59,8 @@ export function EditOfferScreen({navigation, route}: Props) {
   const [allergenIds, setAllergenIds] = useState<string[]>(
     () => offer?.allergens.map(item => item.allergenId) ?? [],
   );
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<'draft' | 'publish' | ''>('');
+  const [savedOfferId, setSavedOfferId] = useState<string | undefined>(offer?.id);
   const [notice, setNotice] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string | undefined>>({});
 
@@ -77,8 +87,8 @@ export function EditOfferScreen({navigation, route}: Props) {
     );
   }
 
-  async function save() {
-    if (busy || !user) return;
+  async function save(publishAfterSave: boolean) {
+    if (busyAction || !user) return;
     const orig = Number(originalPrice.trim());
     const rescue = Number(rescuePrice.trim());
     const qty = Number(quantity.trim());
@@ -106,8 +116,9 @@ export function EditOfferScreen({navigation, route}: Props) {
 
     setFieldErrors({});
     setNotice('');
-    setBusy(true);
+    setBusyAction(publishAfterSave ? 'publish' : 'draft');
     const owner = currentApiSession();
+    let targetOfferId = savedOfferId;
     try {
       const payload = {
         title: title.trim(),
@@ -120,16 +131,34 @@ export function EditOfferScreen({navigation, route}: Props) {
         imageFileIds,
         allergenIds,
       };
-      if (offer) {
-        await merchantOffersApi.updateOffer(merchantId, storeId, offer.id, payload);
+      if (targetOfferId) {
+        await merchantOffersApi.updateOffer(merchantId, storeId, targetOfferId, payload);
       } else {
-        await merchantOffersApi.createOffer(merchantId, storeId, payload);
+        const created = await merchantOffersApi.createOffer(merchantId, storeId, payload);
+        targetOfferId = created.id;
+        setSavedOfferId(created.id);
       }
       assertApiSession(owner);
-      await queryClient.invalidateQueries({
-        queryKey: merchantOfferKeys(user.id, merchantId, storeId).all,
-      });
-      await queryClient.invalidateQueries({queryKey: ['offers']});
+      if (publishAfterSave && targetOfferId) {
+        try {
+          await merchantOffersApi.publishOffer(merchantId, storeId, targetOfferId);
+          assertApiSession(owner);
+        } catch (publishError) {
+          await queryClient.invalidateQueries({
+            queryKey: merchantOfferKeys(user.id, merchantId, storeId).all,
+          });
+          setNotice(`Đã lưu bản nháp nhưng chưa thể đăng bán: ${errorMessage(publishError)}`);
+          return;
+        }
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: merchantOfferKeys(user.id, merchantId, storeId).all,
+        }),
+        queryClient.invalidateQueries({queryKey: ['public-offers']}),
+        queryClient.invalidateQueries({queryKey: ['public-offer']}),
+        queryClient.invalidateQueries({queryKey: ['public-store-offers']}),
+      ]);
       navigation.goBack();
     } catch (error) {
       const fields = validationFields(error);
@@ -141,7 +170,7 @@ export function EditOfferScreen({navigation, route}: Props) {
       });
       setNotice(errorMessage(error));
     } finally {
-      setBusy(false);
+      setBusyAction('');
     }
   }
 
@@ -149,10 +178,14 @@ export function EditOfferScreen({navigation, route}: Props) {
 
   return (
     <Screen keyboard style={styles.container}>
-      <Card style={styles.card}>
-        <Text style={typography.section}>
-          {offer ? 'Cập nhật suất ăn' : 'Tạo suất ăn mới'}
-        </Text>
+      {/* Section 1: Basic Info */}
+      <View style={styles.surface}>
+        <View style={styles.sectionTitleRow}>
+          <AntShoppingFilled size={16} color={colors.primary} />
+          <Text style={styles.sectionTitle}>
+            {offer ? 'Cập nhật suất ăn' : 'Thông tin suất ăn'}
+          </Text>
+        </View>
 
         <FormField label="Tên suất ăn" error={fieldErrors.title}>
           <FormField.Label />
@@ -174,28 +207,41 @@ export function EditOfferScreen({navigation, route}: Props) {
             maxLength={2000}
           />
         </FormField>
+      </View>
 
-        <FormField label="Giá gốc (VND)" error={fieldErrors.originalPriceVnd}>
-          <FormField.Label />
-          <FormField.Control
-            value={originalPrice}
-            onChangeText={setOriginalPrice}
-            keyboardType="numeric"
-            placeholder="50000"
-          />
-          <FormField.Error />
-        </FormField>
+      {/* Section 2: Pricing & Quantity */}
+      <View style={styles.surface}>
+        <View style={styles.sectionTitleRow}>
+          <AntTagFilled size={16} color={colors.primary} />
+          <Text style={styles.sectionTitle}>Giá bán & số lượng</Text>
+        </View>
 
-        <FormField label="Giá cứu hộ (VND)" error={fieldErrors.rescuePriceVnd}>
-          <FormField.Label />
-          <FormField.Control
-            value={rescuePrice}
-            onChangeText={setRescuePrice}
-            keyboardType="numeric"
-            placeholder="25000"
-          />
-          <FormField.Error />
-        </FormField>
+        <View style={styles.twoCol}>
+          <View style={styles.col}>
+            <FormField label="Giá gốc (VND)" error={fieldErrors.originalPriceVnd}>
+              <FormField.Label />
+              <FormField.Control
+                value={originalPrice}
+                onChangeText={setOriginalPrice}
+                keyboardType="numeric"
+                placeholder="50000"
+              />
+              <FormField.Error />
+            </FormField>
+          </View>
+          <View style={styles.col}>
+            <FormField label="Giá cứu hộ (VND)" error={fieldErrors.rescuePriceVnd}>
+              <FormField.Label />
+              <FormField.Control
+                value={rescuePrice}
+                onChangeText={setRescuePrice}
+                keyboardType="numeric"
+                placeholder="25000"
+              />
+              <FormField.Error />
+            </FormField>
+          </View>
+        </View>
 
         <FormField label="Số lượng tồn" error={fieldErrors.initialQuantity}>
           <FormField.Label />
@@ -207,6 +253,14 @@ export function EditOfferScreen({navigation, route}: Props) {
           />
           <FormField.Error />
         </FormField>
+      </View>
+
+      {/* Section 3: Pickup Window */}
+      <View style={styles.surface}>
+        <View style={styles.sectionTitleRow}>
+          <AntClockCircleFilled size={16} color={colors.primary} />
+          <Text style={styles.sectionTitle}>Khung giờ nhận</Text>
+        </View>
 
         <FormField label="Bắt đầu nhận (ISO UTC)" error={fieldErrors.pickupStartAt}>
           <FormField.Label />
@@ -227,6 +281,14 @@ export function EditOfferScreen({navigation, route}: Props) {
           />
           <FormField.Error />
         </FormField>
+      </View>
+
+      {/* Section 4: Images & Allergens */}
+      <View style={styles.surface}>
+        <View style={styles.sectionTitleRow}>
+          <AntPictureFilled size={16} color={colors.primary} />
+          <Text style={styles.sectionTitle}>Ảnh & thành phần dị ứng</Text>
+        </View>
 
         <View style={styles.section}>
           <Text style={styles.label}>Ảnh suất ăn ({imageFileIds.length}/8)</Text>
@@ -239,10 +301,14 @@ export function EditOfferScreen({navigation, route}: Props) {
           ) : null}
           {imageFileIds.map((fileId, index) => (
             <View key={fileId} style={styles.fileRow}>
-              <Text style={styles.fileName}>Ảnh #{index + 1}: {fileId.slice(0, 8)}…</Text>
+              <Text style={styles.fileName}>
+                Ảnh #{index + 1} · {fileId.slice(0, 8)}…
+              </Text>
               <Pressable
                 accessibilityRole="button"
-                onPress={() => setImageFileIds(prev => prev.filter(id => id !== fileId))}>
+                onPress={() => setImageFileIds(prev => prev.filter(id => id !== fileId))}
+                style={styles.removeBtn}>
+                <AntDeleteOutlined size={14} color={colors.danger} />
                 <Text style={styles.removeText}>Xóa</Text>
               </Pressable>
             </View>
@@ -270,26 +336,63 @@ export function EditOfferScreen({navigation, route}: Props) {
             </View>
           </View>
         ) : null}
+      </View>
 
-        {notice ? (
+      {notice ? (
+        <View style={styles.errorBox}>
           <Text accessibilityLiveRegion="polite" style={styles.error}>
             {notice}
           </Text>
-        ) : null}
+        </View>
+      ) : null}
 
-        <Button label={offer ? 'Lưu thay đổi' : 'Lưu bản nháp'} onPress={save} busy={busy} />
-      </Card>
+      <View style={styles.submitGroup}>
+        <Button
+          label="Đăng bán ngay"
+          icon={<AntThunderboltFilled size={16} color={colors.surface} />}
+          onPress={() => save(true)}
+          busy={busyAction === 'publish'}
+          disabled={Boolean(busyAction && busyAction !== 'publish')}
+        />
+        <Button
+          label="Lưu bản nháp"
+          variant="secondary"
+          icon={<AntEditOutlined size={15} color={colors.primary} />}
+          onPress={() => save(false)}
+          busy={busyAction === 'draft'}
+          disabled={Boolean(busyAction && busyAction !== 'draft')}
+        />
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   container: {gap: spacing.md},
-  card: {gap: spacing.md},
+  surface: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.medium,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  sectionTitleRow: {flexDirection: 'row', alignItems: 'center', gap: spacing.sm},
+  sectionTitle: {color: colors.text, fontSize: 16, fontWeight: '700'},
+  twoCol: {flexDirection: 'row', gap: spacing.sm},
+  col: {flex: 1},
   section: {gap: spacing.xs},
-  label: {color: colors.text, fontSize: 14, fontWeight: '700'},
-  fileRow: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},
+  label: {color: colors.text, fontSize: 13, fontWeight: '600'},
+  fileRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 6,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
   fileName: {color: colors.muted, fontSize: 13},
+  removeBtn: {flexDirection: 'row', alignItems: 'center', gap: 4},
   removeText: {color: colors.danger, fontSize: 13, fontWeight: '700'},
   chipRow: {flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs},
   chip: {
@@ -301,7 +404,15 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   activeChip: {backgroundColor: colors.primary, borderColor: colors.primary},
-  chipText: {color: colors.text, fontSize: 13, fontWeight: '700'},
+  chipText: {color: colors.text, fontSize: 13, fontWeight: '600'},
   activeChipText: {color: colors.surface},
-  error: {color: colors.danger, fontSize: 14},
+  errorBox: {
+    backgroundColor: colors.dangerSurface,
+    borderWidth: 1,
+    borderColor: colors.danger,
+    borderRadius: radii.medium,
+    padding: spacing.md,
+  },
+  error: {color: colors.danger, fontSize: 13, fontWeight: '600'},
+  submitGroup: {gap: spacing.sm},
 });

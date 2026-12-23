@@ -69,6 +69,14 @@ export function ReportQueueScreen({userId: propUserId}: {userId?: string} = {}) 
       if (updated.storeId) {
         queryClient.invalidateQueries({queryKey: engagementKeys.storeReviews(updated.storeId)});
       }
+      if (updated.reviewId) {
+        queryClient.invalidateQueries({queryKey: ['store-reviews']});
+      }
+      if (updated.offerId) {
+        queryClient.invalidateQueries({queryKey: ['public-offers']});
+        queryClient.invalidateQueries({queryKey: ['public-offer', updated.offerId]});
+        queryClient.invalidateQueries({queryKey: ['public-store-offers']});
+      }
     },
     onError: err => {
       const text = err instanceof ApiError && err.status === 409
@@ -124,7 +132,7 @@ export function ReportQueueScreen({userId: propUserId}: {userId?: string} = {}) 
       id: report.id,
       decision,
       resolutionNote: trimmed,
-      hideTarget: canHideTarget(report) ? hideTarget : false,
+      hideTarget: decision === 'RESOLVED' && canHideTarget(report) ? hideTarget : false,
     });
   }
 
@@ -132,7 +140,7 @@ export function ReportQueueScreen({userId: propUserId}: {userId?: string} = {}) 
     <FlatList
       data={items}
       keyExtractor={item => item.id}
-      contentContainerStyle={[styles.list, items.length === 0 && styles.emptyList]}
+      contentContainerStyle={styles.list}
       refreshing={reportsQuery.isRefetching && !reportsQuery.isFetchingNextPage}
       onRefresh={() => {reportsQuery.refetch();}}
       onEndReached={() => {
@@ -182,7 +190,10 @@ export function ReportQueueScreen({userId: propUserId}: {userId?: string} = {}) 
                         key={option}
                         accessibilityRole="button"
                         accessibilityState={{selected}}
-                        onPress={() => setDecision(option)}
+                        onPress={() => {
+                          setDecision(option);
+                          if (option === 'DISMISSED') setHideTarget(false);
+                        }}
                         style={[styles.decisionChip, selected && styles.decisionSelected]}>
                         <Text style={[styles.decisionText, selected && styles.decisionTextSelected]}>
                           {option === 'RESOLVED' ? 'Chấp nhận xử lý' : 'Từ chối báo cáo'}
@@ -191,7 +202,7 @@ export function ReportQueueScreen({userId: propUserId}: {userId?: string} = {}) 
                     );
                   })}
                 </View>
-                {canHideTarget(item) ? (
+                {decision === 'RESOLVED' && canHideTarget(item) ? (
                   <Pressable
                     accessibilityRole="checkbox"
                     accessibilityState={{checked: hideTarget}}
@@ -233,7 +244,6 @@ export function ReportQueueScreen({userId: propUserId}: {userId?: string} = {}) 
 
 const styles = StyleSheet.create({
   list: {padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl},
-  emptyList: {flexGrow: 1, justifyContent: 'center'},
   header: {gap: spacing.sm},
   card: {gap: spacing.sm},
   topRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm},

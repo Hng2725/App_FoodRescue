@@ -9,7 +9,7 @@ import {colors, radii, spacing} from '../../../shared/theme/tokens';
 import {Button, Card, EmptyState, ErrorState, LoadingState, Screen, StatusBadge, typography} from '../../../shared/ui/components';
 import {canUseBuyerCart, cartApi, cartKey, cartSignature} from '../../cart/api/cart-api';
 import {formatPrice} from '../../discovery/discovery-api';
-import {formatPickupWindow, ORDER_STATUS_LABELS, ordersApi, ordersKeys, type OrderDetail} from '../api/orders-api';
+import {formatPickupWindow, ORDER_STATUS_LABELS, ORDER_STATUS_TONES, ordersApi, ordersKeys, type OrderDetail} from '../api/orders-api';
 import {useCheckoutAttempt} from '../checkout-attempt';
 
 type Props = NativeStackScreenProps<RootParamList, 'Checkout'>;
@@ -76,7 +76,7 @@ export function CheckoutScreen({navigation}: Props) {
     return (
       <Screen style={styles.container}>
         <Card style={styles.successCard}>
-          <StatusBadge label={ORDER_STATUS_LABELS[placedOrder.status]} />
+          <StatusBadge label={ORDER_STATUS_LABELS[placedOrder.status]} tone={ORDER_STATUS_TONES[placedOrder.status]} />
           <Text accessibilityRole="header" style={typography.heading}>Đặt đơn thành công</Text>
           <Text style={typography.body}>Mã đơn: {placedOrder.orderNumber}</Text>
           <Text style={typography.body}>Cửa hàng: {placedOrder.store.name}</Text>

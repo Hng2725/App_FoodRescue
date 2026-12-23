@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Param, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Inject, Param, ParseUUIDPipe, Post, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiBody, ApiTags } from "@nestjs/swagger";
 import type { AuthenticatedPrincipal } from "../access/contracts/authenticated-principal";
 import { CurrentUser } from "../access/decorators/current-user.decorator";
@@ -28,7 +28,7 @@ export class AdminSubscriptionsController {
   @ApiBody({ type: ReviewPaymentDto })
   review(
     @CurrentUser() principal: AuthenticatedPrincipal,
-    @Param("paymentId") paymentId: string,
+    @Param("paymentId", new ParseUUIDPipe({ errorHttpStatusCode: 404 })) paymentId: string,
     @Body() input: ReviewPaymentDto,
   ) {
     return this.subscriptions.reviewPayment(principal.userId, paymentId, input);

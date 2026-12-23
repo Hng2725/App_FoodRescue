@@ -25,6 +25,7 @@ import { ReportFormScreen } from '../../features/engagement/screens/ReportFormSc
 import { ReviewEditorScreen } from '../../features/engagement/screens/ReviewEditorScreen';
 import { StoreReviewsScreen } from '../../features/engagement/screens/StoreReviewsScreen';
 import { EditOfferScreen } from '../../features/merchant/screens/EditOfferScreen';
+import { MerchantCancellationPoliciesScreen } from '../../features/merchant/screens/MerchantCancellationPoliciesScreen';
 import { MerchantDashboardScreen } from '../../features/merchant/screens/MerchantDashboardScreen';
 import { MerchantOffersScreen } from '../../features/merchant/screens/MerchantOffersScreen';
 import { MerchantOnboardingScreen } from '../../features/merchant/screens/MerchantOnboardingScreen';
@@ -102,6 +103,11 @@ const Reset = ({ navigation, route }: NativeStackScreenProps<RootParamList, 'Res
   <AuthScreen key={route.params?.token} mode="reset" token={route.params?.token} navigation={navigation} />;
 const Admin = ({ navigation }: NativeStackScreenProps<RootParamList, 'Admin'>) =>
   <AdminScreen onLogin={() => navigation.navigate('Login')} />;
+const CancellationPolicies = ({ navigation }: NativeStackScreenProps<RootParamList, 'MerchantCancellationPolicies'>) =>
+  <MerchantCancellationPoliciesScreen
+    onLogin={() => navigation.navigate('Login')}
+    onOpenOrders={storeId => navigation.navigate('StoreOrders', { storeId })}
+  />;
 const Inbox = ({ navigation }: NativeStackScreenProps<RootParamList, 'Notifications'>) =>
   <NotificationInboxScreen onOpenOrder={orderId => navigation.navigate('OrderDetail', { orderId })} />;
 
@@ -168,6 +174,7 @@ export function RootNavigator() {
       <Root.Screen name="ReportForm" component={ReportFormScreen} options={{ title: 'Gửi báo cáo' }} />
       <Root.Screen name="MyReports" component={MyReportsScreen} options={{ title: 'Báo cáo của tôi' }} />
       <Root.Screen name="Merchant" component={MerchantDashboardScreen} options={{ title: 'Cửa hàng' }} />
+      <Root.Screen name="MerchantCancellationPolicies" component={CancellationPolicies} options={{ title: 'Hạn hủy đơn' }} />
       <Root.Screen name="MerchantOnboarding" component={MerchantOnboardingScreen} options={{ title: 'Đăng ký cửa hàng' }} />
       <Root.Screen name="MerchantOffers" component={MerchantOffersScreen} options={{ title: 'Suất ăn chi nhánh' }} />
       <Root.Screen name="EditOffer" component={EditOfferScreen} options={{ title: 'Thông tin suất ăn' }} />

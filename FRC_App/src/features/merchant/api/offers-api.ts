@@ -6,8 +6,7 @@ export type OfferStatus =
   | 'PUBLISHED'
   | 'SOLD_OUT'
   | 'ENDED'
-  | 'CANCELLED'
-  | 'HIDDEN';
+  | 'CANCELLED';
 
 export interface AllergenOption {
   id: string;

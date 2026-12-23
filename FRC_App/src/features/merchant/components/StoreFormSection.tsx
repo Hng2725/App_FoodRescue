@@ -65,6 +65,7 @@ export function StoreFormSection({
   const [code, setCode] = useState(store?.code ?? '');
   const [name, setName] = useState(store?.name ?? '');
   const [slug, setSlug] = useState(store?.slug ?? '');
+  const [slugEdited, setSlugEdited] = useState(Boolean(store));
   const [phone, setPhone] = useState(store?.phone ?? '');
   const [addressLine, setAddressLine] = useState(store?.addressLine ?? '');
   const [ward, setWard] = useState(store?.ward ?? '');
@@ -174,7 +175,7 @@ export function StoreFormSection({
           value={name}
           onChangeText={val => {
             setName(val);
-            if (!store && !slug) setSlug(toSlug(val));
+            if (!slugEdited) setSlug(toSlug(val));
           }}
           placeholder="Bếp Xanh - Cơ sở 1"
           maxLength={150}
@@ -186,7 +187,10 @@ export function StoreFormSection({
         <FormField.Label />
         <FormField.Control
           value={slug}
-          onChangeText={setSlug}
+          onChangeText={val => {
+            setSlugEdited(val.trim().length > 0);
+            setSlug(val);
+          }}
           placeholder="bep-xanh-co-so-1"
           autoCapitalize="none"
           maxLength={180}

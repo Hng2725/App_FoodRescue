@@ -28,7 +28,7 @@ export class AdminController {
   @Get("student-verifications") studentQueue() { return this.queries.studentQueue(); }
   @Post("student-verifications/:id/review") @ApiBody({ type: ReviewVerificationDto }) reviewStudent(@CurrentUser() user: AuthenticatedPrincipal, @Param("id") id: string, @Body() input: ReviewVerificationDto) { return this.admin.reviewStudentVerification(user.userId, id, input); }
   @Get("store-verifications") storeQueue() { return this.queries.storeQueue(); }
-  @Post("store-verifications/:id/review") @ApiBody({ type: ReviewVerificationDto }) reviewStore(@CurrentUser() user: AuthenticatedPrincipal, @Param("id") id: string, @Body() input: ReviewVerificationDto) { return this.admin.reviewStoreVerification(user.userId, id, input); }
+  @Post("store-verifications/:id/review") @ApiBody({ type: ReviewVerificationDto }) reviewStore(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", new ParseUUIDPipe({ errorHttpStatusCode: 404 })) id: string, @Body() input: ReviewVerificationDto) { return this.admin.reviewStoreVerification(user.userId, id, input); }
   @Get("reports")
   @ApiQuery({ name: "limit", required: false, schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } })
   @ApiEnvelopeResponse(200, AdminReportsDto)
@@ -54,8 +54,8 @@ export class AdminController {
   @Get("offers")
   @ApiQuery({ name: "limit", required: false, schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } })
   offers(@Query() query: AdminOffersPageDto) { return this.queries.offers(query); }
-  @Patch("stores/:id/status") @ApiBody({ type: ModerateResourceDto }) storeStatus(@CurrentUser() user: AuthenticatedPrincipal, @Param("id") id: string, @Body() input: ModerateResourceDto) { return this.admin.moderateStore(user.userId, id, input); }
-  @Patch("offers/:id/status") @ApiBody({ type: ModerateResourceDto }) offerStatus(@CurrentUser() user: AuthenticatedPrincipal, @Param("id") id: string, @Body() input: ModerateResourceDto) { return this.admin.moderateOffer(user.userId, id, input); }
+  @Patch("stores/:id/status") @ApiBody({ type: ModerateResourceDto }) storeStatus(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", new ParseUUIDPipe({ errorHttpStatusCode: 404 })) id: string, @Body() input: ModerateResourceDto) { return this.admin.moderateStore(user.userId, id, input); }
+  @Patch("offers/:id/status") @ApiBody({ type: ModerateResourceDto }) offerStatus(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", new ParseUUIDPipe({ errorHttpStatusCode: 404 })) id: string, @Body() input: ModerateResourceDto) { return this.admin.moderateOffer(user.userId, id, input); }
   @Post("subscription-plans") @ApiBody({ type: UpsertPlanDto }) createPlan(@CurrentUser() user: AuthenticatedPrincipal, @Body() input: UpsertPlanDto) { return this.admin.createPlan(user.userId, input); }
   @Get("settings")
   @ApiEnvelopeResponse(200, AdminSettingsDto)

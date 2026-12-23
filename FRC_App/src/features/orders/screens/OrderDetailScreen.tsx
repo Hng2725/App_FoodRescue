@@ -8,14 +8,14 @@ import MapPin from '@frc-icons/map-pin';
 import RefreshCw from '@frc-icons/refresh-cw';
 import Star from '@frc-icons/star';
 import type {RootParamList} from '../../../app/navigation/route-types';
-import {errorMessage} from '../../../shared/api/envelope';
+import {ApiError, errorMessage} from '../../../shared/api/envelope';
 import {useSession} from '../../../shared/session/session-store';
 import {colors, radii, spacing} from '../../../shared/theme/tokens';
 import {Button, Card, EmptyState, ErrorState, LoadingState, Screen, StatusBadge, typography} from '../../../shared/ui/components';
 import {FormField} from '../../../shared/ui/FormField';
 import {canUseBuyerCart} from '../../cart/api/cart-api';
 import {formatPrice} from '../../discovery/discovery-api';
-import {formatDateTime, formatPickupWindow, ORDER_STATUS_LABELS, ordersApi, ordersKeys} from '../api/orders-api';
+import {formatDateTime, formatPickupWindow, ORDER_STATUS_LABELS, ORDER_STATUS_TONES, ordersApi, ordersKeys} from '../api/orders-api';
 
 type Props = NativeStackScreenProps<RootParamList, 'OrderDetail'>;
 
@@ -47,7 +47,12 @@ export function OrderDetailScreen({route, navigation}: Props) {
       queryClient.setQueryData(ordersKeys.detail(userId, orderId), updated);
       queryClient.invalidateQueries({queryKey: ordersKeys.list(userId)});
     },
-    onError: err => setFeedback({error: true, text: errorMessage(err)}),
+    onError: err => {
+      const text = err instanceof ApiError && err.status === 403 && /cutoff|deadline/i.test(err.message)
+        ? 'Đã quá thời hạn hủy đơn theo quy định của cửa hàng.'
+        : errorMessage(err);
+      setFeedback({error: true, text});
+    },
   });
 
   const regenerateMutation = useMutation({
@@ -57,7 +62,12 @@ export function OrderDetailScreen({route, navigation}: Props) {
       setFeedback({error: false, text: 'Đã tạo mã nhận món mới.'});
       queryClient.invalidateQueries({queryKey: ordersKeys.detail(userId, orderId)});
     },
-    onError: err => setFeedback({error: true, text: errorMessage(err)}),
+    onError: err => {
+      const text = err instanceof ApiError && err.status === 403 && /cutoff|deadline/i.test(err.message)
+        ? 'Đã quá thời hạn hủy đơn theo quy định của cửa hàng.'
+        : errorMessage(err);
+      setFeedback({error: true, text});
+    },
   });
 
   if (!user) {
@@ -109,7 +119,7 @@ export function OrderDetailScreen({route, navigation}: Props) {
       <Card style={styles.card}>
         <View style={styles.topRow}>
           <Text accessibilityRole="header" style={styles.orderNumber}>{order.orderNumber}</Text>
-          <StatusBadge label={ORDER_STATUS_LABELS[order.status]} />
+          <StatusBadge label={ORDER_STATUS_LABELS[order.status]} tone={ORDER_STATUS_TONES[order.status]} />
         </View>
         <View style={styles.infoRow}>
           <MapPin size={17} color={colors.primary} />

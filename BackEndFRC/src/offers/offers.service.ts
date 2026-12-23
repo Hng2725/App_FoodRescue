@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { AccessPolicyService } from "../access/access-policy.service";
 import { AppError } from "../common/errors/app-error";
-import { CursorPageDto } from "../common/dto/cursor-page.dto";
+import type { CursorPageDto } from "../common/dto/cursor-page.dto";
 import { FileRepository } from "../files/repositories/file.repository";
 import { EntitlementService } from "../subscriptions/entitlement.service";
 import type { CreateOfferDto } from "./dto/create-offer.dto";
@@ -38,12 +38,13 @@ export class OffersService {
   async update(userId: string, merchantId: string, storeId: string, offerId: string, input: UpdateOfferDto) {
     const offer = await this.requireManaged(userId, merchantId, storeId, offerId);
     if (offer.status !== "DRAFT" && offer.status !== "SCHEDULED") throw new AppError("VALIDATION_ERROR", 409, "Only draft offers can be edited");
+    const existingImageIds = new Set(offer.images.map((img) => img.fileId));
     await this.validateInput(userId, {
       ...offer,
       ...input,
       imageFileIds: input.imageFileIds ?? offer.images.map((img) => img.fileId),
       allergenIds: input.allergenIds ?? offer.allergens.map((a) => a.allergenId),
-    } as unknown as CreateOfferDto);
+    } as unknown as CreateOfferDto, existingImageIds);
     return this.offers.update(offerId, input);
   }
 
@@ -97,7 +98,7 @@ export class OffersService {
     return offer;
   }
 
-  private async validateInput(userId: string, input: CreateOfferDto) {
+  private async validateInput(userId: string, input: CreateOfferDto, existingImageIds?: ReadonlySet<string>) {
     const start = new Date(input.pickupStartAt);
     const end = new Date(input.pickupEndAt);
     if (input.rescuePriceVnd >= input.originalPriceVnd) throw new AppError("VALIDATION_ERROR", 400, "Rescue price must be lower than original price");
@@ -105,7 +106,9 @@ export class OffersService {
     if (!await this.offers.ensureAllergensExist(input.allergenIds)) throw new AppError("VALIDATION_ERROR", 400, "Unknown allergen");
     for (const fileId of input.imageFileIds) {
       const file = await this.files.findById(fileId);
-      if (file === null || file.category !== "OFFER_IMAGE" || file.visibility !== "PUBLIC" || !file.objectKey.startsWith(`users/${userId}/offer-image/`)) throw new AppError("NOT_FOUND", 404, "Resource not found");
+      const isExistingImage = existingImageIds?.has(fileId) ?? false;
+      const ownerMatches = isExistingImage || (file?.objectKey.startsWith(`users/${userId}/offer-image/`) ?? false);
+      if (file === null || file.category !== "OFFER_IMAGE" || file.visibility !== "PUBLIC" || !ownerMatches) throw new AppError("NOT_FOUND", 404, "Resource not found");
     }
   }
 }

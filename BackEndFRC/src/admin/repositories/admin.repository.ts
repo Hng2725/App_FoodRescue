@@ -61,12 +61,17 @@ export class AdminRepository {
   stores() { return this.prisma.store.findMany({ where: { deletedAt: null }, include: { merchant: { select: { id: true, displayName: true } } }, orderBy: { createdAt: "desc" }, take: 100 }); }
   async offers(filter: { cursor?: string; limit?: number; status?: Prisma.OfferWhereInput["status"]; storeId?: string }) {
     const limit = filter.limit ?? 20;
+    const where: Prisma.OfferWhereInput = {
+      deletedAt: null,
+      ...(filter.status !== undefined ? { status: filter.status } : {}),
+      ...(filter.storeId !== undefined ? { storeId: filter.storeId } : {}),
+    };
+    if (filter.cursor !== undefined) {
+      const pivot = await this.prisma.offer.findFirst({ where: { id: filter.cursor, ...where }, select: { id: true } });
+      if (pivot === null) return { items: [], nextCursor: null };
+    }
     const records = await this.prisma.offer.findMany({
-      where: {
-        deletedAt: null,
-        ...(filter.status !== undefined ? { status: filter.status } : {}),
-        ...(filter.storeId !== undefined ? { storeId: filter.storeId } : {}),
-      },
+      where,
       include: {
         store: {
           select: {
@@ -123,10 +128,11 @@ export class AdminRepository {
         data: { status: decision, resolutionNote: note, resolvedAt: new Date() },
       });
       if (changed.count !== 1) throw new AppError("VALIDATION_ERROR", 409, "Report was already moderated");
-      if (hideTarget && report.reviewId !== null) {
+      const effectiveHideTarget = decision === "RESOLVED" && hideTarget;
+      if (effectiveHideTarget && report.reviewId !== null) {
         await tx.review.updateMany({ where: { id: report.reviewId }, data: { isHidden: true } });
       }
-      if (hideTarget && report.offerId !== null) {
+      if (effectiveHideTarget && report.offerId !== null) {
         await tx.offer.updateMany({ where: { id: report.offerId, deletedAt: null }, data: { status: "CANCELLED" } });
       }
       await this.audit.record(tx, { actorUserId, storeId: report.storeId ?? undefined }, {
@@ -134,7 +140,7 @@ export class AdminRepository {
         entityType: "Report",
         entityId: id,
         before: { status: report.status },
-        after: { status: decision, resolutionNote: note, hideTarget },
+        after: { status: decision, resolutionNote: note, hideTarget: effectiveHideTarget },
       });
       return tx.report.findUniqueOrThrow({ where: { id } });
     });
@@ -175,7 +181,7 @@ export class AdminRepository {
   }
   moderateStore(actorUserId: string, id: string, suspended: boolean, reason?: string) { return this.prisma.$transaction(async (tx) => { const store = await tx.store.findUnique({ where: { id } }); if (store === null) throw new AppError("NOT_FOUND", 404, "Resource not found"); const status = suspended ? "SUSPENDED" : "ACTIVE"; const updated = await tx.store.update({ where: { id }, data: { status } }); await this.audit.record(tx, { actorUserId, merchantId: store.merchantId, storeId: id }, { action: "store.status.changed", entityType: "Store", entityId: id, before: { status: store.status }, after: { status, reason } }); return updated; }); }
   moderateOffer(actorUserId: string, id: string, suspended: boolean, reason?: string) { return this.prisma.$transaction(async (tx) => { const offer = await tx.offer.findUnique({ where: { id }, include: { store: true } }); if (offer === null) throw new AppError("NOT_FOUND", 404, "Resource not found"); const status = suspended ? "CANCELLED" : "DRAFT"; const updated = await tx.offer.update({ where: { id }, data: { status } }); await this.audit.record(tx, { actorUserId, merchantId: offer.store.merchantId, storeId: offer.storeId }, { action: "offer.status.changed", entityType: "Offer", entityId: id, before: { status: offer.status }, after: { status, reason } }); return updated; }); }
-  async createPlan(actorUserId: string, input: UpsertPlanDto) { try { return await this.prisma.$transaction(async (tx) => { const plan = await tx.subscriptionPlan.create({ data: input }); await this.audit.record(tx, { actorUserId }, { action: "subscription.plan.created", entityType: "SubscriptionPlan", entityId: plan.id, after: plan }); return plan; }); } catch (error) { if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") throw new AppError("VALIDATION_ERROR", 409, "Plan code already exists"); throw error; } }
+  async createPlan(actorUserId: string, input: UpsertPlanDto) { try { return await this.prisma.$transaction(async (tx) => { const plan = await tx.subscriptionPlan.create({ data: { ...input, staffLimit: input.staffLimit ?? 0 } }); await this.audit.record(tx, { actorUserId }, { action: "subscription.plan.created", entityType: "SubscriptionPlan", entityId: plan.id, after: plan }); return plan; }); } catch (error) { if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") throw new AppError("VALIDATION_ERROR", 409, "Plan code already exists"); throw error; } }
   updateSetting(actorUserId: string, key: EditableSettingKey, value: number, description?: string) {
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}::text, 1))::text`;
