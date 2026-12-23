@@ -103,16 +103,18 @@ export const ORDER_STATUS_TONES: Record<OrderStatus, BadgeTone> = {
 };
 
 export const ordersKeys = {
-  list: (userId: string | undefined) => ['orders', userId, 'list'] as const,
+  list: (userId: string | undefined, filter?: string) =>
+    filter ? (['orders', userId, 'list', filter] as const) : (['orders', userId, 'list'] as const),
   detail: (userId: string | undefined, orderId: string) => ['orders', userId, 'detail', orderId] as const,
   storeList: (userId: string | undefined, storeId: string) => ['store-orders', userId, storeId, 'list'] as const,
   storeDetail: (userId: string | undefined, storeId: string, orderId: string) =>
     ['store-orders', userId, storeId, 'detail', orderId] as const,
 };
 
-function pageQuery(cursor?: string, limit = 20) {
+function pageQuery(cursor?: string, limit = 20, statuses?: OrderStatus[]) {
   const params = new URLSearchParams({limit: String(limit)});
   if (cursor) params.set('cursor', cursor);
+  if (statuses && statuses.length > 0) params.set('status', statuses.join(','));
   return `?${params.toString()}`;
 }
 
@@ -123,8 +125,8 @@ export const ordersApi = {
       headers: {'Idempotency-Key': idempotencyKey},
       body: {cartId},
     }),
-  listMine: (cursor?: string, signal?: AbortSignal) =>
-    request<OrderPage>(`/orders${pageQuery(cursor)}`, {signal}),
+  listMine: (cursor?: string, signal?: AbortSignal, statuses?: OrderStatus[]) =>
+    request<OrderPage>(`/orders${pageQuery(cursor, 20, statuses)}`, {signal}),
   getMine: (orderId: string, signal?: AbortSignal) =>
     request<OrderDetail>(`/orders/${encodeURIComponent(orderId)}`, {signal}),
   cancelMine: (orderId: string, reason?: string) =>

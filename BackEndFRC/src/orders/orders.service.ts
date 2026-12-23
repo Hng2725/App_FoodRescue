@@ -4,6 +4,7 @@ import { AppError } from "../common/errors/app-error";
 import { buyerCancellationDeadline } from "../common/settings/buyer-cancellation";
 import type { AuthenticatedPrincipal } from "../access/contracts/authenticated-principal";
 import { AccessPolicyService } from "../access/access-policy.service";
+import type { OrderStatus } from "../generated/prisma/enums";
 import { OrderNumberService } from "./order-number.service";
 import { OrderPolicyService } from "./order-policy.service";
 import { PickupCodeService } from "./pickup-code.service";
@@ -33,8 +34,8 @@ export class OrdersService {
     return result.replayed ? order : { ...order, pickupCode: code.raw };
   }
 
-  async list(buyerId: string, cursor?: string, limit = 20) {
-    const page = await this.orders.listForBuyer(buyerId, cursor, limit);
+  async list(buyerId: string, cursor?: string, limit = 20, statuses?: OrderStatus[]) {
+    const page = await this.orders.listForBuyer(buyerId, cursor, limit, statuses);
     return { items: page.items.map((item) => this.safe(item)), nextCursor: page.nextCursor };
   }
 
@@ -77,13 +78,17 @@ export class OrdersService {
     await this.access.requireStoreAccess(userId, storeId, "STAFF");
     const order = await this.orders.getById(orderId);
     if (order === null || order.storeId !== storeId) throw new AppError("NOT_FOUND", 404, "Resource not found");
+    const now = new Date();
+    if (order.expiresAt !== null && order.expiresAt <= now) {
+      throw new AppError("VALIDATION_ERROR", 409, "Order pickup window has expired");
+    }
     const target = ({ CONFIRM: "CONFIRMED", READY: "READY_FOR_PICKUP", COMPLETE: "COMPLETED", CANCEL: "CANCELLED" } as const)[input.action];
     this.policy.assertTransition(order.status, target);
     if (input.action === "COMPLETE") {
       if (input.pickupCode === undefined || !await this.pickupCodes.verify(order.pickupCodeHash, input.pickupCode)) throw new AppError("FORBIDDEN", 403, "Pickup code is invalid");
     }
     if (input.action === "CANCEL" && !input.reason?.trim()) throw new AppError("VALIDATION_ERROR", 400, "Cancellation reason is required");
-    return this.safe(await this.orders.transition({ orderId, from: [order.status], to: target, actorUserId: userId, reason: input.reason?.trim(), now: new Date(), releaseInventory: target === "CANCELLED" }));
+    return this.safe(await this.orders.transition({ orderId, from: [order.status], to: target, actorUserId: userId, reason: input.reason?.trim(), now, releaseInventory: target === "CANCELLED" }));
   }
 
   async expireOrder(orderId: string, now = new Date()) {
@@ -94,9 +99,11 @@ export class OrdersService {
     return this.safe(await this.orders.transition({ orderId, from: [order.status], to: "EXPIRED", reason: "Pickup window expired", now, releaseInventory: true }));
   }
 
-  private safe<T extends { pickupCodeHash: string }>(order: T): Omit<T, "pickupCodeHash"> {
+  private safe<T extends { pickupCodeHash: string; idempotencyKey?: string; requestFingerprint?: string }>(
+    order: T,
+  ): Omit<T, "pickupCodeHash" | "idempotencyKey" | "requestFingerprint"> {
     return Object.fromEntries(
-      Object.entries(order).filter(([key]) => key !== "pickupCodeHash"),
-    ) as Omit<T, "pickupCodeHash">;
+      Object.entries(order).filter(([key]) => key !== "pickupCodeHash" && key !== "idempotencyKey" && key !== "requestFingerprint"),
+    ) as Omit<T, "pickupCodeHash" | "idempotencyKey" | "requestFingerprint">;
   }
 }

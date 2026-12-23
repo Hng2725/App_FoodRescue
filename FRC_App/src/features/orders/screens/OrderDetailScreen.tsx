@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Clock3 from '@frc-icons/clock-3';
 import Flag from '@frc-icons/flag';
 import MapPin from '@frc-icons/map-pin';
@@ -25,6 +26,7 @@ export function OrderDetailScreen({route, navigation}: Props) {
   const {orderId, initialPickupCode} = route.params;
   const user = useSession(state => state.user);
   const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
   const canBuy = canUseBuyerCart(user);
   const userId = user?.id;
   const [revealedCode, setRevealedCode] = useState<string | undefined>(initialPickupCode);
@@ -43,6 +45,7 @@ export function OrderDetailScreen({route, navigation}: Props) {
     onSuccess: updated => {
       setShowCancelForm(false);
       setCancelReason('');
+      setRevealedCode(undefined);
       setFeedback({error: false, text: 'Đã hủy đơn hàng.'});
       queryClient.setQueryData(ordersKeys.detail(userId, orderId), updated);
       queryClient.invalidateQueries({queryKey: ordersKeys.list(userId)});
@@ -63,10 +66,7 @@ export function OrderDetailScreen({route, navigation}: Props) {
       queryClient.invalidateQueries({queryKey: ordersKeys.detail(userId, orderId)});
     },
     onError: err => {
-      const text = err instanceof ApiError && err.status === 403 && /cutoff|deadline/i.test(err.message)
-        ? 'Đã quá thời hạn hủy đơn theo quy định của cửa hàng.'
-        : errorMessage(err);
-      setFeedback({error: true, text});
+      setFeedback({error: true, text: errorMessage(err)});
     },
   });
 
@@ -115,8 +115,10 @@ export function OrderDetailScreen({route, navigation}: Props) {
   const canCancel = isActive && (!deadline || Date.now() <= Date.parse(deadline));
   const busy = cancelMutation.isPending || regenerateMutation.isPending;
 
+  const activeRevealedCode = isActive ? revealedCode : undefined;
+
   return (
-    <Screen keyboard style={styles.container}>
+    <Screen keyboard style={[styles.container, {paddingBottom: insets.bottom + spacing.xl}]}>
       <View style={styles.heroCard}>
         <View style={styles.topRow}>
           <Text accessibilityRole="header" style={styles.orderNumber}>{order.orderNumber}</Text>
@@ -152,12 +154,14 @@ export function OrderDetailScreen({route, navigation}: Props) {
         <View style={styles.codeHeader}>
           <Text style={[styles.codeLabel, isReady && styles.codeLabelGreen]}>MÃ NHẬN MÓN</Text>
           <Text style={[styles.codeValue, isReady && styles.codeValueGreen]}>
-            {revealedCode ?? `•••• ${order.pickupCodeLast4}`}
+            {activeRevealedCode ?? `•••• ${order.pickupCodeLast4}`}
           </Text>
           <Text style={styles.codeHint}>
-            {revealedCode
-              ? 'Cung cấp mã này cho nhân viên khi nhận món.'
-              : 'Mã cũ được che để bảo mật. Tạo mã mới nếu bạn cần mã hiển thị đầy đủ.'}
+            {!isActive
+              ? 'Đơn hàng đã kết thúc, mã nhận không còn hiệu lực.'
+              : activeRevealedCode
+                ? 'Cung cấp mã này cho nhân viên khi nhận món.'
+                : 'Mã cũ được che để bảo mật. Tạo mã mới nếu bạn cần mã hiển thị đầy đủ.'}
           </Text>
         </View>
         {isActive ? (

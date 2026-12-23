@@ -1,6 +1,7 @@
 import {useState} from 'react';
-import {FlatList, Pressable, StyleSheet, Text, View} from 'react-native';
+import {FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View} from 'react-native';
 import {useInfiniteQuery, useMutation, useQueryClient} from '@tanstack/react-query';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Clock3 from '@frc-icons/clock-3';
 import Flag from '@frc-icons/flag';
 import {ApiError, errorMessage} from '../../../shared/api/envelope';
@@ -37,6 +38,7 @@ const REPORT_TONES: Record<ReportStatus, BadgeTone> = {
 
 const CATEGORY_LABELS: Record<string, string> = {
   QUALITY: 'Chất lượng',
+  MISLEADING: 'Thông tin sai lệch',
   CONTENT: 'Nội dung',
   HYGIENE: 'An toàn TP',
   SERVICE: 'Dịch vụ',
@@ -59,6 +61,7 @@ export function ReportQueueScreen({userId: propUserId}: {userId?: string} = {}) 
   const userId = propUserId ?? user?.id;
   const isAdmin = Boolean(user?.roles.includes('ADMIN'));
   const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [decision, setDecision] = useState<ReportDecision>('RESOLVED');
@@ -164,10 +167,12 @@ export function ReportQueueScreen({userId: propUserId}: {userId?: string} = {}) 
   }
 
   return (
-    <FlatList
-      data={items}
-      keyExtractor={item => item.id}
-      contentContainerStyle={styles.list}
+    <KeyboardAvoidingView style={styles.flexOne} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <FlatList
+        data={items}
+        keyExtractor={item => item.id}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.list, {paddingBottom: insets.bottom + spacing.xxl}]}
       refreshing={reportsQuery.isRefetching && !reportsQuery.isFetchingNextPage}
       onRefresh={() => {reportsQuery.refetch();}}
       onEndReached={() => {
@@ -293,6 +298,7 @@ export function ReportQueueScreen({userId: propUserId}: {userId?: string} = {}) 
         );
       }}
     />
+    </KeyboardAvoidingView>
   );
 }
 

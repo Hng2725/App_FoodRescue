@@ -1,6 +1,7 @@
 import {FlatList, Pressable, StyleSheet, Text, View} from 'react-native';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {useInfiniteQuery} from '@tanstack/react-query';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Flag from '@frc-icons/flag';
 import type {RootParamList} from '../../../app/navigation/route-types';
 import {errorMessage} from '../../../shared/api/envelope';
@@ -15,6 +16,7 @@ type Props = NativeStackScreenProps<RootParamList, 'StoreReviews'>;
 export function StoreReviewsScreen({route, navigation}: Props) {
   const {storeId} = route.params;
   const user = useSession(state => state.user);
+  const insets = useSafeAreaInsets();
 
   const reviews = useInfiniteQuery({
     queryKey: engagementKeys.storeReviews(storeId),
@@ -47,7 +49,7 @@ export function StoreReviewsScreen({route, navigation}: Props) {
       <FlatList
         data={items}
         keyExtractor={item => item.id}
-        contentContainerStyle={[styles.list, items.length === 0 && styles.emptyList]}
+        contentContainerStyle={[styles.list, {paddingBottom: insets.bottom + 24}, items.length === 0 && styles.emptyList]}
         refreshing={reviews.isRefetching && !reviews.isFetchingNextPage}
         onRefresh={() => {reviews.refetch();}}
         onEndReached={() => {
@@ -77,6 +79,7 @@ export function StoreReviewsScreen({route, navigation}: Props) {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Báo cáo đánh giá của ${item.author.displayName}`}
+                hitSlop={10}
                 onPress={() => navigation.navigate('ReportForm', {
                   reviewId: item.id,
                   targetLabel: `Đánh giá của ${item.author.displayName}`,

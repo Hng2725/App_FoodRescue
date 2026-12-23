@@ -48,11 +48,16 @@ export class AdminRepository {
     return { items, nextCursor: records.length > limit ? items.at(-1)!.id : null };
   }
   async users(cursor?: string, limit = 20) {
+    let pivot: { id: string; createdAt: Date } | null = null;
+    if (cursor !== undefined) {
+      pivot = await this.prisma.user.findUnique({ where: { id: cursor }, select: { id: true, createdAt: true } });
+      if (pivot === null) return { items: [], nextCursor: null };
+    }
     const records = await this.prisma.user.findMany({
+      where: pivot === null ? undefined : { OR: [{ createdAt: { lt: pivot.createdAt } }, { createdAt: pivot.createdAt, id: { lt: pivot.id } }] },
       select: adminUserSelect,
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: limit + 1,
-      ...(cursor === undefined ? {} : { cursor: { id: cursor }, skip: 1 }),
     });
     const items = records.slice(0, limit);
     return { items, nextCursor: records.length > limit ? items.at(-1)!.id : null };
@@ -135,7 +140,7 @@ export class AdminRepository {
         data: { status: decision, resolutionNote: note, resolvedAt: new Date() },
       });
       if (changed.count !== 1) throw new AppError("VALIDATION_ERROR", 409, "Report was already moderated");
-      const effectiveHideTarget = decision === "RESOLVED" && hideTarget;
+      const effectiveHideTarget = decision === "RESOLVED" && hideTarget && (report.reviewId !== null || report.offerId !== null);
       if (effectiveHideTarget && report.reviewId !== null) {
         await tx.review.updateMany({ where: { id: report.reviewId }, data: { isHidden: true } });
       }

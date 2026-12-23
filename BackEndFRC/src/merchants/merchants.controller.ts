@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Param, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Inject, Param, ParseUUIDPipe, Post, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiBody, ApiTags } from "@nestjs/swagger";
 import type { AuthenticatedPrincipal } from "../access/contracts/authenticated-principal";
 import { CurrentUser } from "../access/decorators/current-user.decorator";
@@ -6,6 +6,8 @@ import { AccessTokenGuard } from "../access/guards/access-token.guard";
 import { CreateMerchantDto } from "./dto/create-merchant.dto";
 import { CreateStoreDto } from "./dto/create-store.dto";
 import { MerchantsService } from "./merchants.service";
+
+const uuidParamPipe = new ParseUUIDPipe({ errorHttpStatusCode: 404 });
 
 @ApiTags("merchants")
 @ApiBearerAuth()
@@ -33,7 +35,7 @@ export class MerchantsController {
   @Post(":merchantId/verifications")
   submitVerification(
     @CurrentUser() principal: AuthenticatedPrincipal,
-    @Param("merchantId") merchantId: string,
+    @Param("merchantId", uuidParamPipe) merchantId: string,
   ) {
     return this.merchants.submitMerchantVerification(
       principal.userId,
@@ -44,7 +46,7 @@ export class MerchantsController {
   @Get(":merchantId/stores")
   listStores(
     @CurrentUser() principal: AuthenticatedPrincipal,
-    @Param("merchantId") merchantId: string,
+    @Param("merchantId", uuidParamPipe) merchantId: string,
   ) {
     return this.merchants.listStores(principal.userId, merchantId);
   }
@@ -53,7 +55,7 @@ export class MerchantsController {
   @ApiBody({ type: CreateStoreDto })
   createStore(
     @CurrentUser() principal: AuthenticatedPrincipal,
-    @Param("merchantId") merchantId: string,
+    @Param("merchantId", uuidParamPipe) merchantId: string,
     @Body() input: CreateStoreDto,
   ) {
     return this.merchants.createStore(principal.userId, merchantId, input);

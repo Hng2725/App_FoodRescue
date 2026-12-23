@@ -7,7 +7,7 @@ export class TemporalJobsService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(OrdersService) private readonly orders: OrdersService) {}
   async catchUp(now = new Date(), limit = 100) {
     const [offers, subscriptions, expiredOrders] = await Promise.all([
-      this.prisma.offer.updateMany({ where: { status: { in: ["PUBLISHED", "SCHEDULED"] }, pickupEndAt: { lte: now } }, data: { status: "ENDED" }, limit }),
+      this.prisma.offer.updateMany({ where: { status: { in: ["PUBLISHED", "SCHEDULED", "SOLD_OUT"] }, pickupEndAt: { lte: now } }, data: { status: "ENDED" }, limit }),
       this.prisma.merchantSubscription.updateMany({ where: { status: "ACTIVE", endsAt: { lte: now } }, data: { status: "EXPIRED" }, limit }),
       this.prisma.order.findMany({ where: { status: { in: ["PENDING", "CONFIRMED", "READY_FOR_PICKUP"] }, expiresAt: { lte: now } }, select: { id: true }, orderBy: { expiresAt: "asc" }, take: limit }),
     ]);

@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import ShieldCheck from '@frc-icons/shield-check';
 import Store from '@frc-icons/store';
 import type {RootParamList} from '../../../app/navigation/route-types';
@@ -19,6 +20,7 @@ type Props = NativeStackScreenProps<RootParamList, 'Checkout'>;
 export function CheckoutScreen({navigation}: Props) {
   const user = useSession(state => state.user);
   const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
   const canBuy = canUseBuyerCart(user);
   const userId = user?.id;
   const resolveKey = useCheckoutAttempt(state => state.resolveKey);
@@ -44,6 +46,9 @@ export function CheckoutScreen({navigation}: Props) {
       queryClient.invalidateQueries({queryKey: ordersKeys.list(userId)});
     },
     onError: err => {
+      if (err instanceof ApiError && err.code === 'IDEMPOTENCY_CONFLICT') {
+        resetAttempt();
+      }
       const canRefreshCart =
         err instanceof ApiError && ['OFFER_OUT_OF_STOCK', 'CART_EMPTY', 'IDEMPOTENCY_CONFLICT', 'VALIDATION_ERROR'].includes(err.code);
       setSubmitError({message: errorMessage(err), canRefreshCart});
@@ -76,7 +81,7 @@ export function CheckoutScreen({navigation}: Props) {
 
   if (placedOrder) {
     return (
-      <Screen style={styles.container}>
+      <Screen style={[styles.container, {paddingBottom: insets.bottom + spacing.xl}]}>
         <View style={styles.successCard}>
           <StatusBadge label={ORDER_STATUS_LABELS[placedOrder.status]} tone={ORDER_STATUS_TONES[placedOrder.status]} />
           <Text accessibilityRole="header" style={typography.heading}>Đặt đơn thành công</Text>
@@ -156,7 +161,7 @@ export function CheckoutScreen({navigation}: Props) {
   }
 
   return (
-    <Screen style={styles.container}>
+    <Screen style={[styles.container, {paddingBottom: insets.bottom + spacing.xl}]}>
       <View style={styles.trustBanner}>
         <ShieldCheck size={20} color={colors.success} />
         <Text style={styles.trustText}>
