@@ -1,4 +1,4 @@
-import {StyleSheet, Text, View} from 'react-native';
+import {Pressable, StyleSheet, Text, View} from 'react-native';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import type {RootParamList} from '../../../app/navigation/route-types';
 import {errorMessage} from '../../../shared/api/envelope';
@@ -6,7 +6,6 @@ import {useApiResource} from '../../../shared/hooks/useApiResource';
 import {useSession} from '../../../shared/session/session-store';
 import {colors, radii, spacing} from '../../../shared/theme/tokens';
 import {
-  Button,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -29,15 +28,16 @@ import {
 
 type Props = NativeStackScreenProps<RootParamList, 'Subscription'>;
 
+const BRANCH_COLOR = '#B8561B';
 const vnd = new Intl.NumberFormat('vi-VN');
 
 const PAYMENT_STATUS_META: Record<
   SubscriptionPaymentRecord['status'],
   {label: string; dot: string; text: string}
 > = {
-  PENDING: {label: 'Chờ duyệt', dot: colors.warning, text: colors.warning},
+  PENDING: {label: 'Chờ duyệt', dot: colors.notification, text: colors.warning},
   APPROVED: {label: 'Đã duyệt', dot: colors.success, text: colors.success},
-  REJECTED: {label: 'Bị từ chối', dot: colors.danger, text: colors.danger},
+  REJECTED: {label: 'Từ chối', dot: colors.danger, text: colors.danger},
 };
 
 function formatDate(iso: string | null): string {
@@ -55,11 +55,13 @@ function UsageRow({
   label,
   used,
   limit,
+  barColor,
   icon,
 }: {
   label: string;
   used: number;
   limit: number;
+  barColor: string;
   icon: React.ReactNode;
 }) {
   const ratio = limit > 0 ? Math.min(1, used / limit) : 0;
@@ -75,7 +77,7 @@ function UsageRow({
         </Text>
       </View>
       <View style={styles.usageTrack}>
-        <View style={[styles.usageFill, {width: `${Math.round(ratio * 100)}%`}]} />
+        <View style={[styles.usageFill, {width: `${Math.round(ratio * 100)}%`, backgroundColor: barColor}]} />
       </View>
     </View>
   );
@@ -128,7 +130,7 @@ export function SubscriptionPanel({
     <View style={styles.container}>
       {merchantName ? (
         <View style={styles.merchantHeader}>
-          <AntShopFilled size={17} color={colors.muted} />
+          <AntShopFilled size={15} color={BRANCH_COLOR} />
           <Text style={styles.merchantHeaderTitle}>{merchantName}</Text>
         </View>
       ) : null}
@@ -138,15 +140,15 @@ export function SubscriptionPanel({
         <View style={styles.rowBetween}>
           <View style={styles.titleBlock}>
             <View style={styles.inlineTitle}>
-              <AntCrownFilled size={16} color={colors.primary} />
+              <AntCrownFilled size={16} color={colors.success} />
               <Text style={styles.sectionTitle}>Gói hiện tại</Text>
             </View>
             {ent?.active ? (
               <Text style={styles.meta}>
-                Hiệu lực: {formatDate(ent.startsAt)} – {formatDate(ent.endsAt)}
+                {formatDate(ent.startsAt)} – {formatDate(ent.endsAt)}
               </Text>
             ) : (
-              <Text style={styles.meta}>Chọn gói bên dưới để kích hoạt mở bán</Text>
+              <Text style={styles.meta}>Chọn gói bên dưới để mở bán</Text>
             )}
           </View>
           {ent ? (
@@ -162,14 +164,14 @@ export function SubscriptionPanel({
                   styles.statusText,
                   {color: ent.active ? colors.success : colors.danger},
                 ]}>
-                {ent.active ? `Đang hoạt động (${ent.planCode})` : 'Chưa kích hoạt'}
+                {ent.active ? ent.planCode : 'Chưa kích hoạt'}
               </Text>
             </View>
           ) : null}
         </View>
 
         {subQuery.isPending ? (
-          <LoadingState label="Đang tải trạng thái gói…" />
+          <LoadingState label="Đang tải gói…" />
         ) : subQuery.isError ? (
           <ErrorState
             title="Không tải được gói hiện tại"
@@ -185,18 +187,20 @@ export function SubscriptionPanel({
               label="Chi nhánh"
               used={ent.usage.branches}
               limit={ent.limits.branches}
-              icon={<AntShopFilled size={14} color={colors.muted} />}
+              barColor={BRANCH_COLOR}
+              icon={<AntShopFilled size={14} color={BRANCH_COLOR} />}
             />
             <UsageRow
               label="Suất ăn / ngày"
               used={ent.usage.dailyOffers}
               limit={ent.limits.dailyOffers}
-              icon={<AntShoppingFilled size={14} color={colors.muted} />}
+              barColor={colors.success}
+              icon={<AntShoppingFilled size={14} color={colors.success} />}
             />
           </View>
         ) : (
           <Text style={styles.mutedBody}>
-            Chưa có gói hoạt động. Hãy chọn một gói bên dưới, thanh toán thủ công và tải lên minh chứng để admin duyệt kích hoạt.
+            Chưa có gói hoạt động. Chọn gói bên dưới và nộp minh chứng để kích hoạt.
           </Text>
         )}
       </View>
@@ -205,7 +209,7 @@ export function SubscriptionPanel({
       {payments.length > 0 ? (
         <View style={styles.sectionGroup}>
           <View style={styles.sectionHeaderRow}>
-            <AntClockCircleFilled size={16} color={colors.muted} />
+            <AntClockCircleFilled size={15} color={colors.notification} />
             <Text style={styles.sectionHeading}>Lịch sử thanh toán gói</Text>
           </View>
           <View style={styles.groupedList}>
@@ -225,9 +229,8 @@ export function SubscriptionPanel({
                         {payment.plan?.name ?? payment.planId} · {vnd.format(payment.amountVnd)} đ
                       </Text>
                       <Text style={styles.meta}>
-                        {payment.provider}
-                        {payment.transactionRef ? ` · ${payment.transactionRef}` : ''}
-                        {payment.reviewedAt ? ` · Duyệt ${formatDate(payment.reviewedAt)}` : ''}
+                        {payment.transactionRef || payment.provider}
+                        {payment.reviewedAt ? ` · ${formatDate(payment.reviewedAt)}` : ''}
                       </Text>
                     </View>
                     <View style={styles.statusInline}>
@@ -237,7 +240,7 @@ export function SubscriptionPanel({
                   </View>
                   {payment.status === 'REJECTED' && payment.rejectionReason ? (
                     <View style={styles.rejectNote}>
-                      <AntExclamationCircleFilled size={14} color={colors.danger} />
+                      <AntExclamationCircleFilled size={13} color={colors.danger} />
                       <Text style={styles.rejectionText}>
                         Lý do từ chối: {payment.rejectionReason}
                       </Text>
@@ -267,8 +270,8 @@ export function SubscriptionPanel({
           />
         ) : plans.length === 0 ? (
           <EmptyState
-            title="Chưa có gói đăng ký nào"
-            message="Admin chưa tạo gói dịch vụ đang mở bán."
+            title="Chưa có gói đăng ký"
+            message="Admin chưa mở bán gói dịch vụ nào."
           />
         ) : (
           plans.map(plan => {
@@ -286,25 +289,25 @@ export function SubscriptionPanel({
                       ) : null}
                     </View>
                     <Text style={styles.meta}>
-                      Mã {plan.code} · {plan.durationDays} ngày
+                      {plan.durationDays} ngày · {plan.branchLimit} chi nhánh · {plan.offerLimitPerDay} suất/ngày
                     </Text>
                   </View>
                   <Text style={styles.price}>{vnd.format(plan.priceVnd)} đ</Text>
                 </View>
 
-                {plan.description ? (
-                  <Text style={styles.mutedBody}>{plan.description}</Text>
-                ) : null}
-
-                <Text style={styles.specLine}>
-                  {plan.branchLimit} chi nhánh · {plan.offerLimitPerDay} suất/ngày
-                </Text>
-
-                <Button
-                  label="Chọn gói & nộp minh chứng"
-                  variant={isCurrent ? 'secondary' : 'primary'}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Chọn gói & nộp minh chứng"
                   onPress={() => onSelectPlan(plan)}
-                />
+                  style={({pressed}) => [
+                    styles.planBtn,
+                    isCurrent ? styles.planBtnSecondary : styles.planBtnPrimary,
+                    pressed && styles.pressed,
+                  ]}>
+                  <Text style={isCurrent ? styles.planBtnSecondaryText : styles.planBtnPrimaryText}>
+                    {isCurrent ? 'Gia hạn gói' : 'Chọn gói'}
+                  </Text>
+                </Pressable>
               </View>
             );
           })
@@ -331,34 +334,35 @@ export function SubscriptionScreen({navigation, route}: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: {gap: spacing.md},
-  merchantHeader: {flexDirection: 'row', alignItems: 'center', gap: spacing.xs},
-  merchantHeaderTitle: {color: colors.muted, fontSize: 14, fontWeight: '700'},
+  container: {gap: 12},
+  pressed: {opacity: 0.7},
+  merchantHeader: {flexDirection: 'row', alignItems: 'center', gap: 6},
+  merchantHeaderTitle: {color: colors.muted, fontSize: 13, fontWeight: '700'},
   surface: {
     backgroundColor: colors.surface,
-    borderRadius: radii.medium,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing.lg,
-    gap: spacing.md,
+    padding: 14,
+    gap: 12,
   },
-  currentPlanBorder: {borderColor: colors.primary},
+  currentPlanBorder: {borderColor: '#C5E6DA', backgroundColor: '#FAFDFB'},
   rowBetween: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     gap: spacing.sm,
   },
-  titleBlock: {flex: 1, gap: 3},
+  titleBlock: {flex: 1, gap: 2},
   inlineTitle: {flexDirection: 'row', alignItems: 'center', gap: 6},
-  sectionTitle: {color: colors.text, fontSize: 16, fontWeight: '700'},
+  sectionTitle: {color: colors.brand, fontSize: 15, fontWeight: '800'},
   statusInline: {flexDirection: 'row', alignItems: 'center', gap: 5, paddingTop: 2},
   statusDot: {width: 7, height: 7, borderRadius: 4},
   statusText: {fontSize: 12, fontWeight: '700'},
 
   usageGroup: {
-    gap: spacing.sm,
-    paddingTop: spacing.md,
+    gap: 10,
+    paddingTop: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
@@ -366,37 +370,36 @@ const styles = StyleSheet.create({
   usageHeader: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},
   usageLabelWrap: {flexDirection: 'row', alignItems: 'center', gap: 6},
   usageLabel: {color: colors.text, fontSize: 13},
-  usageCount: {color: colors.text, fontSize: 13, fontWeight: '700'},
+  usageCount: {color: colors.brand, fontSize: 13, fontWeight: '800'},
   usageTrack: {
     height: 6,
     borderRadius: radii.pill,
     backgroundColor: colors.background,
     overflow: 'hidden',
   },
-  usageFill: {height: '100%', borderRadius: radii.pill, backgroundColor: colors.primary},
+  usageFill: {height: '100%', borderRadius: radii.pill},
 
-  sectionGroup: {gap: spacing.sm},
+  sectionGroup: {gap: 8},
   sectionHeaderRow: {flexDirection: 'row', alignItems: 'center', gap: 6},
-  sectionHeading: {color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.2},
+  sectionHeading: {color: colors.brand, fontSize: 16, fontWeight: '800'},
   groupedList: {
     backgroundColor: colors.surface,
-    borderRadius: radii.medium,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 14,
   },
-  paymentRow: {paddingVertical: spacing.md, gap: spacing.xs},
+  paymentRow: {paddingVertical: 12, gap: 4},
   rowDivider: {borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border},
-  planName: {color: colors.text, fontSize: 15, fontWeight: '700'},
-  price: {color: colors.primary, fontSize: 17, fontWeight: '800'},
-  specLine: {color: colors.text, fontSize: 13, fontWeight: '600'},
+  planName: {color: colors.brand, fontSize: 15, fontWeight: '700'},
+  price: {color: colors.success, fontSize: 17, fontWeight: '800'},
   meta: {color: colors.muted, fontSize: 12},
-  mutedBody: {color: colors.muted, fontSize: 13, lineHeight: 20},
-  rejectNote: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingTop: 2,
-  },
-  rejectionText: {flex: 1, color: colors.danger, fontSize: 13, fontWeight: '600'},
+  mutedBody: {color: colors.muted, fontSize: 13, lineHeight: 19},
+  rejectNote: {flexDirection: 'row', alignItems: 'center', gap: 5, paddingTop: 2},
+  rejectionText: {flex: 1, color: colors.danger, fontSize: 12, fontWeight: '600'},
+  planBtn: {minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center'},
+  planBtnPrimary: {backgroundColor: colors.primary},
+  planBtnSecondary: {backgroundColor: colors.tint},
+  planBtnPrimaryText: {color: colors.surface, fontSize: 14, fontWeight: '700'},
+  planBtnSecondaryText: {color: colors.primary, fontSize: 14, fontWeight: '700'},
 });

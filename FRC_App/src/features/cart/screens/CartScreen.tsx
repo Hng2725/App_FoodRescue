@@ -7,6 +7,7 @@ import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Minus from '@frc-icons/minus';
 import Plus from '@frc-icons/plus';
+import Store from '@frc-icons/store';
 import Trash2 from '@frc-icons/trash-2';
 import Utensils from '@frc-icons/utensils';
 import type {MainTabsParamList, RootParamList} from '../../../app/navigation/route-types';
@@ -15,7 +16,7 @@ import type {SignedDownload} from '../../../shared/files/download-file';
 import {useApiResource} from '../../../shared/hooks/useApiResource';
 import {useSession} from '../../../shared/session/session-store';
 import {colors, radii, spacing} from '../../../shared/theme/tokens';
-import {Button, Card, EmptyState, ErrorState, LoadingState, Screen, StatusBadge, typography} from '../../../shared/ui/components';
+import {Button, Card, EmptyState, ErrorState, LoadingState, Screen, typography} from '../../../shared/ui/components';
 import {formatPrice} from '../../discovery/discovery-api';
 import {canUseBuyerCart, cartApi, cartKey, type CartItem, type CartView} from '../api/cart-api';
 
@@ -184,6 +185,7 @@ export function CartScreen({route, navigation}: Props) {
 
   const cart = cartQuery.data;
   const items = cart?.items ?? [];
+  const totalQty = items.reduce((sum, item) => sum + item.quantity, 0);
   const busy = setItemMutation.isPending || removeItemMutation.isPending || clearMutation.isPending || switchStoreMutation.isPending;
   const hasBlockingWarning = items.some(item => item.warnings.length > 0);
 
@@ -198,9 +200,13 @@ export function CartScreen({route, navigation}: Props) {
         ListHeaderComponent={
           <View style={styles.headerBlock}>
             {cart?.storeName ? (
-              <View style={styles.storeRow}>
+              <View style={styles.storeBanner}>
+                <View style={styles.storeBadge}>
+                  <Store size={14} color={colors.surface} />
+                  <Text style={styles.storeBadgeText}>Đặt tại 1 cửa hàng</Text>
+                </View>
                 <Text style={styles.storeName}>{cart.storeName}</Text>
-                <StatusBadge label="1 cửa hàng / giỏ" />
+                <Text style={styles.storeMeta}>Tổng {totalQty} phần ăn giải cứu · Nhận trực tiếp tại quầy</Text>
               </View>
             ) : null}
             {conflictOfferId ? (
@@ -243,27 +249,30 @@ export function CartScreen({route, navigation}: Props) {
         renderItem={({item}) => {
           const warn = warningText(item);
           return (
-            <Card style={styles.itemCard}>
+            <View style={styles.itemCard}>
               <View style={styles.itemTop}>
                 <CartItemPhoto fileId={item.imageFileId} />
                 <View style={styles.itemInfo}>
                   <Text style={styles.itemTitle} numberOfLines={2}>{item.title}</Text>
-                  <Text style={styles.itemPrice}>{formatPrice(item.unitPriceVnd)} / suất</Text>
-                  <Text style={styles.itemTotal}>Tạm tính: {formatPrice(item.lineTotalVnd)}</Text>
+                  <View style={styles.priceRow}>
+                    <Text style={styles.itemTotal}>{formatPrice(item.lineTotalVnd)}</Text>
+                    <Text style={styles.itemPrice}>{formatPrice(item.unitPriceVnd)}/suất</Text>
+                  </View>
+                  <Text style={styles.stockText}>Còn {item.availableQuantity} suất</Text>
                 </View>
+              </View>
+              {warn ? <Text style={styles.warningText}>{warn}</Text> : null}
+              <View style={styles.itemFoot}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Xóa ${item.title}`}
                   disabled={busy}
                   onPress={() => removeItemMutation.mutate(item.offerId)}
-                  style={styles.iconButton}>
-                  <Trash2 size={18} color={colors.danger} />
+                  style={styles.removeChip}>
+                  <Trash2 size={14} color={colors.danger} />
+                  <Text style={styles.removeChipText}>Bỏ món</Text>
                 </Pressable>
-              </View>
-              {warn ? <Text style={styles.warningText}>{warn}</Text> : null}
-              <View style={styles.qtyRow}>
-                <Text style={styles.stockText}>Còn {item.availableQuantity} suất</Text>
-                <View style={styles.stepper}>
+                <View style={styles.pillStepper}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`Giảm số lượng ${item.title}`}
@@ -272,8 +281,8 @@ export function CartScreen({route, navigation}: Props) {
                       if (item.quantity <= 1) removeItemMutation.mutate(item.offerId);
                       else setItemMutation.mutate({offerId: item.offerId, quantity: item.quantity - 1});
                     }}
-                    style={styles.stepButton}>
-                    <Minus size={16} color={colors.text} />
+                    style={styles.pillStepBtn}>
+                    <Minus size={14} color={colors.brand} />
                   </Pressable>
                   <Text style={styles.qtyValue}>{item.quantity}</Text>
                   <Pressable
@@ -281,12 +290,12 @@ export function CartScreen({route, navigation}: Props) {
                     accessibilityLabel={`Tăng số lượng ${item.title}`}
                     disabled={busy || item.warnings.includes('UNAVAILABLE')}
                     onPress={() => setItemMutation.mutate({offerId: item.offerId, quantity: item.quantity + 1})}
-                    style={styles.stepButton}>
-                    <Plus size={16} color={colors.text} />
+                    style={styles.pillStepBtn}>
+                    <Plus size={14} color={colors.brand} />
                   </Pressable>
                 </View>
               </View>
-            </Card>
+            </View>
           );
         }}
       />
@@ -319,33 +328,107 @@ const styles = StyleSheet.create({
   list: {padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl},
   emptyList: {flexGrow: 1, justifyContent: 'center'},
   headerBlock: {gap: spacing.md},
-  storeRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm},
-  storeName: {flex: 1, fontSize: 16, fontWeight: '800', color: colors.text},
-  conflictCard: {backgroundColor: colors.tint, borderColor: colors.primary, gap: spacing.sm},
-  conflictTitle: {fontSize: 16, fontWeight: '800', color: colors.brand},
+  storeBanner: {
+    backgroundColor: '#EAF5F1',
+    borderRadius: 16,
+    padding: 16,
+    gap: 4,
+    borderWidth: 1,
+    borderColor: '#C5E6DA',
+  },
+  storeBadge: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.success,
+    borderRadius: radii.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    marginBottom: 4,
+  },
+  storeBadgeText: {color: colors.surface, fontSize: 11, fontWeight: '800'},
+  storeName: {fontSize: 18, fontWeight: '800', color: colors.brand},
+  storeMeta: {fontSize: 13, color: colors.muted},
+  conflictCard: {backgroundColor: colors.warningSurface, borderColor: '#F1DFAF', gap: spacing.sm},
+  conflictTitle: {fontSize: 16, fontWeight: '800', color: colors.warning},
   conflictActions: {gap: spacing.sm, marginTop: spacing.xs},
-  errorBanner: {backgroundColor: colors.dangerSurface, borderColor: colors.danger},
+  errorBanner: {backgroundColor: colors.dangerSurface, borderColor: '#F2C9C3'},
   errorText: {color: colors.danger, fontSize: 14, fontWeight: '600'},
-  itemCard: {gap: spacing.sm},
+  itemCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    padding: 14,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   itemTop: {flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md},
-  thumb: {width: 60, height: 60, borderRadius: radii.small, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center', overflow: 'hidden'},
+  thumb: {
+    width: 66,
+    height: 66,
+    borderRadius: 10,
+    backgroundColor: colors.tint,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
   thumbImage: {width: '100%', height: '100%'},
-  itemInfo: {flex: 1, gap: 2},
+  itemInfo: {flex: 1, gap: 3},
   itemTitle: {fontSize: 15, fontWeight: '700', color: colors.text},
-  itemPrice: {fontSize: 13, color: colors.muted},
-  itemTotal: {fontSize: 14, fontWeight: '700', color: colors.primary},
-  iconButton: {padding: spacing.xs},
+  priceRow: {flexDirection: 'row', alignItems: 'baseline', gap: 8},
+  itemTotal: {fontSize: 16, fontWeight: '800', color: colors.primary},
+  itemPrice: {fontSize: 12, color: colors.muted},
+  stockText: {fontSize: 12, color: colors.success, fontWeight: '600'},
   warningText: {color: colors.danger, fontSize: 13, fontWeight: '600'},
-  qtyRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.sm},
-  stockText: {fontSize: 13, color: colors.muted},
-  stepper: {flexDirection: 'row', alignItems: 'center', gap: spacing.md},
-  stepButton: {width: 34, height: 34, borderRadius: radii.small, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background},
-  qtyValue: {minWidth: 24, textAlign: 'center', fontSize: 15, fontWeight: '700', color: colors.text},
-  footer: {backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.md},
+  itemFoot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    paddingTop: 10,
+  },
+  removeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    backgroundColor: colors.dangerSurface,
+  },
+  removeChipText: {fontSize: 12, fontWeight: '700', color: colors.danger},
+  pillStepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.tint,
+    borderRadius: radii.pill,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+  },
+  pillStepBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qtyValue: {minWidth: 20, textAlign: 'center', fontSize: 15, fontWeight: '800', color: colors.brand},
+  footer: {
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    gap: spacing.md,
+  },
   summaryRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm},
   summaryLabel: {fontSize: 14, fontWeight: '700', color: colors.text},
   summaryHint: {fontSize: 12, color: colors.muted},
-  summaryValue: {fontSize: 20, fontWeight: '800', color: colors.primary},
+  summaryValue: {fontSize: 21, fontWeight: '800', color: colors.primary},
   footerButtons: {flexDirection: 'row', gap: spacing.sm},
   primaryWrap: {flex: 1},
 });

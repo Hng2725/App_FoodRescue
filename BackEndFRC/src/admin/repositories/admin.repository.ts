@@ -106,11 +106,18 @@ export class AdminRepository {
       select: {
         id: true, actorUserId: true, merchantId: true, storeId: true,
         action: true, entityType: true, entityId: true, before: true, after: true, createdAt: true,
+        actor: { select: { displayName: true, email: true } },
+        merchant: { select: { displayName: true } },
+        store: { select: { name: true } },
       },
     });
-    const items = records.slice(0, limit).map(({ id, before, after, ...item }) => ({
+    const items = records.slice(0, limit).map(({ id, before, after, actor, merchant, store, ...item }) => ({
       ...item,
       id: id.toString(),
+      actorName: actor?.displayName ?? null,
+      actorEmail: actor?.email ?? null,
+      merchantName: merchant?.displayName ?? null,
+      storeName: store?.name ?? null,
       before: sanitizeAuditValue(before),
       after: sanitizeAuditValue(after),
     }));

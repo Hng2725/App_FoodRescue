@@ -181,7 +181,7 @@ export function EditOfferScreen({navigation, route}: Props) {
       {/* Section 1: Basic Info */}
       <View style={styles.surface}>
         <View style={styles.sectionTitleRow}>
-          <AntShoppingFilled size={16} color={colors.primary} />
+          <AntShoppingFilled size={16} color="#B8561B" />
           <Text style={styles.sectionTitle}>
             {offer ? 'Cập nhật suất ăn' : 'Thông tin suất ăn'}
           </Text>
@@ -212,7 +212,7 @@ export function EditOfferScreen({navigation, route}: Props) {
       {/* Section 2: Pricing & Quantity */}
       <View style={styles.surface}>
         <View style={styles.sectionTitleRow}>
-          <AntTagFilled size={16} color={colors.primary} />
+          <AntTagFilled size={16} color={colors.success} />
           <Text style={styles.sectionTitle}>Giá bán & số lượng</Text>
         </View>
 
@@ -258,7 +258,7 @@ export function EditOfferScreen({navigation, route}: Props) {
       {/* Section 3: Pickup Window */}
       <View style={styles.surface}>
         <View style={styles.sectionTitleRow}>
-          <AntClockCircleFilled size={16} color={colors.primary} />
+          <AntClockCircleFilled size={16} color={colors.notification} />
           <Text style={styles.sectionTitle}>Khung giờ nhận</Text>
         </View>
 
@@ -286,8 +286,8 @@ export function EditOfferScreen({navigation, route}: Props) {
       {/* Section 4: Images & Allergens */}
       <View style={styles.surface}>
         <View style={styles.sectionTitleRow}>
-          <AntPictureFilled size={16} color={colors.primary} />
-          <Text style={styles.sectionTitle}>Ảnh & thành phần dị ứng</Text>
+          <AntPictureFilled size={16} color={colors.rose} />
+          <Text style={styles.sectionTitle}>Ảnh & dị nguyên</Text>
         </View>
 
         <View style={styles.section}>

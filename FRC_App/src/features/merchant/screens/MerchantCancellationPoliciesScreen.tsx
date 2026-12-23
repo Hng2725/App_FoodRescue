@@ -16,7 +16,7 @@ import {assertApiSession, currentApiSession} from '../../../shared/api/client';
 import {ApiError, errorMessage} from '../../../shared/api/envelope';
 import {useApiResource} from '../../../shared/hooks/useApiResource';
 import {useSession} from '../../../shared/session/session-store';
-import {colors, radii, spacing} from '../../../shared/theme/tokens';
+import {colors, spacing} from '../../../shared/theme/tokens';
 import {
   Button,
   EmptyState,
@@ -39,6 +39,8 @@ import {
   AntShopFilled,
 } from '../components/MerchantAntIcons';
 
+const BRANCH_COLOR = '#B8561B';
+const BRANCH_BG = '#FDF1E8';
 const maximumCutoff = 1440;
 const policiesKey = (userId: string) =>
   ['merchant', userId, 'store-cancellation-policies'] as const;
@@ -119,8 +121,8 @@ function EditPolicy({
               />
               <FormField.Error />
             </FormField>
-            <Text style={typography.body}>
-              Với 0 phút, người mua có thể hủy đến giờ bắt đầu nhận.
+            <Text style={styles.hint}>
+              0 phút = khách được hủy đến sát giờ nhận.
             </Text>
             {mutation.isError ? (
               <Text accessibilityLiveRegion="polite" style={styles.error}>
@@ -179,7 +181,7 @@ function PolicyList({
               Hạn người mua được hủy đơn
             </Text>
             <Text style={styles.headingDesc}>
-              Chọn số phút trước giờ bắt đầu nhận mà người mua còn có thể hủy đơn. Thay đổi áp dụng cho đơn mới.
+              Thời hạn trước giờ nhận (áp dụng cho đơn mới)
             </Text>
             {notice && !denied ? (
               <Text accessibilityLiveRegion="polite" style={styles.success}>
@@ -215,18 +217,18 @@ function PolicyList({
         renderItem={({item}) => (
           <View style={styles.policyCard}>
             <View style={styles.store}>
-              <AntShopFilled size={18} color={colors.primary} />
+              <View style={styles.branchTile}>
+                <AntShopFilled size={17} color={BRANCH_COLOR} />
+              </View>
               <View style={styles.storeName}>
-                <Text accessibilityRole="header" style={styles.title}>
+                <Text accessibilityRole="header" style={styles.title} numberOfLines={2}>
                   {item.storeName}
                 </Text>
-                <Text style={styles.merchantName}>{item.merchantName}</Text>
+                <View style={styles.cutoffRow}>
+                  <AntClockCircleFilled size={13} color={colors.notification} />
+                  <Text style={styles.minutes}>{item.cutoffMinutes} phút trước giờ nhận</Text>
+                </View>
               </View>
-            </View>
-
-            <View style={styles.cutoffRow}>
-              <AntClockCircleFilled size={15} color={colors.muted} />
-              <Text style={styles.minutes}>{item.cutoffMinutes} phút trước giờ nhận</Text>
             </View>
 
             <View style={styles.policyActions}>
@@ -239,7 +241,7 @@ function PolicyList({
                 }}
                 style={({pressed}) => [styles.editBtn, pressed && styles.pressed]}>
                 <AntEditOutlined size={14} color={colors.primary} />
-                <Text style={styles.editBtnText}>Chỉnh sửa</Text>
+                <Text style={styles.editBtnText}>Đổi hạn hủy</Text>
               </Pressable>
 
               {onOpenOrders ? (
@@ -249,7 +251,7 @@ function PolicyList({
                   onPress={() => onOpenOrders(item.storeId)}
                   style={({pressed}) => [styles.ordersBtn, pressed && styles.pressed]}>
                   <AntProfileFilled size={14} color={colors.muted} />
-                  <Text style={styles.ordersBtnText}>Xem đơn chi nhánh</Text>
+                  <Text style={styles.ordersBtnText}>Đơn hàng</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -303,30 +305,37 @@ export function MerchantCancellationPoliciesScreen({
 
 const styles = StyleSheet.create({
   pressed: {opacity: 0.7},
-  list: {gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.lg},
-  heading: {gap: spacing.xs},
-  headingTitle: {color: colors.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.2},
-  headingDesc: {color: colors.muted, fontSize: 13, lineHeight: 20},
+  list: {gap: 12, paddingHorizontal: spacing.lg, paddingTop: spacing.lg},
+  heading: {gap: 3},
+  headingTitle: {color: colors.brand, fontSize: 18, fontWeight: '800'},
+  headingDesc: {color: colors.muted, fontSize: 13},
 
   policyCard: {
     backgroundColor: colors.surface,
-    borderRadius: radii.medium,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing.lg,
-    gap: spacing.md,
+    padding: 14,
+    gap: 12,
   },
-  store: {flexDirection: 'row', alignItems: 'center', gap: spacing.sm},
-  storeName: {flex: 1, gap: 2},
-  title: {color: colors.text, fontSize: 16, fontWeight: '700'},
-  merchantName: {color: colors.muted, fontSize: 13},
-  cutoffRow: {flexDirection: 'row', alignItems: 'center', gap: spacing.xs},
-  minutes: {color: colors.primary, fontSize: 15, fontWeight: '700'},
+  store: {flexDirection: 'row', alignItems: 'center', gap: 11},
+  branchTile: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: BRANCH_BG,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  storeName: {flex: 1, gap: 3},
+  title: {color: colors.brand, fontSize: 15, fontWeight: '800'},
+  cutoffRow: {flexDirection: 'row', alignItems: 'center', gap: 5},
+  minutes: {color: colors.warning, fontSize: 13, fontWeight: '700'},
 
   policyActions: {
     flexDirection: 'row',
-    gap: spacing.sm,
-    paddingTop: spacing.sm,
+    gap: 8,
+    paddingTop: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
@@ -336,8 +345,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    minHeight: 40,
-    borderRadius: radii.small,
+    minHeight: 38,
+    borderRadius: 9,
     backgroundColor: colors.tint,
   },
   editBtnText: {color: colors.primary, fontSize: 13, fontWeight: '700'},
@@ -347,16 +356,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    minHeight: 40,
-    borderRadius: radii.small,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    minHeight: 38,
+    borderRadius: 9,
+    backgroundColor: colors.background,
   },
   ordersBtnText: {color: colors.text, fontSize: 13, fontWeight: '600'},
 
+  hint: {color: colors.muted, fontSize: 13},
   error: {color: colors.danger, fontSize: 14, lineHeight: 20},
-  success: {color: colors.success, fontSize: 14, fontWeight: '600', lineHeight: 20},
+  success: {color: colors.success, fontSize: 13, fontWeight: '600', marginTop: 4},
   overlay: {
     flex: 1,
     justifyContent: 'center',
@@ -369,8 +377,8 @@ const styles = StyleSheet.create({
     maxWidth: 440,
     maxHeight: '94%',
     backgroundColor: colors.surface,
-    borderRadius: radii.medium,
+    borderRadius: 14,
   },
-  dialogContent: {gap: spacing.lg, padding: spacing.lg},
+  dialogContent: {gap: spacing.md, padding: spacing.lg},
   actions: {flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: spacing.sm},
 });

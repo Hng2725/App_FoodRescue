@@ -31,12 +31,15 @@ import {
 
 type Props = NativeStackScreenProps<RootParamList, 'MerchantOffers'>;
 
+const BRANCH_COLOR = '#B8561B';
+const BRANCH_BG = '#FDF1E8';
+
 const STATUS_META: Record<OfferStatus, {label: string; dot: string; text: string}> = {
-  DRAFT: {label: 'Bản nháp', dot: colors.muted, text: colors.muted},
-  SCHEDULED: {label: 'Đã lên lịch', dot: colors.primary, text: colors.primary},
-  PUBLISHED: {label: 'Đang mở bán', dot: colors.success, text: colors.success},
-  SOLD_OUT: {label: 'Hết suất', dot: colors.warning, text: colors.warning},
-  ENDED: {label: 'Đã kết thúc', dot: colors.muted, text: colors.muted},
+  DRAFT: {label: 'Nháp', dot: colors.muted, text: colors.muted},
+  SCHEDULED: {label: 'Lên lịch', dot: colors.primary, text: colors.primary},
+  PUBLISHED: {label: 'Đang bán', dot: colors.success, text: colors.success},
+  SOLD_OUT: {label: 'Hết suất', dot: colors.notification, text: colors.warning},
+  ENDED: {label: 'Kết thúc', dot: colors.muted, text: colors.muted},
   CANCELLED: {label: 'Đã hủy', dot: colors.danger, text: colors.danger},
 };
 
@@ -145,15 +148,19 @@ export function MerchantOffersScreen({navigation, route}: Props) {
           {item.originalPriceVnd > item.rescuePriceVnd ? (
             <Text style={styles.originalPrice}>{vnd.format(item.originalPriceVnd)} đ</Text>
           ) : null}
-          {discountPct > 0 ? <Text style={styles.discountText}>-{discountPct}%</Text> : null}
+          {discountPct > 0 ? (
+            <View style={styles.discountPill}>
+              <Text style={styles.discountText}>-{discountPct}%</Text>
+            </View>
+          ) : null}
           <Text style={styles.stockText}>
-            Còn {item.availableQuantity}/{item.initialQuantity} suất
+            Còn {item.availableQuantity}/{item.initialQuantity}
           </Text>
         </View>
 
         <View style={styles.metaRow}>
-          <AntClockCircleFilled size={13} color={colors.muted} />
-          <Text style={styles.meta}>Nhận: {formatPickupRange(item.pickupStartAt, item.pickupEndAt)}</Text>
+          <AntClockCircleFilled size={13} color={colors.notification} />
+          <Text style={styles.meta}>{formatPickupRange(item.pickupStartAt, item.pickupEndAt)}</Text>
         </View>
 
         {canEdit || canCancel ? (
@@ -175,7 +182,7 @@ export function MerchantOffersScreen({navigation, route}: Props) {
                     styles.primaryBtn,
                     (pressed || Boolean(busyId)) && styles.pressed,
                   ]}>
-                  <AntThunderboltFilled size={15} color={colors.surface} />
+                  <AntThunderboltFilled size={14} color={colors.surface} />
                   <Text style={styles.primaryBtnText}>
                     {busyId === `publish-${item.id}` ? 'Đang đăng…' : 'Đăng bán'}
                   </Text>
@@ -193,7 +200,7 @@ export function MerchantOffersScreen({navigation, route}: Props) {
                   }
                   style={({pressed}) => [styles.outlineBtn, pressed && styles.pressed]}>
                   <AntEditOutlined size={14} color={colors.primary} />
-                  <Text style={styles.outlineBtnText}>Sửa suất ăn</Text>
+                  <Text style={styles.outlineBtnText}>Sửa</Text>
                 </Pressable>
               </>
             ) : null}
@@ -216,7 +223,7 @@ export function MerchantOffersScreen({navigation, route}: Props) {
                 ]}>
                 <AntDeleteOutlined size={14} color={colors.danger} />
                 <Text style={styles.cancelBtnText}>
-                  {busyId === `cancel-${item.id}` ? 'Đang hủy…' : 'Hủy suất ăn'}
+                  {busyId === `cancel-${item.id}` ? 'Đang hủy…' : 'Hủy'}
                 </Text>
               </Pressable>
             ) : null}
@@ -230,17 +237,17 @@ export function MerchantOffersScreen({navigation, route}: Props) {
     <Screen scroll={false} padding={false}>
       <View style={styles.topHeader}>
         <View style={styles.topRow}>
+          <View style={styles.branchIcon}>
+            <AntShopFilled size={17} color={BRANCH_COLOR} />
+          </View>
           <View style={styles.storeInfo}>
             {storeName ? (
-              <View style={styles.storeLine}>
-                <AntShopFilled size={16} color={colors.primary} />
-                <Text style={styles.storeTitle} numberOfLines={1}>
-                  {storeName}
-                </Text>
-              </View>
+              <Text style={styles.storeTitle} numberOfLines={1}>
+                {storeName}
+              </Text>
             ) : null}
             <Text style={styles.countSummary}>
-              {publishedCount} đang bán · {draftCount} bản nháp
+              {publishedCount} đang bán · {draftCount} nháp
             </Text>
           </View>
           <Pressable
@@ -249,19 +256,13 @@ export function MerchantOffersScreen({navigation, route}: Props) {
             onPress={() => navigation.navigate('EditOffer', {merchantId, storeId})}
             style={({pressed}) => [styles.createBtn, pressed && styles.pressed]}>
             <AntPlusCircleFilled size={15} color={colors.surface} />
-            <Text style={styles.createBtnText}>Tạo suất ăn</Text>
+            <Text style={styles.createBtnText}>Tạo món</Text>
           </Pressable>
         </View>
 
         {notice ? (
-          <View
-            style={[
-              styles.noticeBox,
-              notice.error ? styles.noticeError : styles.noticeSuccess,
-            ]}>
-            <Text
-              accessibilityLiveRegion="polite"
-              style={notice.error ? styles.errorText : styles.successText}>
+          <View style={[styles.noticeBox, notice.error ? styles.noticeError : styles.noticeSuccess]}>
+            <Text accessibilityLiveRegion="polite" style={notice.error ? styles.errorText : styles.successText}>
               {notice.text}
             </Text>
           </View>
@@ -269,7 +270,7 @@ export function MerchantOffersScreen({navigation, route}: Props) {
       </View>
 
       {offersQuery.isPending ? (
-        <LoadingState label="Đang tải danh sách suất ăn…" />
+        <LoadingState label="Đang tải suất ăn…" />
       ) : offersQuery.isError ? (
         <ErrorState
           title="Không tải được suất ăn"
@@ -298,7 +299,7 @@ export function MerchantOffersScreen({navigation, route}: Props) {
           ListEmptyComponent={
             <EmptyState
               title="Chưa có suất ăn nào"
-              message="Tạo suất ăn mới để chuẩn bị mở bán cho chi nhánh này."
+              message="Nhấn Tạo món để đăng phần ăn ưu đãi cho chi nhánh này."
             />
           }
           ListFooterComponent={
@@ -319,100 +320,102 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingVertical: 12,
     gap: spacing.sm,
   },
-  topRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm},
+  topRow: {flexDirection: 'row', alignItems: 'center', gap: 10},
+  branchIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: BRANCH_BG,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   storeInfo: {flex: 1, gap: 2},
-  storeLine: {flexDirection: 'row', alignItems: 'center', gap: 6},
-  storeTitle: {flex: 1, color: colors.text, fontSize: 16, fontWeight: '700'},
+  storeTitle: {color: colors.brand, fontSize: 15, fontWeight: '800'},
   countSummary: {color: colors.muted, fontSize: 12},
   createBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
     backgroundColor: colors.primary,
     paddingHorizontal: 13,
     paddingVertical: 9,
-    borderRadius: radii.small,
+    borderRadius: 10,
   },
   createBtnText: {color: colors.surface, fontSize: 13, fontWeight: '700'},
 
-  noticeBox: {padding: spacing.sm, borderRadius: radii.small, borderWidth: 1},
-  noticeError: {backgroundColor: colors.dangerSurface, borderColor: colors.danger},
-  noticeSuccess: {backgroundColor: colors.successSurface, borderColor: colors.success},
+  noticeBox: {padding: 10, borderRadius: 10, borderWidth: 1},
+  noticeError: {backgroundColor: colors.dangerSurface, borderColor: '#F2C9C3'},
+  noticeSuccess: {backgroundColor: colors.successSurface, borderColor: '#C5E6DA'},
   errorText: {color: colors.danger, fontSize: 13, fontWeight: '600'},
   successText: {color: colors.success, fontSize: 13, fontWeight: '600'},
 
-  list: {padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl},
+  list: {padding: spacing.lg, gap: 12, paddingBottom: spacing.xxl},
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radii.medium,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing.lg,
-    gap: spacing.sm,
+    padding: 14,
+    gap: 8,
   },
   headerRow: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm},
-  title: {flex: 1, color: colors.text, fontSize: 16, fontWeight: '700', lineHeight: 21},
+  title: {flex: 1, color: colors.brand, fontSize: 15, fontWeight: '800', lineHeight: 20},
   statusInline: {flexDirection: 'row', alignItems: 'center', gap: 5, paddingTop: 2},
   statusDot: {width: 7, height: 7, borderRadius: 4},
   statusText: {fontSize: 12, fontWeight: '700'},
 
-  priceRow: {flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: spacing.sm},
+  priceRow: {flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8},
   price: {color: colors.primary, fontSize: 17, fontWeight: '800'},
   originalPrice: {color: colors.muted, fontSize: 13, textDecorationLine: 'line-through'},
-  discountText: {color: colors.success, fontSize: 12, fontWeight: '700'},
-  stockText: {marginLeft: 'auto', color: colors.text, fontSize: 13, fontWeight: '600'},
+  discountPill: {backgroundColor: colors.roseSurface, borderRadius: radii.pill, paddingHorizontal: 7, paddingVertical: 2},
+  discountText: {color: colors.rose, fontSize: 11, fontWeight: '800'},
+  stockText: {marginLeft: 'auto', color: colors.success, fontSize: 12, fontWeight: '700'},
 
-  metaRow: {flexDirection: 'row', alignItems: 'center', gap: 6},
-  meta: {color: colors.muted, fontSize: 13},
+  metaRow: {flexDirection: 'row', alignItems: 'center', gap: 5},
+  meta: {color: colors.muted, fontSize: 12},
 
   actions: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    paddingTop: spacing.sm,
+    alignItems: 'center',
+    gap: 8,
+    paddingTop: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
   primaryBtn: {
-    flex: 1,
-    minWidth: 110,
+    flex: 1.2,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    minHeight: 40,
+    minHeight: 38,
     paddingHorizontal: 10,
-    borderRadius: radii.small,
-    backgroundColor: colors.primary,
+    borderRadius: 9,
+    backgroundColor: colors.success,
   },
   primaryBtnText: {color: colors.surface, fontSize: 13, fontWeight: '700'},
   outlineBtn: {
     flex: 1,
-    minWidth: 110,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    minHeight: 40,
+    minHeight: 38,
     paddingHorizontal: 10,
-    borderRadius: radii.small,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderRadius: 9,
+    backgroundColor: colors.tint,
   },
   outlineBtnText: {color: colors.primary, fontSize: 13, fontWeight: '700'},
   cancelBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    minHeight: 40,
-    paddingHorizontal: 12,
-    borderRadius: radii.small,
-    backgroundColor: colors.background,
+    gap: 4,
+    minHeight: 38,
+    paddingHorizontal: 10,
   },
   cancelBtnText: {color: colors.danger, fontSize: 13, fontWeight: '700'},
 });

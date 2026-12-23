@@ -6,7 +6,12 @@ export type AdminDashboard = Schema['AdminDashboardDto'];
 export type AdminUser = Schema['AdminUserDto'];
 export type AdminUsers = Schema['AdminUsersDto'];
 export type AdminSetting = Schema['AdminSettingDto'];
-export type AdminAuditLog = Schema['AdminAuditLogDto'];
+export type AdminAuditLog = Schema['AdminAuditLogDto'] & {
+  actorName?: string | null;
+  actorEmail?: string | null;
+  merchantName?: string | null;
+  storeName?: string | null;
+};
 export type AdminSettings = Schema['AdminSettingsDto'];
 export type UserAction = Schema['ModerateResourceDto']['action'];
 

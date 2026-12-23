@@ -65,6 +65,7 @@ export function StaffManagementSection({
     {enabled: myRole !== 'STAFF'},
   );
 
+  const [showInvite, setShowInvite] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<'MANAGER' | 'STAFF'>('STAFF');
   const [busyKey, setBusyKey] = useState('');
@@ -77,7 +78,7 @@ export function StaffManagementSection({
       <Card style={styles.emptyRoleCard}>
         <AntTeamOutlined size={24} color={colors.muted} />
         <Text style={typography.body}>
-          Chỉ chủ sở hữu (OWNER) hoặc quản lý (MANAGER) mới xem được danh sách nhân viên.
+          Chỉ OWNER hoặc MANAGER mới xem được danh sách nhân viên.
         </Text>
       </Card>
     );
@@ -114,6 +115,7 @@ export function StaffManagementSection({
           role: inviteRole,
         });
         setInviteEmail('');
+        setShowInvite(false);
       },
       'Đã gửi lời mời nhân viên.',
     );
@@ -132,13 +134,23 @@ export function StaffManagementSection({
 
   return (
     <View style={styles.container}>
-      {isOwner ? (
-        <View style={styles.surface}>
-          <View style={styles.sectionTitleRow}>
-            <AntUserAddOutlined size={17} color={colors.primary} />
-            <Text style={styles.sectionTitle}>Mời nhân viên mới</Text>
-          </View>
+      <View style={styles.topRow}>
+        <Text style={styles.listHeading}>
+          Nhân viên ({staffQuery.data?.items.length ?? 0})
+        </Text>
+        {isOwner ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setShowInvite(v => !v)}
+            style={({pressed}) => [styles.inviteToggle, pressed && styles.pressed]}>
+            <AntUserAddOutlined size={15} color={colors.primary} />
+            <Text style={styles.inviteToggleText}>{showInvite ? 'Đóng' : 'Mời nhân viên'}</Text>
+          </Pressable>
+        ) : null}
+      </View>
 
+      {isOwner && showInvite ? (
+        <View style={styles.inviteCard}>
           <FormField label="Email nhân viên">
             <FormField.Label />
             <FormField.Control
@@ -160,7 +172,7 @@ export function StaffManagementSection({
                   onPress={() => setInviteRole(role)}
                   style={[styles.rolePickChip, active && styles.rolePickChipActive]}>
                   <Text style={[styles.rolePickText, active && styles.rolePickTextActive]}>
-                    {role === 'STAFF' ? 'Nhân viên (STAFF)' : 'Quản lý (MANAGER)'}
+                    {role === 'STAFF' ? 'Nhân viên' : 'Quản lý'}
                   </Text>
                 </Pressable>
               );
@@ -177,25 +189,15 @@ export function StaffManagementSection({
       ) : null}
 
       {notice ? (
-        <View
-          style={[
-            styles.noticeBox,
-            notice.error ? styles.noticeError : styles.noticeSuccess,
-          ]}>
-          <Text
-            accessibilityLiveRegion="polite"
-            style={notice.error ? styles.textDanger : styles.textSuccess}>
+        <View style={[styles.noticeBox, notice.error ? styles.noticeError : styles.noticeSuccess]}>
+          <Text accessibilityLiveRegion="polite" style={notice.error ? styles.textDanger : styles.textSuccess}>
             {notice.text}
           </Text>
         </View>
       ) : null}
 
-      <Text style={styles.listHeading}>
-        Nhân sự hiện tại ({staffQuery.data?.items.length ?? 0})
-      </Text>
-
       {staffQuery.isPending ? (
-        <LoadingState label="Đang tải danh sách nhân viên…" />
+        <LoadingState label="Đang tải nhân viên…" />
       ) : staffQuery.isError ? (
         <ErrorState
           title="Không tải được nhân viên"
@@ -236,8 +238,8 @@ export function StaffManagementSection({
                 </View>
 
                 <View style={styles.branchLine}>
-                  <AntShopFilled size={13} color={colors.muted} />
-                  <Text style={styles.meta} numberOfLines={2}>
+                  <AntShopFilled size={12} color="#B8561B" />
+                  <Text style={styles.meta} numberOfLines={1}>
                     {assignedNames.length > 0 ? assignedNames.join(', ') : 'Chưa gán chi nhánh'}
                   </Text>
                 </View>
@@ -259,9 +261,9 @@ export function StaffManagementSection({
                               `Đã đổi vai trò thành ${role}.`,
                             )
                           }
-                          style={({pressed}) => [styles.outlineBtn, pressed && styles.pressed]}>
-                          <AntSwapOutlined size={13} color={colors.primary} />
-                          <Text style={styles.outlineBtnText}>Đổi sang {role}</Text>
+                          style={({pressed}) => [styles.actionChip, pressed && styles.pressed]}>
+                          <AntSwapOutlined size={12} color={colors.primary} />
+                          <Text style={styles.actionChipText}>Sang {role}</Text>
                         </Pressable>
                       ))}
 
@@ -270,10 +272,10 @@ export function StaffManagementSection({
                         onPress={() =>
                           isEditingStores ? setEditingMemberId(undefined) : startAssignStores(member)
                         }
-                        style={({pressed}) => [styles.outlineBtn, pressed && styles.pressed]}>
-                        <AntShopFilled size={13} color={colors.primary} />
-                        <Text style={styles.outlineBtnText}>
-                          {isEditingStores ? 'Đóng chọn CN' : 'Gán chi nhánh'}
+                        style={({pressed}) => [styles.actionChip, pressed && styles.pressed]}>
+                        <AntShopFilled size={12} color={colors.primary} />
+                        <Text style={styles.actionChipText}>
+                          {isEditingStores ? 'Đóng' : 'Chi nhánh'}
                         </Text>
                       </Pressable>
                     </View>
@@ -297,7 +299,7 @@ export function StaffManagementSection({
                           })}
                         </View>
                         <Button
-                          label="Lưu phân công chi nhánh"
+                          label="Lưu chi nhánh"
                           busy={busyKey === `assign-${member.id}`}
                           onPress={() =>
                             runAction(
@@ -310,7 +312,7 @@ export function StaffManagementSection({
                                 );
                                 setEditingMemberId(undefined);
                               },
-                              'Đã cập nhật chi nhánh phụ trách.',
+                              'Đã cập nhật chi nhánh.',
                             )
                           }
                         />
@@ -332,8 +334,7 @@ export function StaffManagementSection({
                             )
                           }
                           style={({pressed}) => [styles.textLink, pressed && styles.pressed]}>
-                          <AntSwapOutlined size={13} color={colors.muted} />
-                          <Text style={styles.textLinkLabel}>Chuyển quyền OWNER</Text>
+                          <Text style={styles.textLinkLabel}>Chuyển OWNER</Text>
                         </Pressable>
                       ) : null}
 
@@ -344,12 +345,12 @@ export function StaffManagementSection({
                             `remove-${member.id}`,
                             () =>
                               merchantApi.removeStaff(merchantId, member.id).then(() => undefined),
-                            'Đã thu hồi thành viên.',
+                            'Đã gỡ nhân viên.',
                           )
                         }
                         style={({pressed}) => [styles.textLink, pressed && styles.pressed]}>
-                        <AntDeleteOutlined size={13} color={colors.danger} />
-                        <Text style={[styles.textLinkLabel, styles.textDanger]}>Thu hồi quyền</Text>
+                        <AntDeleteOutlined size={12} color={colors.danger} />
+                        <Text style={[styles.textLinkLabel, styles.textDanger]}>Gỡ quyền</Text>
                       </Pressable>
                     </View>
                   </View>
@@ -364,106 +365,110 @@ export function StaffManagementSection({
 }
 
 const styles = StyleSheet.create({
-  container: {gap: spacing.md},
+  container: {gap: 12},
   pressed: {opacity: 0.7},
   emptyRoleCard: {alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl},
-  surface: {
+  topRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'},
+  listHeading: {color: colors.brand, fontSize: 18, fontWeight: '800'},
+  inviteToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.tint,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 9,
+  },
+  inviteToggleText: {color: colors.primary, fontSize: 13, fontWeight: '700'},
+  inviteCard: {
     backgroundColor: colors.surface,
-    borderRadius: radii.medium,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing.lg,
-    gap: spacing.md,
+    padding: 15,
+    gap: 12,
   },
-  sectionTitleRow: {flexDirection: 'row', alignItems: 'center', gap: spacing.sm},
-  sectionTitle: {color: colors.text, fontSize: 16, fontWeight: '700'},
   rolePickRow: {flexDirection: 'row', gap: spacing.sm},
   rolePickChip: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 10,
-    borderRadius: radii.small,
+    paddingVertical: 9,
+    borderRadius: 9,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  rolePickChipActive: {backgroundColor: colors.tint, borderColor: colors.primary},
+  rolePickChipActive: {backgroundColor: colors.tint, borderColor: colors.tint},
   rolePickText: {color: colors.muted, fontSize: 13, fontWeight: '600'},
   rolePickTextActive: {color: colors.primary, fontWeight: '700'},
 
-  noticeBox: {padding: spacing.md, borderRadius: radii.medium, borderWidth: 1},
-  noticeError: {backgroundColor: colors.dangerSurface, borderColor: colors.danger},
-  noticeSuccess: {backgroundColor: colors.successSurface, borderColor: colors.success},
+  noticeBox: {padding: 12, borderRadius: 12, borderWidth: 1},
+  noticeError: {backgroundColor: colors.dangerSurface, borderColor: '#F2C9C3'},
+  noticeSuccess: {backgroundColor: colors.successSurface, borderColor: '#C5E6DA'},
   textDanger: {color: colors.danger, fontSize: 13, fontWeight: '600'},
   textSuccess: {color: colors.success, fontSize: 13, fontWeight: '600'},
 
-  listHeading: {color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.2},
   groupedList: {
     backgroundColor: colors.surface,
-    borderRadius: radii.medium,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 15,
   },
-  memberRow: {paddingVertical: spacing.md, gap: spacing.sm},
+  memberRow: {paddingVertical: 14, gap: 8},
   rowDivider: {borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border},
-  memberHeader: {flexDirection: 'row', alignItems: 'center', gap: spacing.md},
+  memberHeader: {flexDirection: 'row', alignItems: 'center', gap: 11},
   avatar: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: colors.tint,
+    backgroundColor: '#EEF3F7',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: {color: colors.primary, fontSize: 13, fontWeight: '800'},
+  avatarText: {color: colors.brand, fontSize: 13, fontWeight: '700'},
   memberInfo: {flex: 1, gap: 2},
   memberName: {color: colors.text, fontSize: 15, fontWeight: '700'},
   memberEmail: {color: colors.muted, fontSize: 12},
   roleTag: {
-    color: colors.muted,
     fontSize: 11,
     fontWeight: '700',
-    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: colors.border,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: radii.small,
     overflow: 'hidden',
   },
-  branchLine: {flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 50},
+  branchLine: {flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 49},
   meta: {flex: 1, color: colors.muted, fontSize: 12},
 
-  ownerActions: {gap: spacing.sm, paddingTop: spacing.xs},
-  actionRow: {flexDirection: 'row', gap: spacing.sm},
-  outlineBtn: {
+  ownerActions: {gap: 8, paddingLeft: 49, paddingTop: 2},
+  actionRow: {flexDirection: 'row', gap: 8},
+  actionChip: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    minHeight: 38,
-    borderRadius: radii.small,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    minHeight: 36,
+    borderRadius: 9,
+    backgroundColor: colors.tint,
   },
-  outlineBtnText: {color: colors.primary, fontSize: 12, fontWeight: '700'},
-  assignBox: {gap: spacing.sm, paddingTop: spacing.xs},
-  chipRow: {flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs},
+  actionChipText: {color: colors.primary, fontSize: 12, fontWeight: '700'},
+  assignBox: {gap: 8},
+  chipRow: {flexDirection: 'row', flexWrap: 'wrap', gap: 6},
   chip: {
-    borderRadius: radii.pill,
+    borderRadius: 9,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  activeChip: {backgroundColor: colors.primary, borderColor: colors.primary},
-  chipText: {color: colors.text, fontSize: 13, fontWeight: '600'},
-  activeChipText: {color: colors.surface},
-  footerActions: {flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingTop: 2},
-  textLink: {flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 2},
+  activeChip: {backgroundColor: colors.tint, borderColor: colors.tint},
+  chipText: {color: colors.muted, fontSize: 12, fontWeight: '600'},
+  activeChipText: {color: colors.primary, fontWeight: '700'},
+  footerActions: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 2},
+  textLink: {flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 2},
   textLinkLabel: {color: colors.muted, fontSize: 12, fontWeight: '600'},
 });

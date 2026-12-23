@@ -10,7 +10,7 @@ import Star from '@frc-icons/star';
 import type {RootParamList} from '../../../app/navigation/route-types';
 import {ApiError, errorMessage} from '../../../shared/api/envelope';
 import {useSession} from '../../../shared/session/session-store';
-import {colors, radii, spacing} from '../../../shared/theme/tokens';
+import {colors, spacing} from '../../../shared/theme/tokens';
 import {Button, Card, EmptyState, ErrorState, LoadingState, Screen, StatusBadge, typography} from '../../../shared/ui/components';
 import {FormField} from '../../../shared/ui/FormField';
 import {canUseBuyerCart} from '../../cart/api/cart-api';
@@ -110,43 +110,50 @@ export function OrderDetailScreen({route, navigation}: Props) {
 
   const order = orderQuery.data!;
   const isActive = ACTIVE_STATUSES.has(order.status);
+  const isReady = order.status === 'READY_FOR_PICKUP';
   const deadline = order.buyerCancellationDeadlineAt;
   const canCancel = isActive && (!deadline || Date.now() <= Date.parse(deadline));
   const busy = cancelMutation.isPending || regenerateMutation.isPending;
 
   return (
     <Screen keyboard style={styles.container}>
-      <Card style={styles.card}>
+      <View style={styles.heroCard}>
         <View style={styles.topRow}>
           <Text accessibilityRole="header" style={styles.orderNumber}>{order.orderNumber}</Text>
           <StatusBadge label={ORDER_STATUS_LABELS[order.status]} tone={ORDER_STATUS_TONES[order.status]} />
         </View>
         <View style={styles.infoRow}>
-          <MapPin size={17} color={colors.primary} />
+          <View style={[styles.miniIcon, styles.roseTile]}>
+            <MapPin size={16} color={colors.rose} />
+          </View>
           <View style={styles.infoCopy}>
             <Text style={styles.infoTitle}>{order.store.name}</Text>
             <Text style={typography.body}>{order.store.addressLine}</Text>
           </View>
         </View>
         <View style={styles.infoRow}>
-          <Clock3 size={17} color={colors.primary} />
+          <View style={[styles.miniIcon, styles.amberTile]}>
+            <Clock3 size={16} color={colors.notification} />
+          </View>
           <View style={styles.infoCopy}>
             <Text style={styles.infoTitle}>Khung giờ nhận</Text>
             <Text style={typography.body}>{formatPickupWindow(order.pickupWindowStartAt, order.pickupWindowEndAt)}</Text>
           </View>
         </View>
         {isActive && deadline ? (
-          <Text style={typography.body}>Hạn hủy đơn: {formatDateTime(deadline)}</Text>
+          <Text style={styles.deadlineText}>Hạn hủy đơn: {formatDateTime(deadline)}</Text>
         ) : null}
         {order.cancellationReason ? (
           <Text style={styles.cancelNote}>Lý do hủy: {order.cancellationReason}</Text>
         ) : null}
-      </Card>
+      </View>
 
-      <Card style={styles.card}>
-        <Text style={typography.section}>Mã nhận món</Text>
-        <View style={styles.codeBox}>
-          <Text style={styles.codeValue}>{revealedCode ?? `•••• ${order.pickupCodeLast4}`}</Text>
+      <View style={[styles.codeStrip, isReady && styles.codeStripGreen]}>
+        <View style={styles.codeHeader}>
+          <Text style={[styles.codeLabel, isReady && styles.codeLabelGreen]}>MÃ NHẬN MÓN</Text>
+          <Text style={[styles.codeValue, isReady && styles.codeValueGreen]}>
+            {revealedCode ?? `•••• ${order.pickupCodeLast4}`}
+          </Text>
           <Text style={styles.codeHint}>
             {revealedCode
               ? 'Cung cấp mã này cho nhân viên khi nhận món.'
@@ -157,7 +164,7 @@ export function OrderDetailScreen({route, navigation}: Props) {
           <Button
             label="Tạo mã nhận mới"
             variant="secondary"
-            icon={<RefreshCw size={16} color={colors.primary} />}
+            icon={<RefreshCw size={15} color={colors.primary} />}
             busy={regenerateMutation.isPending}
             disabled={busy}
             onPress={() => {
@@ -166,10 +173,10 @@ export function OrderDetailScreen({route, navigation}: Props) {
             }}
           />
         ) : null}
-      </Card>
+      </View>
 
       <Card style={styles.card}>
-        <Text style={typography.section}>Phần ăn trong đơn</Text>
+        <Text style={styles.secTitle}>Phần ăn trong đơn</Text>
         {order.items.map(item => (
           <View key={item.id} style={styles.lineRow}>
             <View style={styles.infoCopy}>
@@ -187,11 +194,11 @@ export function OrderDetailScreen({route, navigation}: Props) {
       </Card>
 
       {feedback ? (
-        <Card style={feedback.error ? styles.errorBanner : styles.successBanner}>
+        <View style={[styles.feedbackBox, feedback.error ? styles.errorBanner : styles.successBanner]}>
           <Text accessibilityLiveRegion="polite" style={feedback.error ? styles.errorText : styles.successText}>
             {feedback.text}
           </Text>
-        </Card>
+        </View>
       ) : null}
 
       {canCancel ? (
@@ -225,7 +232,7 @@ export function OrderDetailScreen({route, navigation}: Props) {
           ) : (
             <Button
               label="Hủy đơn hàng"
-              variant="secondary"
+              variant="destructive"
               disabled={busy}
               onPress={() => setShowCancelForm(true)}
             />
@@ -234,15 +241,20 @@ export function OrderDetailScreen({route, navigation}: Props) {
       ) : null}
 
       {order.status === 'COMPLETED' ? (
-        <Card style={styles.card}>
-          <Text style={typography.section}>Đánh giá suất ăn</Text>
-          {order.review ? (
-            <Text style={typography.body}>
-              Bạn đã đánh giá {order.review.rating}/5{order.review.comment ? ` · "${order.review.comment}"` : ''}.
-            </Text>
-          ) : (
-            <Text style={typography.body}>Chia sẻ trải nghiệm nhận món của bạn với cửa hàng.</Text>
-          )}
+        <View style={styles.reviewBox}>
+          <View style={styles.reviewHead}>
+            <View style={styles.starCircle}>
+              <Star size={18} color={colors.notification} />
+            </View>
+            <View style={styles.infoCopy}>
+              <Text style={styles.secTitle}>Đánh giá suất ăn</Text>
+              <Text style={typography.body}>
+                {order.review
+                  ? `Bạn đã đánh giá ${order.review.rating}/5${order.review.comment ? ` · "${order.review.comment}"` : ''}.`
+                  : 'Chia sẻ trải nghiệm nhận món của bạn với cửa hàng.'}
+              </Text>
+            </View>
+          </View>
           <Button
             label={order.review ? 'Sửa đánh giá' : 'Đánh giá đơn hàng'}
             icon={<Star size={17} color={colors.surface} />}
@@ -254,24 +266,36 @@ export function OrderDetailScreen({route, navigation}: Props) {
               initialComment: order.review?.comment,
             })}
           />
-        </Card>
+        </View>
       ) : null}
 
       <Card style={styles.card}>
-        <Text style={typography.section}>Lịch sử trạng thái</Text>
-        {order.statusHistory.map(entry => (
-          <View key={entry.id} style={styles.historyRow}>
-            <Text style={styles.historyStatus}>{ORDER_STATUS_LABELS[entry.toStatus]}</Text>
-            <Text style={styles.historyTime}>{formatDateTime(entry.createdAt)}</Text>
-            {entry.reason ? <Text style={styles.historyReason}>{entry.reason}</Text> : null}
-          </View>
-        ))}
+        <Text style={styles.secTitle}>Hành trình đơn hàng</Text>
+        {order.statusHistory.map((entry, idx) => {
+          const isLatest = idx === order.statusHistory.length - 1;
+          const dotColor = entry.toStatus === 'READY_FOR_PICKUP' || entry.toStatus === 'COMPLETED'
+            ? colors.success
+            : entry.toStatus === 'CANCELLED' ? colors.danger : colors.primary;
+          return (
+            <View key={entry.id} style={styles.timelineRow}>
+              <View style={styles.timelineRail}>
+                <View style={[styles.timelineDot, {backgroundColor: dotColor}, isLatest && styles.timelineDotActive]} />
+                {idx < order.statusHistory.length - 1 ? <View style={styles.timelineLine} /> : null}
+              </View>
+              <View style={styles.timelineBody}>
+                <Text style={styles.historyStatus}>{ORDER_STATUS_LABELS[entry.toStatus]}</Text>
+                <Text style={styles.historyTime}>{formatDateTime(entry.createdAt)}</Text>
+                {entry.reason ? <Text style={styles.historyReason}>{entry.reason}</Text> : null}
+              </View>
+            </View>
+          );
+        })}
       </Card>
 
       <Button
         label="Báo cáo vấn đề đơn hàng"
         variant="plain"
-        icon={<Flag size={16} color={colors.primary} />}
+        icon={<Flag size={16} color={colors.rose} />}
         onPress={() => navigation.navigate('ReportForm', {
           orderId: order.id,
           targetLabel: `Đơn ${order.orderNumber}`,
@@ -283,15 +307,40 @@ export function OrderDetailScreen({route, navigation}: Props) {
 
 const styles = StyleSheet.create({
   container: {gap: spacing.md},
-  card: {gap: spacing.sm},
+  heroCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    padding: 16,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  card: {gap: spacing.sm, borderRadius: 14},
+  secTitle: {fontSize: 16, fontWeight: '800', color: colors.brand},
   topRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm},
-  orderNumber: {fontSize: 18, fontWeight: '800', color: colors.text},
-  infoRow: {flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm},
+  orderNumber: {fontSize: 17, fontWeight: '800', color: colors.brand},
+  infoRow: {flexDirection: 'row', alignItems: 'flex-start', gap: 10},
+  miniIcon: {width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center'},
+  roseTile: {backgroundColor: colors.roseSurface},
+  amberTile: {backgroundColor: colors.warningSurface},
   infoCopy: {flex: 1, gap: 2},
   infoTitle: {fontSize: 14, fontWeight: '700', color: colors.text},
+  deadlineText: {fontSize: 13, color: colors.muted},
   cancelNote: {fontSize: 13, color: colors.danger, fontWeight: '600'},
-  codeBox: {backgroundColor: colors.tint, borderRadius: radii.medium, padding: spacing.md, alignItems: 'center', gap: spacing.xs},
+  codeStrip: {
+    backgroundColor: colors.tint,
+    borderRadius: 14,
+    padding: 16,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: colors.sky,
+  },
+  codeStripGreen: {backgroundColor: colors.successSurface, borderColor: '#C5E6DA'},
+  codeHeader: {alignItems: 'center', gap: 4},
+  codeLabel: {fontSize: 11, fontWeight: '800', letterSpacing: 0.8, color: colors.primary},
+  codeLabelGreen: {color: colors.success},
   codeValue: {fontSize: 26, fontWeight: '800', letterSpacing: 4, color: colors.brand},
+  codeValueGreen: {color: colors.success},
   codeHint: {fontSize: 13, color: colors.muted, textAlign: 'center'},
   lineRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm},
   itemTitle: {fontSize: 15, fontWeight: '600', color: colors.text},
@@ -302,11 +351,34 @@ const styles = StyleSheet.create({
   totalValue: {fontSize: 19, fontWeight: '800', color: colors.primary},
   actionRow: {flexDirection: 'row', gap: spacing.sm},
   flexOne: {flex: 1},
-  errorBanner: {backgroundColor: colors.dangerSurface, borderColor: colors.danger},
+  feedbackBox: {borderRadius: 12, padding: 12, borderWidth: 1},
+  errorBanner: {backgroundColor: colors.dangerSurface, borderColor: '#F2C9C3'},
   errorText: {color: colors.danger, fontSize: 14, fontWeight: '600'},
-  successBanner: {backgroundColor: colors.tint, borderColor: colors.primary},
-  successText: {color: colors.primary, fontSize: 14, fontWeight: '600'},
-  historyRow: {borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.xs, gap: 2},
+  successBanner: {backgroundColor: colors.successSurface, borderColor: '#C5E6DA'},
+  successText: {color: colors.success, fontSize: 14, fontWeight: '600'},
+  reviewBox: {
+    backgroundColor: colors.warningSurface,
+    borderRadius: 14,
+    padding: 16,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: '#F1DFAF',
+  },
+  reviewHead: {flexDirection: 'row', alignItems: 'flex-start', gap: 10},
+  starCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  timelineRow: {flexDirection: 'row', gap: 12},
+  timelineRail: {alignItems: 'center', width: 16},
+  timelineDot: {width: 10, height: 10, borderRadius: 5, marginTop: 4},
+  timelineDotActive: {width: 12, height: 12, borderRadius: 6},
+  timelineLine: {flex: 1, width: 2, backgroundColor: colors.border, marginVertical: 3},
+  timelineBody: {flex: 1, paddingBottom: 12, gap: 2},
   historyStatus: {fontSize: 14, fontWeight: '700', color: colors.text},
   historyTime: {fontSize: 12, color: colors.muted},
   historyReason: {fontSize: 13, color: colors.muted},
