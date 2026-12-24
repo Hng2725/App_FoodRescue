@@ -6,12 +6,6 @@ import {useApiResource} from '../../shared/hooks/useApiResource';
 import {colors} from '../../shared/theme/tokens';
 import type {PublicOffer} from './discovery-api';
 
-// Stock photos illustrate only the two offers created by the local seed.
-const demoPhotos: Partial<Record<string, number>> = {
-  '00000000-0000-4000-8000-000000000040': require('./assets/demo-rice.jpg'),
-  '00000000-0000-4000-8000-000000000041': require('./assets/demo-bakery.jpg'),
-};
-
 export function OfferPhoto({offer, style}: {offer: PublicOffer; style: StyleProp<ViewStyle>}) {
   const [failedUri, setFailedUri] = useState<string>();
   const fileId = offer.images?.[0]?.fileId;
@@ -21,9 +15,7 @@ export function OfferPhoto({offer, style}: {offer: PublicOffer; style: StyleProp
     {enabled: Boolean(fileId), auth: false},
   );
   const uri = data?.url;
-  const photo = uri && uri !== failedUri
-    ? {uri}
-    : __DEV__ ? demoPhotos[offer.id] : undefined;
+  const photo = uri && uri !== failedUri ? {uri} : undefined;
   return (
     <View style={[styles.frame, style]}>
       {photo ? (
