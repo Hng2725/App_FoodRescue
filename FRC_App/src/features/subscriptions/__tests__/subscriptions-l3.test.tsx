@@ -62,7 +62,7 @@ function wrap(node: React.ReactElement) {
   );
 }
 
-describe('L3 Subscriptions and payments', () => {
+describe('Subscriptions and payments', () => {
   beforeEach(() => {
     api.mockReset();
     client = new QueryClient({

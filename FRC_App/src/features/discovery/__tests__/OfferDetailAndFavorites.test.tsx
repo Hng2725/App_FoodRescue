@@ -49,7 +49,7 @@ function wrap(node: React.ReactElement) {
   );
 }
 
-describe('H7 Offer detail and favorites', () => {
+describe('Offer detail and favorites', () => {
   beforeEach(() => {
     api.mockReset();
     client = new QueryClient({

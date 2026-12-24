@@ -47,7 +47,7 @@ function wrap(node: React.ReactElement) {
   );
 }
 
-describe('L1 Merchant, stores and staff', () => {
+describe('Merchant, stores and staff', () => {
   beforeEach(() => {
     api.mockReset();
     client = new QueryClient({

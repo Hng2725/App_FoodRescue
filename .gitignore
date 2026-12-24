@@ -14,3 +14,12 @@ coverage/
 .idea/
 .local-storage/
 /Giao diện/
+/.agents/
+/reports/
+/AGENTS.md
+/FRC_App/AGENTS.md
+/BackEndFRC/AGENTS.md
+/FRC_App/docs/plans/
+/BackEndFRC/docs/superpowers/
+/FRC_App/docs/superpowers/
+/FRC_App/docs/verification/hung/

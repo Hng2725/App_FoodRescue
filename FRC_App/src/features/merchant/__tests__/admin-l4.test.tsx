@@ -26,7 +26,7 @@ function wrap(node: React.ReactElement) {
   );
 }
 
-describe('L4 Admin verification and moderation', () => {
+describe('Admin verification and moderation', () => {
   beforeEach(() => {
     api.mockReset();
     client = new QueryClient({

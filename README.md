@@ -7,8 +7,6 @@
 | `FRC_App/` | App React Native CLI + TypeScript. |
 | `BackEndFRC/` | NestJS REST API `/api/v1`, Prisma và PostgreSQL. |
 
-Xem [kế hoạch mobile và phân công](FRC_App/docs/plans/README.md). Phần nền của Hưng phục vụ các luồng khám phá, xác thực, hồ sơ và tệp để ba nhóm còn lại tích hợp tính năng theo phân công.
-
 ## Chạy backend cục bộ
 
 Cần Node.js 22.16 trở lên, npm và Docker Compose. Từ thư mục gốc, mở terminal PowerShell cho backend.
@@ -78,4 +76,4 @@ npm run build
 npm run test:all
 ```
 
-Trong `FRC_App/`, chạy `npm run typecheck`, `npm run lint`, `npm.cmd test -- --runInBand` và `npm.cmd test -- --coverage --runInBand` trên PowerShell. Kiểm tra các luồng trên thiết bị hoặc simulator và ghi kết quả theo [cổng nghiệm thu mobile](FRC_App/docs/plans/README.md#4-nghiệm-thu-tích-hợp).
+Trong `FRC_App/`, chạy `npm run typecheck`, `npm run lint`, `npm.cmd test -- --runInBand` và `npm.cmd test -- --coverage --runInBand` trên PowerShell. Kiểm tra các luồng trên thiết bị hoặc simulator.

@@ -1,6 +1,6 @@
 # FoodRescue Campus Mobile
 
-Ứng dụng React Native CLI cho Android và iOS. App dùng NestJS cho danh mục, yêu thích, xác thực, hồ sơ, thông báo và quản trị hệ thống. Xem [phân công và hợp đồng chung](docs/plans/README.md).
+Ứng dụng React Native CLI cho Android và iOS. App dùng NestJS cho danh mục, yêu thích, xác thực, hồ sơ, thông báo và quản trị hệ thống.
 
 ## Chạy Android
 
