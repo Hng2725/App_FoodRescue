@@ -41,7 +41,9 @@ export class SubscriptionRepository {
       this.prisma.offer.count({
         where: {
           store: { merchantId },
-          createdAt: { gte: dayStart, lt: dayEnd },
+          deletedAt: null,
+          status: { in: ["PUBLISHED", "SOLD_OUT", "ENDED"] },
+          publishAt: { gte: dayStart, lt: dayEnd },
         },
       }),
     ]);
