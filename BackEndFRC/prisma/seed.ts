@@ -32,6 +32,10 @@ const ids = {
 } as const;
 
 async function seed(): Promise<void> {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Refusing to run demo seed script in production (NODE_ENV=production)");
+  }
+
   const passwordHash = await hash("Demo@123", {
     type: argon2id,
     memoryCost: 19_456,

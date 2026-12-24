@@ -1,7 +1,9 @@
 import { Type } from "class-transformer";
 import { ApiProperty } from "@nestjs/swagger";
-import { IsEnum, IsInt, IsString, MaxLength, Min, MinLength } from "class-validator";
+import { IsEnum, IsInt, IsString, Matches, MaxLength, Min, MinLength } from "class-validator";
 import { FileCategory } from "../../generated/prisma/enums";
+
+export const SHA256_CHECKSUM_PATTERN = /^sha256:[a-f0-9]{64}$/;
 
 export class CreateUploadIntentDto {
   @IsEnum(FileCategory)
@@ -26,8 +28,7 @@ export class CreateUploadIntentDto {
   sizeBytes!: number;
 
   @IsString()
-  @MinLength(8)
-  @MaxLength(128)
-  @ApiProperty({ type: String, minLength: 8, maxLength: 128 })
+  @Matches(SHA256_CHECKSUM_PATTERN, { message: "checksum must be formatted as sha256:<64 lowercase hex characters>" })
+  @ApiProperty({ type: String, pattern: "^sha256:[a-f0-9]{64}$", minLength: 71, maxLength: 71 })
   checksum!: string;
 }

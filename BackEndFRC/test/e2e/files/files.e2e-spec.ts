@@ -106,7 +106,7 @@ describe("file HTTP API", () => {
       originalName: "meal.jpg",
       mimeType: "image/jpeg",
       sizeBytes: 2_048,
-      checksum: "sha256-offer-image",
+      checksum: "sha256:" + "a".repeat(64),
     };
     const intent = await request(app.getHttpServer())
       .post("/api/v1/files/upload-intents")
@@ -139,7 +139,7 @@ describe("file HTTP API", () => {
       originalName: "student-card.pdf",
       mimeType: "application/pdf",
       sizeBytes: 4_096,
-      checksum: "sha256-student-card",
+      checksum: "sha256:" + "b".repeat(64),
     };
     const intent = await request(app.getHttpServer())
       .post("/api/v1/files/upload-intents")

@@ -48,7 +48,8 @@ function apiFieldErrors(failure: unknown): AuthValues {
 
 export function AuthScreen({mode, token, navigation}: {
   mode: AuthMode; token?: string;
-  navigation: Pick<NativeStackNavigationProp<RootParamList>, 'navigate' | 'goBack'>;
+  navigation: Pick<NativeStackNavigationProp<RootParamList>, 'navigate' | 'goBack'>
+    & Partial<Pick<NativeStackNavigationProp<RootParamList>, 'replace' | 'canGoBack'>>;
 }) {
   const signIn = useSession(state => state.signIn);
   const signInWithGoogle = useSession(state => state.signInWithGoogle);
@@ -70,6 +71,22 @@ export function AuthScreen({mode, token, navigation}: {
     if (error) setError('');
   };
 
+  const switchAuthScreen = (target: 'Login' | 'Register' | 'Verification' | 'ForgotPassword') => {
+    if (navigation.replace) {
+      navigation.replace(target);
+      return;
+    }
+    navigation.navigate(target);
+  };
+
+  const finishLogin = () => {
+    if (navigation.canGoBack ? navigation.canGoBack() : true) {
+      navigation.goBack();
+      return;
+    }
+    navigation.navigate('Main', {screen: 'Explore'});
+  };
+
   async function submit(input = values, action = 'form') {
     if (pending) return;
     const errorsFound = validateAuthForm(mode, input);
@@ -84,7 +101,7 @@ export function AuthScreen({mode, token, navigation}: {
       switch (mode) {
         case 'login':
           await signIn({email, password});
-          navigation.goBack();
+          finishLogin();
           return;
         case 'register':
           await authApi.register({email, password, displayName: input.displayName.trim()});
@@ -112,7 +129,7 @@ export function AuthScreen({mode, token, navigation}: {
       const idToken = await getGoogleIdToken();
       if (idToken) {
         await signInWithGoogle(idToken);
-        navigation.goBack();
+        finishLogin();
       }
     } catch (failure) {
       setError(errorMessage(failure));
@@ -142,9 +159,9 @@ export function AuthScreen({mode, token, navigation}: {
           </View>
           <Text accessibilityRole="header" style={typography.section}>{current.title}</Text>
           <Text accessibilityLiveRegion="polite" style={typography.body}>{success[mode]}</Text>
-          <Button label="Về đăng nhập" onPress={() => navigation.navigate('Login')} />
+          <Button label="Về đăng nhập" onPress={() => switchAuthScreen('Login')} />
           {mode === 'register' ? (
-            <Button label="Nhập mã xác minh" variant="secondary" onPress={() => navigation.navigate('Verification')} />
+            <Button label="Nhập mã xác minh" variant="secondary" onPress={() => switchAuthScreen('Verification')} />
           ) : null}
         </View>
       ) : (
@@ -158,7 +175,7 @@ export function AuthScreen({mode, token, navigation}: {
                     accessibilityState={{selected: mode === 'login'}}
                     disabled={Boolean(pending)}
                     onPress={() => {
-                      if (mode !== 'login') navigation.navigate('Login');
+                      if (mode !== 'login') switchAuthScreen('Login');
                     }}
                     style={[styles.segTab, mode === 'login' && styles.segActive]}>
                     <Text style={[styles.segText, mode === 'login' && styles.segTextActive]}>Đăng nhập</Text>
@@ -168,7 +185,7 @@ export function AuthScreen({mode, token, navigation}: {
                     accessibilityState={{selected: mode === 'register'}}
                     disabled={Boolean(pending)}
                     onPress={() => {
-                      if (mode !== 'register') navigation.navigate('Register');
+                      if (mode !== 'register') switchAuthScreen('Register');
                     }}
                     style={[styles.segTab, mode === 'register' && styles.segActive]}>
                     <Text style={[styles.segText, mode === 'register' && styles.segTextActive]}>Đăng ký</Text>

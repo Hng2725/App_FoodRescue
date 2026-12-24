@@ -24,7 +24,15 @@ describe("Admin repository", () => {
     ]);
     const repository = new AdminRepository({ auditLog: { findMany } } as never, {} as never);
     expect(await repository.auditLogs(16n, 1)).toEqual({
-      items: [{ id: "15", before: { status: "ACTIVE" }, after: { status: "SUSPENDED" } }],
+      items: [{
+        id: "15",
+        before: { status: "ACTIVE" },
+        after: { status: "SUSPENDED" },
+        actorName: null,
+        actorEmail: null,
+        merchantName: null,
+        storeName: null,
+      }],
       nextCursor: "15",
     });
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
@@ -33,7 +41,7 @@ describe("Admin repository", () => {
   });
 
   it("defaults staffLimit to a positive integer when omitted on createPlan (CRIT-02)", async () => {
-    const create = vi.fn().mockResolvedValue({ id: "plan-1", code: "PRO", staffLimit: 5 });
+    const create = vi.fn().mockResolvedValue({ id: "plan-1", code: "PRO", staffLimit: 9999 });
     const record = vi.fn().mockResolvedValue(undefined);
     const tx = { subscriptionPlan: { create } };
     const prisma = { $transaction: vi.fn((fn: (t: typeof tx) => unknown) => fn(tx)) };
@@ -49,7 +57,65 @@ describe("Admin repository", () => {
     });
 
     expect(create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ staffLimit: 5 }),
+      data: expect.objectContaining({ staffLimit: 9999 }),
     });
+  });
+
+  it("prevents an admin from suspending their own account (HIGH-11)", async () => {
+    const prisma = { $transaction: vi.fn((fn: (t: unknown) => unknown) => fn({})) };
+    const repository = new AdminRepository(prisma as never, {} as never);
+
+    await expect(repository.moderateUser("admin-1", "admin-1", true)).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      status: 409,
+    });
+  });
+
+  it("prevents suspending the last active admin (HIGH-11)", async () => {
+    const tx = {
+      $queryRaw: vi.fn().mockResolvedValue([]),
+      user: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: "admin-2",
+          email: "admin2@foodrescue.local",
+          displayName: "Admin 2",
+          status: "ACTIVE",
+          roles: [{ role: "ADMIN" }],
+          createdAt: new Date(0),
+          deletedAt: null,
+          emailVerifiedAt: new Date(0),
+        }),
+        count: vi.fn().mockResolvedValue(1),
+      },
+    };
+    const prisma = { $transaction: vi.fn((fn: (t: typeof tx) => unknown) => fn(tx)) };
+    const repository = new AdminRepository(prisma as never, {} as never);
+
+    await expect(repository.moderateUser("admin-1", "admin-2", true)).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      status: 409,
+    });
+  });
+
+  it("prevents reactivating a store that is not suspended (HIGH-11)", async () => {
+    const tx = {
+      store: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: "store-1",
+          merchantId: "m-1",
+          status: "PENDING_APPROVAL",
+          deletedAt: null,
+        }),
+        update: vi.fn(),
+      },
+    };
+    const prisma = { $transaction: vi.fn((fn: (t: typeof tx) => unknown) => fn(tx)) };
+    const repository = new AdminRepository(prisma as never, {} as never);
+
+    await expect(repository.moderateStore("admin-1", "store-1", false)).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      status: 409,
+    });
+    expect(tx.store.update).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,7 @@
+import { plainToInstance } from "class-transformer";
+import { validate } from "class-validator";
 import { describe, expect, it, vi } from "vitest";
+import { CreateUploadIntentDto } from "../../../src/files/dto/create-upload-intent.dto";
 import { FilesService } from "../../../src/files/files.service";
 
 const student = {
@@ -54,6 +57,29 @@ describe("FilesService", () => {
       bucket: "public-assets", visibility: "PUBLIC",
     });
     expect(storage.publish).toHaveBeenCalledWith("private-documents", "public-assets", intent.objectKey);
+  });
+
+  it("rejects non-sha256 checksums in CreateUploadIntentDto and still isolates staged uploads (HIGH-02)", async () => {
+    const invalidDto = plainToInstance(CreateUploadIntentDto, {
+      category: "OFFER_IMAGE",
+      originalName: "meal.jpg",
+      mimeType: "image/jpeg",
+      sizeBytes: 1024,
+      checksum: "not-a-sha256-checksum",
+    });
+    const errors = await validate(invalidDto);
+    expect(errors.some((e) => e.property === "checksum")).toBe(true);
+
+    const { service, storage } = createService(true);
+    const intent = await service.createUploadIntent(student, {
+      category: "OFFER_IMAGE",
+      originalName: "meal.jpg",
+      mimeType: "image/jpeg",
+      sizeBytes: 1024,
+      checksum: "legacy-checksum",
+    });
+    expect(intent.bucket).toBe("private-documents");
+    expect(storage.createSignedUpload).toHaveBeenCalledWith("private-documents", intent.objectKey);
   });
 
   it("rejects a MIME type that is not allowed for the category", async () => {

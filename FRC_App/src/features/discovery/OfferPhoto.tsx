@@ -6,13 +6,15 @@ import {useApiResource} from '../../shared/hooks/useApiResource';
 import {colors} from '../../shared/theme/tokens';
 import type {PublicOffer} from './discovery-api';
 
+const PUBLIC_PHOTO_STALE_TIME = 50 * 60_000;
+
 export function OfferPhoto({offer, style}: {offer: PublicOffer; style: StyleProp<ViewStyle>}) {
   const [failedUri, setFailedUri] = useState<string>();
   const fileId = offer.images?.[0]?.fileId;
   const {data} = useApiResource<SignedDownload>(
     ['offer-photo', fileId],
     '/files/' + encodeURIComponent(fileId ?? '') + '/download',
-    {enabled: Boolean(fileId), auth: false},
+    {enabled: Boolean(fileId), auth: false, staleTime: PUBLIC_PHOTO_STALE_TIME},
   );
   const uri = data?.url;
   const photo = uri && uri !== failedUri ? {uri} : undefined;
