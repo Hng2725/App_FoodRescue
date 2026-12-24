@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {ActivityIndicator, Image, Pressable, StyleSheet, Text, View} from 'react-native';
+import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import MailCheck from '@frc-icons/mail-check';
 import type {RootParamList} from '../../../app/navigation/route-types';
@@ -34,12 +34,6 @@ const invalidField: Record<keyof AuthValues, string> = {
   token: 'Kiểm tra lại mã từ email.',
 };
 
-const DEMO_STYLES = [
-  {bg: colors.tint, text: colors.primary},
-  {bg: colors.successSurface, text: colors.success},
-  {bg: colors.violetSurface, text: colors.violet},
-];
-
 function apiFieldErrors(failure: unknown): AuthValues {
   const fields = new Set(validationFields(failure));
   if (fields.has('newPassword')) fields.add('password');
@@ -59,11 +53,6 @@ export function AuthScreen({mode, token, navigation}: {
   const [pending, setPending] = useState<string>();
   const [done, setDone] = useState(false);
   const current = copy[mode];
-  const demoAccounts = __DEV__ ? [
-    {label: 'Người mua', email: 'buyer@example.com'},
-    {label: 'Cửa hàng', email: 'merchant@foodrescue.local'},
-    {label: 'Quản trị viên', email: 'admin@foodrescue.local'},
-  ] : [];
 
   const setValue = (key: keyof AuthValues, value: string) => {
     setValues(previous => ({...previous, [key]: value}));
@@ -285,34 +274,6 @@ export function AuthScreen({mode, token, navigation}: {
               </View>
             ) : null}
           </View>
-
-          {__DEV__ && mode === 'login' ? (
-            <View style={styles.demo}>
-              <Text style={styles.demoTitle}>Tài khoản demo</Text>
-              <View style={styles.demoChoices}>
-                {demoAccounts.map((account, idx) => {
-                  const palette = DEMO_STYLES[idx % DEMO_STYLES.length];
-                  return (
-                    <Pressable
-                      key={account.email}
-                      accessibilityRole="button"
-                      accessibilityLabel={account.label}
-                      accessibilityState={{busy: pending === account.email, disabled: Boolean(pending)}}
-                      disabled={Boolean(pending)}
-                      onPress={() => submit({...values, email: account.email, password: 'Demo@123'}, account.email)}
-                      style={({pressed}) => [
-                        styles.demoChoice,
-                        {backgroundColor: palette.bg},
-                        pressed && styles.demoChoicePressed,
-                      ]}>
-                      <Text style={[styles.demoLabel, {color: palette.text}]}>{account.label}</Text>
-                      {pending === account.email ? <ActivityIndicator size="small" color={palette.text} /> : null}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          ) : null}
         </>
       )}
     </Screen>
@@ -352,22 +313,6 @@ const styles = StyleSheet.create({
   segTextActive: {color: colors.primary},
   form: {gap: 14},
   links: {gap: 6},
-  demo: {gap: 8, paddingTop: 4},
-  demoTitle: {color: colors.muted, fontSize: 13, fontWeight: '700', textAlign: 'center'},
-  demoChoices: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
-  demoChoice: {
-    flexGrow: 1,
-    minHeight: 44,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    gap: 5,
-    borderRadius: 10,
-  },
-  demoChoicePressed: {opacity: 0.74},
-  demoLabel: {fontSize: 13, fontWeight: '800', textAlign: 'center'},
   error: {
     color: colors.danger,
     backgroundColor: colors.dangerSurface,

@@ -46,7 +46,7 @@ function wrap(node: React.ReactElement) {
   );
 }
 
-describe('L2 Merchant offers', () => {
+describe('Merchant offers', () => {
   beforeEach(() => {
     api.mockReset();
     useSession.setState({phase: 'ready', user: merchantUser});

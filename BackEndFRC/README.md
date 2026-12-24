@@ -1,6 +1,6 @@
 # FoodRescue Campus Backend
 
-Backend NestJS, Prisma ORM 7 và PostgreSQL phục vụ ứng dụng React Native qua REST API. Xem [kế hoạch mobile và phân công](../FRC_App/docs/plans/README.md).
+Backend NestJS, Prisma ORM 7 và PostgreSQL phục vụ ứng dụng React Native qua REST API.
 
 ## Cấu trúc
 
