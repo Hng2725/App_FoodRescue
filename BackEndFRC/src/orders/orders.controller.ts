@@ -37,7 +37,7 @@ export class OrdersController {
   @ApiQuery({ name: "limit", required: false, schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } })
   @ApiEnvelopeResponse(200, OrderPageResponseDto)
   list(@CurrentUser() principal: AuthenticatedPrincipal, @Query() query: OrderPageDto) {
-    return this.orders.list(principal.userId, query.cursor, query.limit);
+    return this.orders.list(principal.userId, query.cursor, query.limit, query.status);
   }
 
   @Get(":orderId")

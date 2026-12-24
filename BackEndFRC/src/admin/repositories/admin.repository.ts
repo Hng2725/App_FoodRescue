@@ -48,11 +48,16 @@ export class AdminRepository {
     return { items, nextCursor: records.length > limit ? items.at(-1)!.id : null };
   }
   async users(cursor?: string, limit = 20) {
+    let pivot: { id: string; createdAt: Date } | null = null;
+    if (cursor !== undefined) {
+      pivot = await this.prisma.user.findUnique({ where: { id: cursor }, select: { id: true, createdAt: true } });
+      if (pivot === null) return { items: [], nextCursor: null };
+    }
     const records = await this.prisma.user.findMany({
+      where: pivot === null ? undefined : { OR: [{ createdAt: { lt: pivot.createdAt } }, { createdAt: pivot.createdAt, id: { lt: pivot.id } }] },
       select: adminUserSelect,
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: limit + 1,
-      ...(cursor === undefined ? {} : { cursor: { id: cursor }, skip: 1 }),
     });
     const items = records.slice(0, limit);
     return { items, nextCursor: records.length > limit ? items.at(-1)!.id : null };
@@ -135,7 +140,7 @@ export class AdminRepository {
         data: { status: decision, resolutionNote: note, resolvedAt: new Date() },
       });
       if (changed.count !== 1) throw new AppError("VALIDATION_ERROR", 409, "Report was already moderated");
-      const effectiveHideTarget = decision === "RESOLVED" && hideTarget;
+      const effectiveHideTarget = decision === "RESOLVED" && hideTarget && (report.reviewId !== null || report.offerId !== null);
       if (effectiveHideTarget && report.reviewId !== null) {
         await tx.review.updateMany({ where: { id: report.reviewId }, data: { isHidden: true } });
       }
@@ -188,7 +193,7 @@ export class AdminRepository {
   }
   moderateStore(actorUserId: string, id: string, suspended: boolean, reason?: string) { return this.prisma.$transaction(async (tx) => { const store = await tx.store.findUnique({ where: { id } }); if (store === null) throw new AppError("NOT_FOUND", 404, "Resource not found"); const status = suspended ? "SUSPENDED" : "ACTIVE"; const updated = await tx.store.update({ where: { id }, data: { status } }); await this.audit.record(tx, { actorUserId, merchantId: store.merchantId, storeId: id }, { action: "store.status.changed", entityType: "Store", entityId: id, before: { status: store.status }, after: { status, reason } }); return updated; }); }
   moderateOffer(actorUserId: string, id: string, suspended: boolean, reason?: string) { return this.prisma.$transaction(async (tx) => { const offer = await tx.offer.findUnique({ where: { id }, include: { store: true } }); if (offer === null) throw new AppError("NOT_FOUND", 404, "Resource not found"); const status = suspended ? "CANCELLED" : "DRAFT"; const updated = await tx.offer.update({ where: { id }, data: { status } }); await this.audit.record(tx, { actorUserId, merchantId: offer.store.merchantId, storeId: offer.storeId }, { action: "offer.status.changed", entityType: "Offer", entityId: id, before: { status: offer.status }, after: { status, reason } }); return updated; }); }
-  async createPlan(actorUserId: string, input: UpsertPlanDto) { try { return await this.prisma.$transaction(async (tx) => { const plan = await tx.subscriptionPlan.create({ data: { ...input, staffLimit: input.staffLimit ?? 9999 } }); await this.audit.record(tx, { actorUserId }, { action: "subscription.plan.created", entityType: "SubscriptionPlan", entityId: plan.id, after: plan }); return plan; }); } catch (error) { if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") throw new AppError("VALIDATION_ERROR", 409, "Plan code already exists"); throw error; } }
+  async createPlan(actorUserId: string, input: UpsertPlanDto) { try { return await this.prisma.$transaction(async (tx) => { const plan = await tx.subscriptionPlan.create({ data: { ...input, staffLimit: input.staffLimit ?? 5 } }); await this.audit.record(tx, { actorUserId }, { action: "subscription.plan.created", entityType: "SubscriptionPlan", entityId: plan.id, after: plan }); return plan; }); } catch (error) { if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") throw new AppError("VALIDATION_ERROR", 409, "Plan code already exists"); throw error; } }
   updateSetting(actorUserId: string, key: EditableSettingKey, value: number, description?: string) {
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}::text, 1))::text`;

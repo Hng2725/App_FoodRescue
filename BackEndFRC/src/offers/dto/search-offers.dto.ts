@@ -26,6 +26,13 @@ export class SearchOffersDto extends CursorPageDto {
   @IsArray() @ArrayMaxSize(50) @IsUUID("4", { each: true }) excludeAllergenIds?: string[];
 }
 
+export class MerchantOffersPageDto extends CursorPageDto {
+  @ApiPropertyOptional({ type: String, format: "uuid" })
+  @IsOptional()
+  @IsUUID()
+  declare cursor?: string;
+}
+
 export class FavoriteTargetDto {
   @ApiPropertyOptional({ type: String, format: "uuid" })
   @ValidateIf((_object, value) => value !== undefined) @IsUUID() offerId?: string;

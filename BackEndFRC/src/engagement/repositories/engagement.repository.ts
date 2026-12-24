@@ -15,7 +15,7 @@ export class EngagementRepository {
   }
 
   updateReview(authorId: string, reviewId: string, input: { rating: number; comment?: string }) {
-    return this.prisma.review.updateManyAndReturn({ where: { id: reviewId, authorId }, data: { rating: input.rating, comment: input.comment?.trim() || null } });
+    return this.prisma.review.updateManyAndReturn({ where: { id: reviewId, authorId, isHidden: false }, data: { rating: input.rating, comment: input.comment?.trim() || null } });
   }
 
   async listStoreReviews(storeId: string, cursor?: string, limit = 20) {
@@ -39,8 +39,11 @@ export class EngagementRepository {
   }
 
   async targetExists(reporterId: string, input: CreateReportDto) {
-    if (input.reportedUserId !== undefined) return await this.prisma.user.count({ where: { id: input.reportedUserId, status: { not: "DELETED" } } }) === 1;
-    if (input.storeId !== undefined) return await this.prisma.store.count({ where: { id: input.storeId, deletedAt: null } }) === 1;
+    if (input.reportedUserId !== undefined) {
+      if (input.reportedUserId === reporterId) return false;
+      return await this.prisma.user.count({ where: { id: input.reportedUserId, status: { not: "DELETED" } } }) === 1;
+    }
+    if (input.storeId !== undefined) return await this.prisma.store.count({ where: { id: input.storeId, deletedAt: null, status: "ACTIVE" } }) === 1;
     if (input.offerId !== undefined) return await this.prisma.offer.count({ where: { id: input.offerId, deletedAt: null, status: { in: ["PUBLISHED", "SOLD_OUT", "ENDED"] } } }) === 1;
     if (input.orderId !== undefined) return await this.prisma.order.count({ where: { id: input.orderId, buyerId: reporterId } }) === 1;
     if (input.reviewId !== undefined) return await this.prisma.review.count({ where: { id: input.reviewId, isHidden: false } }) === 1;

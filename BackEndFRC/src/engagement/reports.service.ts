@@ -13,6 +13,9 @@ export class ReportsService {
     if (!input.category.trim() || !input.description.trim()) {
       throw new AppError("VALIDATION_ERROR", 400, "Category and description are required");
     }
+    if (input.reportedUserId === reporterId) {
+      throw new AppError("VALIDATION_ERROR", 400, "Cannot report your own account");
+    }
     if (!await this.engagement.targetExists(reporterId, input)) throw new AppError("NOT_FOUND", 404, "Resource not found");
     return this.engagement.createReport(reporterId, input);
   }

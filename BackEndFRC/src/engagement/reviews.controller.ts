@@ -33,7 +33,8 @@ export class ReviewsController {
 
   @Patch("reviews/:reviewId")
   @ApiBearerAuth()
-  @UseGuards(AccessTokenGuard)
+  @RequireRoles("BUYER")
+  @UseGuards(AccessTokenGuard, GlobalRoleGuard)
   @ApiBody({ type: CreateReviewDto })
   @ApiEnvelopeResponse(200, ReviewDto)
   update(

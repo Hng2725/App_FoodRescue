@@ -31,4 +31,25 @@ describe("Admin repository", () => {
       where: { id: { lt: 16n } }, orderBy: { id: "desc" }, take: 2,
     }));
   });
+
+  it("defaults staffLimit to a positive integer when omitted on createPlan (CRIT-02)", async () => {
+    const create = vi.fn().mockResolvedValue({ id: "plan-1", code: "PRO", staffLimit: 5 });
+    const record = vi.fn().mockResolvedValue(undefined);
+    const tx = { subscriptionPlan: { create } };
+    const prisma = { $transaction: vi.fn((fn: (t: typeof tx) => unknown) => fn(tx)) };
+    const repository = new AdminRepository(prisma as never, { record } as never);
+
+    await repository.createPlan("admin-1", {
+      code: "PRO",
+      name: "Pro Plan",
+      priceVnd: 100000,
+      durationDays: 30,
+      branchLimit: 3,
+      offerLimitPerDay: 10,
+    });
+
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ staffLimit: 5 }),
+    });
+  });
 });

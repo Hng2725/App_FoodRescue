@@ -29,12 +29,8 @@ export class EntitlementService {
     return this.assertBelow(merchantId, "branches", at);
   }
 
-  async assertCanAddStaff(merchantId: string, at = new Date()) {
-    const entitlement = await this.get(merchantId, at);
-    if (!entitlement.active) {
-      throw new AppError("PLAN_LIMIT_REACHED", 409, "Subscription plan limit reached", entitlement);
-    }
-    return entitlement;
+  assertCanAddStaff(merchantId: string, at = new Date()) {
+    return this.assertBelow(merchantId, "staff", at);
   }
 
   assertCanPublishOffer(merchantId: string, at = new Date()) {

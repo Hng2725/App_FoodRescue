@@ -325,3 +325,53 @@ test('paginates buyer orders and store orders via server cursor and opens detail
   fireEvent.press(screen.getByRole('button', {name: 'Xử lý đơn FRC-2026-0002'}));
   expect(merchantNav.navigate).toHaveBeenCalledWith('StoreOrderDetail', {storeId: 'store-1', orderId: 'order-2'});
 });
+
+test('rotates Idempotency-Key after IDEMPOTENCY_CONFLICT and filters orders server-side', async () => {
+  const sentKeys: string[] = [];
+  api.mockImplementation(async (path, options) => {
+    if (path === '/me/cart') return sampleCart as never;
+    if (path === '/orders' && options?.method === 'POST') {
+      sentKeys.push(options.headers?.['Idempotency-Key'] ?? '');
+      if (sentKeys.length === 1) {
+        throw new ApiError(409, 'IDEMPOTENCY_CONFLICT', 'Key used for another request');
+      }
+      return {...sampleOrder, status: 'PENDING', pickupCode: '123456'} as never;
+    }
+    if (path === '/orders?limit=20') {
+      return {items: [{...sampleOrder, status: 'PENDING'}], nextCursor: null} as never;
+    }
+    if (path === '/orders?limit=20&status=READY_FOR_PICKUP') {
+      return {items: [sampleOrder], nextCursor: null} as never;
+    }
+    throw new Error(`Unexpected call: ${path}`);
+  });
+
+  const checkoutNav = {navigate: jest.fn(), replace: jest.fn(), goBack: jest.fn()};
+  const checkoutView = render(
+    <QueryClientProvider client={client}>
+      <CheckoutScreen navigation={checkoutNav as never} route={{key: 'Checkout', name: 'Checkout'} as never} />
+    </QueryClientProvider>,
+  );
+
+  expect(await screen.findByText('Cơm cứu hộ')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', {name: 'Xác nhận đặt đơn'}));
+  expect(await screen.findByText('Yêu cầu đặt đơn không khớp với giỏ hiện tại. Vui lòng kiểm tra lại.')).toBeOnTheScreen();
+
+  fireEvent.press(screen.getByRole('button', {name: 'Thử đặt đơn lại'}));
+  expect(await screen.findByText('Đặt đơn thành công')).toBeOnTheScreen();
+  expect(sentKeys).toHaveLength(2);
+  expect(sentKeys[1]).not.toBe(sentKeys[0]);
+  checkoutView.unmount();
+
+  const listNav = {navigate: jest.fn()};
+  render(
+    <QueryClientProvider client={client}>
+      <OrderListScreen navigation={listNav as never} route={{key: 'Orders', name: 'Orders'} as never} />
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText('FRC-2026-0001')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', {name: 'Sẵn sàng nhận'}));
+  await waitFor(() => {
+    expect(api).toHaveBeenCalledWith('/orders?limit=20&status=READY_FOR_PICKUP', expect.anything());
+  });
+});

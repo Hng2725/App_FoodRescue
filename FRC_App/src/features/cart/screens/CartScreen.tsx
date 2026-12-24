@@ -11,9 +11,9 @@ import Store from '@frc-icons/store';
 import Trash2 from '@frc-icons/trash-2';
 import Utensils from '@frc-icons/utensils';
 import type {MainTabsParamList, RootParamList} from '../../../app/navigation/route-types';
+import {request} from '../../../shared/api/client';
 import {ApiError, errorMessage} from '../../../shared/api/envelope';
 import type {SignedDownload} from '../../../shared/files/download-file';
-import {useApiResource} from '../../../shared/hooks/useApiResource';
 import {useSession} from '../../../shared/session/session-store';
 import {colors, radii, spacing} from '../../../shared/theme/tokens';
 import {Button, Card, EmptyState, ErrorState, LoadingState, Screen, typography} from '../../../shared/ui/components';
@@ -26,17 +26,18 @@ type Props = CompositeScreenProps<
 >;
 
 function CartItemPhoto({fileId}: {fileId: string | null}) {
-  const [failed, setFailed] = useState(false);
-  const {data} = useApiResource<SignedDownload>(
-    ['cart-item-photo', fileId],
-    `/files/${encodeURIComponent(fileId ?? '')}/download`,
-    {enabled: Boolean(fileId), auth: false},
-  );
+  const [failedUri, setFailedUri] = useState<string>();
+  const {data} = useQuery({
+    queryKey: ['offer-photo', fileId],
+    enabled: Boolean(fileId),
+    staleTime: 50 * 60 * 1000,
+    queryFn: ({signal}) => request<SignedDownload>(`/files/${encodeURIComponent(fileId ?? '')}/download`, {auth: false, signal}),
+  });
   const uri = data?.url;
   return (
     <View style={styles.thumb}>
-      {uri && !failed ? (
-        <Image source={{uri}} style={styles.thumbImage} resizeMode="cover" onError={() => setFailed(true)} />
+      {uri && uri !== failedUri ? (
+        <Image source={{uri}} style={styles.thumbImage} resizeMode="cover" onError={() => setFailedUri(uri)} />
       ) : (
         <Utensils size={20} color={colors.primary} />
       )}
@@ -74,7 +75,6 @@ export function CartScreen({route, navigation}: Props) {
   const syncCart = useCallback(
     (next: CartView) => {
       queryClient.setQueryData(cartKey(userId), next);
-      queryClient.invalidateQueries({queryKey: cartKey(userId)});
     },
     [queryClient, userId],
   );
@@ -125,18 +125,21 @@ export function CartScreen({route, navigation}: Props) {
       setConflictOfferId(null);
       syncCart(data);
     },
-    onError: err => setActionError(errorMessage(err)),
+    onError: err => {
+      queryClient.invalidateQueries({queryKey: cartKey(userId)});
+      setActionError(errorMessage(err));
+    },
   });
 
   useEffect(() => {
-    if (!canBuy || !incomingOfferId || cartQuery.isPending) return;
+    if (!canBuy || !incomingOfferId || !cartQuery.isSuccess) return;
     if (handledOfferRef.current === incomingOfferId) return;
     handledOfferRef.current = incomingOfferId;
     const existing = cartQuery.data?.items.find(item => item.offerId === incomingOfferId);
     const nextQty = (existing?.quantity ?? 0) + 1;
     setItemMutation.mutate({offerId: incomingOfferId, quantity: nextQty});
     navigation.setParams({offerId: undefined});
-  }, [canBuy, incomingOfferId, cartQuery.isPending, cartQuery.data, navigation, setItemMutation]);
+  }, [canBuy, incomingOfferId, cartQuery.isSuccess, cartQuery.data, navigation, setItemMutation]);
 
   useEffect(() => {
     if (!incomingOfferId) handledOfferRef.current = undefined;
@@ -277,6 +280,7 @@ export function CartScreen({route, navigation}: Props) {
                     accessibilityRole="button"
                     accessibilityLabel={`Giảm số lượng ${item.title}`}
                     disabled={busy}
+                    hitSlop={8}
                     onPress={() => {
                       if (item.quantity <= 1) removeItemMutation.mutate(item.offerId);
                       else setItemMutation.mutate({offerId: item.offerId, quantity: item.quantity - 1});
@@ -289,6 +293,7 @@ export function CartScreen({route, navigation}: Props) {
                     accessibilityRole="button"
                     accessibilityLabel={`Tăng số lượng ${item.title}`}
                     disabled={busy || item.warnings.includes('UNAVAILABLE')}
+                    hitSlop={8}
                     onPress={() => setItemMutation.mutate({offerId: item.offerId, quantity: item.quantity + 1})}
                     style={styles.pillStepBtn}>
                     <Plus size={14} color={colors.brand} />

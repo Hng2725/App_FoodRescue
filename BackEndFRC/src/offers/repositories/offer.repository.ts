@@ -115,9 +115,22 @@ export class OfferRepository {
     });
   }
 
-  listStores(take: number, cursor?: string) {
-    return this.prisma.store.findMany({ where: publicStore, select: storeSelect, orderBy: [{ name: "asc" }, { id: "asc" }], take,
-      ...(cursor === undefined ? {} : { cursor: { id: cursor }, skip: 1 }) });
+  async listStores(take: number, cursor?: string) {
+    const pivot = cursor === undefined ? null : await this.prisma.store.findFirst({
+      where: { id: cursor, ...publicStore },
+      select: { id: true, name: true },
+    });
+    if (cursor !== undefined && pivot === null) return [];
+    const after: Prisma.StoreWhereInput = pivot ? { OR: [
+      { name: { gt: pivot.name } },
+      { name: pivot.name, id: { gt: pivot.id } },
+    ] } : {};
+    return this.prisma.store.findMany({
+      where: { AND: [publicStore, after] },
+      select: storeSelect,
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+      take,
+    });
   }
 
   findStore(id: string) {

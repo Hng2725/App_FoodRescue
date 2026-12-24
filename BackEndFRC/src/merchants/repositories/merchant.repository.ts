@@ -188,6 +188,17 @@ export class MerchantRepository {
 
   submitStoreVerification(storeId: string) {
     return this.prisma.$transaction(async (transaction) => {
+      const store = await transaction.store.findUnique({ where: { id: storeId } });
+      if (store === null || store.deletedAt !== null) {
+        throw new AppError("NOT_FOUND", HttpStatus.NOT_FOUND, "Resource not found");
+      }
+      if (store.status !== "DRAFT") {
+        throw new AppError(
+          "VALIDATION_ERROR",
+          HttpStatus.CONFLICT,
+          "Only draft stores can be submitted for verification",
+        );
+      }
       const request = await transaction.storeVerification.create({
         data: { storeId, status: "PENDING" },
       });
@@ -213,7 +224,19 @@ export class MerchantRepository {
     if (pending !== null) {
       throw new AppError("INVITATION_ALREADY_PENDING", HttpStatus.CONFLICT, "Invitation is already pending");
     }
-    return this.prisma.staffInvitation.create({ data: input });
+    return this.prisma.staffInvitation.create({
+      data: input,
+      select: {
+        id: true,
+        merchantId: true,
+        email: true,
+        role: true,
+        status: true,
+        invitedByUserId: true,
+        expiresAt: true,
+        createdAt: true,
+      },
+    });
   }
 
   async acceptInvitation(tokenHash: string, userId: string, now: Date) {
@@ -240,11 +263,18 @@ export class MerchantRepository {
         update: {},
         create: { userId, role: "MERCHANT" },
       });
+      const existingMembership = await transaction.merchantMembership.findUnique({
+        where: { merchantId_userId: { merchantId: invitation.merchantId, userId } },
+        select: { id: true, status: true },
+      });
       const membership = await transaction.merchantMembership.upsert({
         where: { merchantId_userId: { merchantId: invitation.merchantId, userId } },
         update: { role: invitation.role, status: "ACTIVE", removedAt: null },
         create: { merchantId: invitation.merchantId, userId, role: invitation.role },
       });
+      if (existingMembership !== null && existingMembership.status !== "ACTIVE") {
+        await transaction.membershipStore.deleteMany({ where: { membershipId: membership.id } });
+      }
       await transaction.staffInvitation.update({
         where: { id: invitation.id },
         data: { status: "ACCEPTED", acceptedByUserId: userId, acceptedAt: now },
@@ -333,6 +363,7 @@ export class MerchantRepository {
         });
         if (owners <= 1) throw new AppError("LAST_OWNER_REQUIRED", 409, "Merchant must keep an owner");
       }
+      await transaction.membershipStore.deleteMany({ where: { membershipId } });
       return transaction.merchantMembership.update({
         where: { id: membershipId },
         data: { status: "REMOVED", removedAt: now },

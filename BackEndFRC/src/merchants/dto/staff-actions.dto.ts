@@ -1,4 +1,4 @@
-import { IsEnum, IsString, MinLength } from "class-validator";
+import { IsEnum, IsString, IsUUID, MinLength } from "class-validator";
 import { MerchantMembershipRole } from "../../generated/prisma/enums";
 
 export class ChangeStaffRoleDto {
@@ -13,6 +13,6 @@ export class AcceptInvitationDto {
 }
 
 export class TransferOwnershipDto {
-  @IsString()
+  @IsUUID()
   targetMembershipId!: string;
 }

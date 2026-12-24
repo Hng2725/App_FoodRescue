@@ -38,7 +38,7 @@ export class StoresController {
   @ApiBody({ type: CreateStoreDto })
   update(
     @CurrentUser() principal: AuthenticatedPrincipal,
-    @Param("storeId") storeId: string,
+    @Param("storeId", new ParseUUIDPipe({ errorHttpStatusCode: 404 })) storeId: string,
     @Body() input: CreateStoreDto,
   ) {
     return this.merchants.updateStore(principal.userId, storeId, input);
@@ -47,7 +47,7 @@ export class StoresController {
   @Post("stores/:storeId/verifications")
   submitVerification(
     @CurrentUser() principal: AuthenticatedPrincipal,
-    @Param("storeId") storeId: string,
+    @Param("storeId", new ParseUUIDPipe({ errorHttpStatusCode: 404 })) storeId: string,
   ) {
     return this.merchants.submitStoreVerification(principal.userId, storeId);
   }
