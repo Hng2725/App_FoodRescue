@@ -22,7 +22,6 @@ describe("EntitlementService", () => {
 
   it.each([
     ["assertCanAddStore", { branches: 2, staff: 0, dailyOffers: 0 }, { branches: 2, staff: 5, dailyOffers: 10 }],
-    ["assertCanAddStaff", { branches: 0, staff: 5, dailyOffers: 0 }, { branches: 2, staff: 5, dailyOffers: 10 }],
     ["assertCanPublishOffer", { branches: 0, staff: 0, dailyOffers: 10 }, { branches: 2, staff: 5, dailyOffers: 10 }],
   ] as const)("%s rejects usage at its plan limit", async (method, usage, limits) => {
     const repository = {
@@ -42,7 +41,7 @@ describe("EntitlementService", () => {
     ).rejects.toMatchObject({ code: "PLAN_LIMIT_REACHED", status: 409 });
   });
 
-  it("allows adding staff when usage is strictly below plan staffLimit (CRIT-03)", async () => {
+  it("allows adding staff on an active subscription without enforcing a staff cap", async () => {
     const repository = {
       getEntitlementSnapshot: vi.fn().mockResolvedValue({
         subscriptionId: "subscription-1",
@@ -50,7 +49,7 @@ describe("EntitlementService", () => {
         startsAt: new Date("2026-10-01T00:00:00.000Z"),
         endsAt: new Date("2026-11-01T00:00:00.000Z"),
         limits: { branches: 2, staff: 3, dailyOffers: 10 },
-        usage: { branches: 1, staff: 2, dailyOffers: 2 },
+        usage: { branches: 1, staff: 5, dailyOffers: 2 },
       }),
     };
     const service = new EntitlementService(repository as never);

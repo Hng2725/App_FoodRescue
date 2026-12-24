@@ -67,7 +67,7 @@ export class FilesService {
     requestOrigin?: string,
   ) {
     const policy = this.assertPolicy(input);
-    const bucket = this.uploadBucketFor(policy.visibility, input.checksum);
+    const bucket = this.uploadBucketFor(policy.visibility);
     const extension = EXTENSIONS[input.mimeType] ?? "bin";
     const categoryPath = input.category.toLowerCase().replaceAll("_", "-");
     const objectKey = `users/${principal.userId}/${categoryPath}/${randomUUID()}.${extension}`;
@@ -87,7 +87,7 @@ export class FilesService {
     if (existing !== null) return existing;
 
     const bucket = this.bucketFor(policy.visibility);
-    const uploadBucket = this.uploadBucketFor(policy.visibility, input.checksum);
+    const uploadBucket = this.uploadBucketFor(policy.visibility);
     const object = await this.storage.headObject(uploadBucket, input.objectKey);
     if (object === null) {
       const completed = await this.files.findByObjectKey(input.objectKey);
@@ -182,8 +182,8 @@ export class FilesService {
     return visibility === "PUBLIC" ? this.publicBucket : this.privateBucket;
   }
 
-  private uploadBucketFor(visibility: FileVisibility, checksum: string): string {
-    return this.storage.publish && checksum.startsWith("sha256:") ? this.privateBucket : this.bucketFor(visibility);
+  private uploadBucketFor(visibility: FileVisibility): string {
+    return this.storage.publish ? this.privateBucket : this.bucketFor(visibility);
   }
 
   private notFound(): AppError {

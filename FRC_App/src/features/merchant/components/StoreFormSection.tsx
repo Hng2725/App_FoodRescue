@@ -7,6 +7,7 @@ import {colors, radii, spacing} from '../../../shared/theme/tokens';
 import {Button, Card, typography} from '../../../shared/ui/components';
 import {FormField} from '../../../shared/ui/FormField';
 import {UploadField} from '../../../shared/ui/UploadField';
+import {requestCatalogLocation} from '../../discovery/location';
 import {
   merchantApi,
   merchantKeys,
@@ -71,6 +72,9 @@ export function StoreFormSection({
   const [ward, setWard] = useState(store?.ward ?? '');
   const [district, setDistrict] = useState(store?.district ?? '');
   const [city, setCity] = useState(store?.city ?? 'TP. Hồ Chí Minh');
+  const [latitude, setLatitude] = useState(store?.latitude != null ? String(store.latitude) : '');
+  const [longitude, setLongitude] = useState(store?.longitude != null ? String(store.longitude) : '');
+  const [locating, setLocating] = useState(false);
   const [description, setDescription] = useState(store?.description ?? '');
   const [coverFileId, setCoverFileId] = useState<string | undefined>(store?.coverFileId ?? undefined);
   const [hours, setHours] = useState<BusinessHourInput[]>(() => initialHours(store));
@@ -96,6 +100,18 @@ export function StoreFormSection({
     }
     if (addressLine.trim().length < 2) errors.addressLine = 'Nhập địa chỉ chi nhánh.';
     if (city.trim().length < 2) errors.city = 'Nhập thành phố.';
+    const latText = latitude.trim();
+    const lngText = longitude.trim();
+    const parsedLat = latText ? Number(latText) : undefined;
+    const parsedLng = lngText ? Number(lngText) : undefined;
+    if ((latText && !lngText) || (!latText && lngText)) {
+      errors.coordinates = 'Nhập đủ cả vĩ độ và kinh độ hoặc để trống cả hai.';
+    } else if (
+      (parsedLat !== undefined && (!Number.isFinite(parsedLat) || parsedLat < -90 || parsedLat > 90)) ||
+      (parsedLng !== undefined && (!Number.isFinite(parsedLng) || parsedLng < -180 || parsedLng > 180))
+    ) {
+      errors.coordinates = 'Tọa độ không hợp lệ (vĩ độ -90..90, kinh độ -180..180).';
+    }
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       setNotice('Vui lòng kiểm tra lại thông tin chi nhánh.');
@@ -114,6 +130,7 @@ export function StoreFormSection({
         slug: resolvedSlug,
         addressLine: addressLine.trim(),
         city: city.trim(),
+        ...(parsedLat !== undefined && parsedLng !== undefined ? {latitude: parsedLat, longitude: parsedLng} : {}),
         ...(phone.trim() ? {phone: phone.trim()} : {}),
         ...(ward.trim() ? {ward: ward.trim()} : {}),
         ...(district.trim() ? {district: district.trim()} : {}),
@@ -220,6 +237,56 @@ export function StoreFormSection({
         <FormField.Error />
       </FormField>
 
+      <View style={styles.coordSection}>
+        <View style={styles.coordRow}>
+          <View style={styles.coordInput}>
+            <FormField label="Vĩ độ (tuỳ chọn)">
+              <FormField.Label />
+              <FormField.Control
+                value={latitude}
+                onChangeText={setLatitude}
+                placeholder="10.8708"
+                keyboardType="decimal-pad"
+              />
+            </FormField>
+          </View>
+          <View style={styles.coordInput}>
+            <FormField label="Kinh độ (tuỳ chọn)">
+              <FormField.Label />
+              <FormField.Control
+                value={longitude}
+                onChangeText={setLongitude}
+                placeholder="106.8032"
+                keyboardType="decimal-pad"
+              />
+            </FormField>
+          </View>
+        </View>
+        <Button
+          label="Lấy vị trí hiện tại"
+          variant="secondary"
+          busy={locating}
+          disabled={busy || locating}
+          onPress={async () => {
+            setLocating(true);
+            setFieldErrors(prev => ({...prev, coordinates: undefined}));
+            try {
+              const pos = await requestCatalogLocation();
+              setLatitude(pos.latitude.toFixed(6));
+              setLongitude(pos.longitude.toFixed(6));
+            } catch (error) {
+              setFieldErrors(prev => ({
+                ...prev,
+                coordinates: error instanceof Error ? error.message : 'Chưa lấy được vị trí.',
+              }));
+            } finally {
+              setLocating(false);
+            }
+          }}
+        />
+        {fieldErrors.coordinates ? <Text style={styles.error}>{fieldErrors.coordinates}</Text> : null}
+      </View>
+
       <FormField label="Số điện thoại chi nhánh (tuỳ chọn)">
         <FormField.Label />
         <FormField.Control value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={30} />
@@ -296,6 +363,9 @@ export function StoreFormSection({
 
 const styles = StyleSheet.create({
   card: {gap: spacing.md},
+  coordSection: {gap: spacing.sm},
+  coordRow: {flexDirection: 'row', gap: spacing.sm},
+  coordInput: {flex: 1},
   hoursBlock: {gap: spacing.sm},
   hoursTitle: {color: colors.text, fontSize: 14, fontWeight: '700'},
   hourRow: {flexDirection: 'row', alignItems: 'center', gap: spacing.sm},

@@ -33,3 +33,19 @@ test('hides demo account shortcuts from release sign-in', () => {
   expect(screen.queryByText('Tài khoản demo')).not.toBeOnTheScreen();
   expect(screen.getByRole('button', {name: 'Đăng nhập'})).toBeOnTheScreen();
 });
+
+test('replaces auth screen when switching between Register and Login and falls back to Main if stack cannot goBack (HIGH-17)', async () => {
+  const replace = jest.fn();
+  const canGoBack = jest.fn().mockReturnValue(false);
+  const nav = {navigate: jest.fn(), goBack: jest.fn(), replace, canGoBack};
+
+  const {rerender} = render(<AuthScreen mode="register" navigation={nav} />);
+  fireEvent.press(screen.getByRole('tab', {name: 'Đăng nhập'}));
+  expect(replace).toHaveBeenCalledWith('Login');
+  expect(nav.navigate).not.toHaveBeenCalled();
+
+  rerender(<AuthScreen mode="login" navigation={nav} />);
+  fireEvent.press(screen.getByRole('button', {name: 'Người mua'}));
+  await waitFor(() => expect(nav.navigate).toHaveBeenCalledWith('Main', {screen: 'Explore'}));
+  expect(nav.goBack).not.toHaveBeenCalled();
+});

@@ -63,6 +63,8 @@ export interface StoreRecord {
   ward: string | null;
   district: string | null;
   city: string;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
   coverFileId: string | null;
   status: StoreStatus;
   businessHours: StoreBusinessHour[];
@@ -114,6 +116,8 @@ export interface UpsertStoreInput {
   ward?: string;
   district?: string;
   city: string;
+  latitude?: number;
+  longitude?: number;
   coverFileId?: string;
   businessHours: BusinessHourInput[];
 }

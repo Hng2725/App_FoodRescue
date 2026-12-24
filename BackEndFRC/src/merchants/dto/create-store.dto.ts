@@ -1,9 +1,11 @@
 import { Type } from "class-transformer";
+import { ApiPropertyOptional } from "@nestjs/swagger";
 import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsInt,
+  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
@@ -32,6 +34,8 @@ export class CreateStoreDto {
   @IsOptional() @IsString() @MaxLength(100) ward?: string;
   @IsOptional() @IsString() @MaxLength(100) district?: string;
   @IsString() @MinLength(2) @MaxLength(100) city!: string;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(-90) @Max(90) @ApiPropertyOptional({ type: Number, minimum: -90, maximum: 90 }) latitude?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(-180) @Max(180) @ApiPropertyOptional({ type: Number, minimum: -180, maximum: 180 }) longitude?: number;
   @IsOptional() @IsUUID() coverFileId?: string;
 
   @IsArray()

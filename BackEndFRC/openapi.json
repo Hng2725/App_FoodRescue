@@ -2330,6 +2330,7 @@
             "required": false,
             "in": "query",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -3017,6 +3018,15 @@
               "maximum": 100,
               "default": 20
             }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated list of order statuses to filter",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -3278,6 +3288,15 @@
               "minimum": 1,
               "maximum": 100,
               "default": 20
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated list of order statuses to filter",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -5360,8 +5379,9 @@
           },
           "checksum": {
             "type": "string",
-            "minLength": 8,
-            "maxLength": 128
+            "pattern": "^sha256:[a-f0-9]{64}$",
+            "minLength": 71,
+            "maxLength": 71
           }
         },
         "required": [
@@ -5466,8 +5486,9 @@
           },
           "checksum": {
             "type": "string",
-            "minLength": 8,
-            "maxLength": 128
+            "pattern": "^sha256:[a-f0-9]{64}$",
+            "minLength": 71,
+            "maxLength": 71
           },
           "objectKey": {
             "type": "string",
@@ -5597,7 +5618,18 @@
       },
       "CreateStoreDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          }
+        }
       },
       "StoreCancellationPolicyDto": {
         "type": "object",
@@ -6177,7 +6209,8 @@
         "properties": {
           "quantity": {
             "type": "number",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 999
           }
         },
         "required": [
